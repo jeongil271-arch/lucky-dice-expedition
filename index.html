@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1b1233" />
+<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 스킬을 뽑고, 보스를 잡아 다음 챕터로! 아기자기한 모바일 캐주얼 RPG 프로토타입." />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>럭키 주사위 탐험대 🎲</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="assets/icon-192.png" />
+<link rel="apple-touch-icon" href="assets/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== LOBBY ===================== -->
+  <section id="lobby" class="screen active">
+    <header class="lobby-head">
+      <div class="logo">
+        <span class="logo-dice">🎲</span>
+        <div class="logo-text">
+          <h1>럭키 주사위 탐험대</h1>
+          <p id="lobbySub">16칸 보드를 달려 보스를 잡아라!</p>
+        </div>
+      </div>
+      <div class="lobby-res">
+        <div class="chip shard"><span>⭐</span><b id="lobbyShards">0</b></div>
+        <button class="icon-btn" id="muteBtnLobby" aria-label="소리 켜기/끄기">🔊</button>
+      </div>
+    </header>
+
+    <div class="lobby-body">
+      <div class="panel">
+        <div class="panel-title"><h2>탐험대원 선택</h2><span class="hint">해금하면 영구 보유</span></div>
+        <div class="char-row" id="charRow"></div>
+        <div class="passive" id="charPassive"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><h2>영구 성장</h2><span class="hint">별 조각으로 강화</span></div>
+        <div class="up-row" id="upAtk">
+          <div class="up-ico">⚔️</div>
+          <div class="up-main"><div class="up-name">공격력</div><div class="up-desc" id="upAtkDesc"></div></div>
+          <button class="up-btn" data-up="atk">+</button>
+        </div>
+        <div class="up-row" id="upHp">
+          <div class="up-ico">❤️</div>
+          <div class="up-main"><div class="up-name">최대 체력</div><div class="up-desc" id="upHpDesc"></div></div>
+          <button class="up-btn" data-up="hp">+</button>
+        </div>
+        <div class="up-row" id="upCrit">
+          <div class="up-ico">🎯</div>
+          <div class="up-main"><div class="up-name">치명타</div><div class="up-desc" id="upCritDesc"></div></div>
+          <button class="up-btn" data-up="crit">+</button>
+        </div>
+        <div class="up-row" id="upLuck">
+          <div class="up-ico">🍀</div>
+          <div class="up-main"><div class="up-name">행운</div><div class="up-desc" id="upLuckDesc"></div></div>
+          <button class="up-btn" data-up="luck">+</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><h2>유물 뽑기</h2><span class="hint">중복은 자동 레벨업</span></div>
+        <div class="relic-grid" id="relicGrid"></div>
+        <div class="gacha-btns">
+          <button class="btn half" id="draw1"><span>유물 1회</span><em>⭐ 10</em></button>
+          <button class="btn half gold" id="draw5"><span>유물 5회</span><em>⭐ 45</em></button>
+        </div>
+      </div>
+
+      <button class="ad-slot" id="adBtn">
+        <span class="ad-ico">🎬</span>
+        <span class="ad-txt"><b>무료 보너스 뽑기</b><small>광고 자리 테스트 · 즉시 보상</small></span>
+        <span class="ad-badge">AD</span>
+      </button>
+    </div>
+
+    <footer class="lobby-foot">
+      <div class="foot-info">
+        <span id="footChapter">최고 기록 1장</span>
+        <span class="dot">·</span>
+        <span id="footRuns">탐험 0회</span>
+      </div>
+      <button class="main-btn" id="startBtn">🗺️ 탐험 시작</button>
+      <button class="text-btn hidden" id="newRunBtn">새 모험으로 시작하기</button>
+    </footer>
+  </section>
+
+  <!-- ===================== GAME ===================== -->
+  <section id="game" class="screen chapter-1">
+    <header class="topbar">
+      <button class="icon-btn" id="homeBtn" aria-label="로비로">🏠</button>
+      <div class="chapter-pill"><b id="chapterNum">1장</b><span id="chapterName">숲속 오솔길</span></div>
+      <div class="res"><span>⭐</span><b id="hudShards">0</b></div>
+      <div class="res"><span>🪙</span><b id="hudGold">0</b></div>
+      <button class="icon-btn" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
+    </header>
+
+    <main class="board-wrap">
+      <div class="board" id="board">
+        <div class="arena" id="arena">
+          <div class="arena-sky"></div>
+          <div class="enemy-wrap hidden" id="enemyWrap">
+            <div class="enemy-name" id="enemyName">몬스터</div>
+            <div class="enemy-hp"><i id="enemyHpFill"></i></div>
+            <div class="enemy-sprite" id="enemySprite">🟢</div>
+          </div>
+          <div class="arena-idle" id="arenaIdle">
+            <img id="idleChar" src="assets/cloudpup.png" alt="" />
+            <div class="arena-tip" id="arenaTip">주사위를 굴려<br />모험을 시작!</div>
+          </div>
+          <div class="arena-char hidden" id="arenaCharWrap">
+            <img id="arenaChar" src="assets/cloudpup.png" alt="" />
+          </div>
+          <div class="lap-badge hidden" id="lapBadge">한 바퀴!</div>
+          <div class="fx-layer" id="fxLayer"></div>
+        </div>
+        <img class="token" id="token" src="assets/cloudpup.png" alt="" />
+      </div>
+    </main>
+
+    <footer class="dock">
+      <div class="stat-chip-row">
+        <div class="stat-chip"><span>⚔️</span><b id="hudAtk">10</b></div>
+        <div class="stat-chip"><span>🎯</span><b id="hudCrit">10%</b></div>
+        <div class="stat-chip"><span>🍀</span><b id="hudLuck">0</b></div>
+        <div class="stat-chip"><span>📜</span><b id="hudSkills">0</b></div>
+      </div>
+      <div class="hp-row">
+        <span class="hp-ico">❤️</span>
+        <div class="hpbar"><i id="hpFill"></i><span id="hpText">100 / 100</span></div>
+      </div>
+      <button class="main-btn" id="mainBtn">🎲 주사위 굴리기</button>
+    </footer>
+  </section>
+
+  <!-- ===================== OVERLAYS ===================== -->
+  <div class="overlay" id="draftOverlay">
+    <div class="ov-card">
+      <div class="ov-head">
+        <h2 id="draftTitle">스킬 카드를 선택!</h2>
+        <p id="draftSub">1장만 고를 수 있어요</p>
+      </div>
+      <div class="cards" id="draftCards"></div>
+      <button class="text-btn" id="draftSkip">건너뛰기 (+🪙20)</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="forgeOverlay">
+    <div class="ov-card">
+      <div class="ov-head">
+        <h2>⚒️ 대장간 강화</h2>
+        <p>골드를 걸고 확률에 도전! 실패하면 골드만 사라져요.</p>
+      </div>
+      <div class="forge-list" id="forgeList"></div>
+      <button class="text-btn" id="forgeClose">그냥 지나가기</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="resultOverlay">
+    <div class="ov-card">
+      <div class="ov-head">
+        <h2 id="resultTitle">결과</h2>
+        <p id="resultSub"></p>
+      </div>
+      <div class="result-body" id="resultBody"></div>
+      <button class="main-btn small" id="resultBtn">계속</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="gachaOverlay">
+    <div class="ov-card wide">
+      <div class="ov-head">
+        <h2 id="gachaTitle">유물 뽑기 결과</h2>
+        <p id="gachaSub"></p>
+      </div>
+      <div class="gacha-grid" id="gachaGrid"></div>
+      <button class="main-btn small" id="gachaClose">확인</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="adOverlay">
+    <div class="ov-card ad-card">
+      <div class="ad-screen">
+        <div class="ad-mock">
+          <div class="ad-mock-ico">🎬</div>
+          <p>보상형 광고 자리</p>
+          <small>AdMob Rewarded Video (미리보기)</small>
+          <div class="ad-timer" id="adTimer">3</div>
+        </div>
+      </div>
+      <button class="main-btn small disabled" id="adClaim" disabled>광고 시청 중...</button>
+      <button class="text-btn" id="adClose">닫기</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "럭키 주사위 탐험대",
+  "short_name": "주사위 탐험대",
+  "description": "주사위를 굴려 16칸 보드를 달리고, 스킬을 뽑고, 보스를 잡아 다음 챕터로! 아기자기한 모바일 캐주얼 RPG.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b1233",
+  "theme_color": "#1b1233",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
