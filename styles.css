@@ -317,8 +317,12 @@ h1,h2,h3,p{margin:0;}
   transition:box-shadow .2s ease, transform .2s ease, filter .2s ease;
   overflow:hidden;
 }
-.tile .t-ico{font-size:19px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));}
-.tile .t-lb{font-size:9px;line-height:1;opacity:.88;letter-spacing:-.3px;}
+.tile .t-ico{
+  font-size:19px;line-height:1;height:23px;
+  display:flex;align-items:center;justify-content:center;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));
+}
+.tile .t-lb{font-size:9px;line-height:1;opacity:.9;letter-spacing:-.3px;margin-top:3px;}
 .tile.t-start{background:linear-gradient(180deg,#ffe9a8,#ffc94d);color:#6b4400;}
 .tile.t-battle{background:linear-gradient(180deg,#ffd3d6,#ff96a0);color:#75202a;}
 .tile.t-treasure{background:linear-gradient(180deg,#ffe8b3,#ffc96b);color:#6b4400;}
@@ -702,8 +706,8 @@ h1,h2,h3,p{margin:0;}
   .arena-char img{width:54px;height:54px;}
   .enemy-sprite{font-size:40px;}
   .enemy-sprite.boss{font-size:46px;}
-  .tile .t-ico{font-size:16px;}
-  .tile .t-lb{font-size:7.5px;}
+  .tile .t-ico{font-size:17px;height:21px;}
+  .tile .t-lb{font-size:8.5px;}
   .main-btn{font-size:19px;padding:13px 16px;}
   .arena-tip{font-size:10px;}
 }
