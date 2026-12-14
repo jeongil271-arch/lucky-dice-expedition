@@ -295,7 +295,7 @@ h1,h2,h3,p{margin:0;}
 }
 .board{
   position:relative;
-  width:min(100%,400px);max-height:100%;aspect-ratio:1;
+  width:min(100%,400px);height:min(100%,432px);max-height:100%;
   display:grid;
   grid-template-columns:repeat(5,1fr);
   grid-template-rows:repeat(5,1fr);
@@ -577,12 +577,12 @@ h1,h2,h3,p{margin:0;}
 /* 스킬 카드 */
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
 .card{
-  position:relative;border-radius:16px;padding:9px 6px 8px;
-  display:flex;flex-direction:column;align-items:center;gap:5px;
+  position:relative;border-radius:16px;padding:10px 6px 9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
   text-align:center;border:2px solid #cfc4e0;
   background:linear-gradient(180deg,#fff,#f3ecff);
   transition:transform .12s ease,box-shadow .15s ease;
-  overflow:hidden;min-height:150px;
+  overflow:hidden;min-height:152px;
 }
 .card:active{transform:scale(.96);}
 .card .rarity{

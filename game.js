@@ -408,7 +408,9 @@ function updateArenaTip() {
   const ch = chapterInfo(run.chapter);
   $('#arenaTip').innerHTML = run.bossPending
     ? '보스가 기다린다…'
-    : `${ch.emoji} ${ch.name}<br>${run.lap + 1}번째 바퀴`;
+    : run.pos === 0
+      ? `${ch.emoji} 한 바퀴 돌면<br>보스가 나타나요!`
+      : '🎲 다음 주사위를<br>굴려 보세요!';
 }
 
 function setMainBtn(label, disabled) {
