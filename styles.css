@@ -274,7 +274,7 @@ h1,h2,h3,p{margin:0;}
 
 .board-wrap{
   flex:1;display:flex;align-items:center;justify-content:center;
-  padding:2px 8px;position:relative;z-index:4;min-height:0;
+  padding:2px 6px;position:relative;z-index:4;min-height:0;
 }
 .board{
   position:relative;
@@ -301,7 +301,7 @@ h1,h2,h3,p{margin:0;}
   overflow:hidden;
 }
 .tile .t-ico{font-size:19px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));}
-.tile .t-lb{font-size:8.5px;line-height:1;opacity:.85;letter-spacing:-.3px;}
+.tile .t-lb{font-size:9px;line-height:1;opacity:.88;letter-spacing:-.3px;}
 .tile.t-start{background:linear-gradient(180deg,#ffe9a8,#ffc94d);color:#6b4400;}
 .tile.t-battle{background:linear-gradient(180deg,#ffd3d6,#ff96a0);color:#75202a;}
 .tile.t-treasure{background:linear-gradient(180deg,#ffe8b3,#ffc96b);color:#6b4400;}
@@ -475,6 +475,34 @@ h1,h2,h3,p{margin:0;}
   border-radius:6px;padding:0 4px;margin-top:1px;
 }
 
+/* 보유 스킬 스트립 */
+.run-strip{
+  display:flex;align-items:center;gap:8px;
+  padding:2px 12px 0;min-height:44px;position:relative;z-index:5;
+}
+.rs-tag{
+  font-size:10.5px;color:#cfc0f0;white-space:nowrap;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);
+  border-radius:999px;padding:3px 8px;
+}
+.rs-list{
+  flex:1;display:flex;align-items:center;gap:5px;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+}
+.rs-list::-webkit-scrollbar{display:none;}
+.rs-empty{font-size:10.5px;color:rgba(255,255,255,.42);}
+.skill-chip{
+  flex:0 0 auto;width:30px;height:30px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+  background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);
+  animation:chipIn .3s cubic-bezier(.2,1.6,.5,1);
+}
+@keyframes chipIn{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.skill-chip.common{border-color:#9fb2c6;}
+.skill-chip.rare{border-color:#3d9bff;box-shadow:0 0 8px rgba(60,155,255,.5);}
+.skill-chip.hero{border-color:#9a4bff;box-shadow:0 0 9px rgba(154,75,255,.6);}
+.skill-chip.legend{border-color:#ffb01f;background:rgba(255,200,60,.16);box-shadow:0 0 12px rgba(255,180,30,.7);}
+
 /* 하단 독 */
 .dock{
   padding:6px 12px calc(10px + env(safe-area-inset-bottom,0));
@@ -574,8 +602,8 @@ h1,h2,h3,p{margin:0;}
 .forge-item:disabled{opacity:.5;}
 .forge-item .f-ico{font-size:22px;}
 .forge-item .f-main{flex:1;}
-.forge-item .f-name{font-size:12.5px;font-weight:700;color:#3f2a5e;}
-.forge-item .f-desc{font-size:10.5px;color:#7a6894;line-height:1.3;}
+.forge-item .f-name{font-size:12px;font-weight:700;color:#3f2a5e;line-height:1.25;display:block;}
+.forge-item .f-desc{font-size:10.5px;color:#7a6894;line-height:1.3;display:block;margin-top:1px;}
 .forge-item .f-cost{
   font-size:11px;font-weight:700;color:#a35b00;background:#fff0cc;
   border-radius:9px;padding:4px 8px;white-space:nowrap;
@@ -643,7 +671,7 @@ h1,h2,h3,p{margin:0;}
 
 /* 토스트 */
 .toast{
-  position:absolute;left:50%;bottom:118px;transform:translate(-50%,20px);
+  position:absolute;left:50%;bottom:168px;transform:translate(-50%,20px);
   background:rgba(20,12,40,.92);color:#fff;font-size:12.5px;font-weight:700;
   padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
   opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;

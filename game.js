@@ -46,6 +46,14 @@ const TILES = [
   { t: 'battle', ico: '⚔️', lb: '전투' },
 ];
 
+// 5×5 테두리 16칸의 시계방향 위치 [행, 열]
+const RING = [
+  [1, 1], [1, 2], [1, 3], [1, 4], [1, 5],
+  [2, 5], [3, 5], [4, 5], [5, 5],
+  [5, 4], [5, 3], [5, 2], [5, 1],
+  [4, 1], [3, 1], [2, 1],
+];
+
 const CHAPTERS = [
   { n: '1장', name: '숲속 오솔길', emoji: '🌳' },
   { n: '2장', name: '과자 동굴', emoji: '🍭' },
@@ -112,8 +120,8 @@ const UPGRADES = [
 const DICE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
 const FORGE_OPTIONS = [
-  { id: 'safe', ico: '🛡️', name: '안전 강화', desc: '성공 70% · 공격력 +8%, 체력 +6%', cost: 40, chance: 0.7, eff: { atk: 0.08, hp: 0.06 } },
-  { id: 'bold', ico: '🔥', name: '대담한 강화', desc: '성공 50% · 공격력 +22%, 체력 +16%', cost: 90, chance: 0.5, eff: { atk: 0.22, hp: 0.16 } },
+  { id: 'safe', ico: '🛡️', name: '안전 강화', desc: '공격력 +8%, 최대 체력 +6%', cost: 40, chance: 0.7, eff: { atk: 0.08, hp: 0.06 } },
+  { id: 'bold', ico: '🔥', name: '대담한 강화', desc: '공격력 +22%, 최대 체력 +16%', cost: 90, chance: 0.5, eff: { atk: 0.22, hp: 0.16 } },
 ];
 
 /* ---------------- 상태 ---------------- */
@@ -298,6 +306,9 @@ function buildBoard() {
     el.type = 'button';
     el.className = `tile t-${tile.t}`;
     el.innerHTML = `<span class="t-num">${i === 0 ? '' : i}</span><span class="t-ico">${tile.ico}</span><span class="t-lb">${tile.lb}</span>`;
+    // 5×5 테두리를 시계방향으로 정확히 한 칸씩 도는 자리를 직접 지정
+    el.style.gridRow = RING[i][0];
+    el.style.gridColumn = RING[i][1];
     el.addEventListener('click', () => {
       if (busy) return;
       const tbl = TILE_INFO[tile.t];
@@ -357,7 +368,26 @@ function updateHud() {
   $('#idleChar').src = st.char.img;
   $('#arenaChar').src = st.char.img;
   $('#token').src = st.char.img;
+  renderSkillStrip();
   updateArenaTip();
+}
+
+let skillStripKey = '';
+function renderSkillStrip() {
+  const list = $('#rsList');
+  if (!list || !run) return;
+  const key = run.skills.join(',');
+  if (key === skillStripKey) return;
+  skillStripKey = key;
+  if (!run.skills.length) {
+    list.innerHTML = '<span class="rs-empty">아직 배운 스킬이 없어요</span>';
+    return;
+  }
+  list.innerHTML = run.skills.map((id) => {
+    const s = SKILLS.find((x) => x.id === id);
+    return s ? `<span class="skill-chip ${RARITY[s.r].cls}" title="${s.name}">${s.ico}</span>` : '';
+  }).join('');
+  list.scrollLeft = list.scrollWidth;
 }
 
 function updateArenaTip() {
