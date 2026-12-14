@@ -25,6 +25,8 @@ body{
   font-family:"Gowun Dodum","Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   background:#0e0a1c;
   color:var(--ink);
+  height:100vh;
+  height:100dvh;
   overflow:hidden;
   overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;
@@ -34,9 +36,15 @@ button{font-family:inherit;border:0;background:none;cursor:pointer;color:inherit
 img{display:block;max-width:100%;}
 h1,h2,h3,p{margin:0;}
 
+/* 모바일 브라우저 주소창·하단 소프트키 때문에 실제로 보이는 높이는 100vh보다 작다.
+   vh는 "주소창이 숨겨진 가장 큰 높이"라서 하단이 잘려 보이므로 dvh(실제 보이는 높이)를 쓴다.
+   (vh → svh → dvh 순서: 지원하지 않는 브라우저를 위한 대체값) */
 #app{
   position:relative;
-  width:100%;max-width:440px;height:100dvh;height:100vh;
+  width:100%;max-width:440px;
+  height:100vh;
+  height:100svh;
+  height:100dvh;
   margin:0 auto;overflow:hidden;
   background:var(--sky2);
   box-shadow:0 0 60px rgba(0,0,0,.6);
@@ -45,7 +53,8 @@ h1,h2,h3,p{margin:0;}
 .screen{
   position:absolute;inset:0;
   display:none;flex-direction:column;
-  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+  /* 하단 안전 여백은 각 화면의 하단 바(dock / lobby-foot)가 직접 확보한다 */
+  padding:env(safe-area-inset-top,0px) 0 0;
 }
 .screen.active{display:flex;}
 
@@ -231,8 +240,9 @@ h1,h2,h3,p{margin:0;}
 }
 
 .lobby-foot{
-  padding:8px 14px calc(12px + env(safe-area-inset-bottom,0));
+  padding:8px 14px max(22px, calc(env(safe-area-inset-bottom, 0px) + 10px));
   display:flex;flex-direction:column;gap:6px;
+  flex-shrink:0;
   background:linear-gradient(180deg,rgba(155,134,255,0),rgba(140,120,250,.55));
 }
 .foot-info{display:flex;justify-content:center;gap:6px;font-size:10.5px;color:#4a2b6b;font-weight:700;}
@@ -524,10 +534,11 @@ h1,h2,h3,p{margin:0;}
 .skill-chip.hero{border-color:#9a4bff;box-shadow:0 0 9px rgba(154,75,255,.6);}
 .skill-chip.legend{border-color:#ffb01f;background:rgba(255,200,60,.16);box-shadow:0 0 12px rgba(255,180,30,.7);}
 
-/* 하단 독 */
+/* 하단 독 — 주사위 버튼 아래로 넉넉한 안전 여백을 두어 기기 하단 바에 가리지 않게 한다 */
 .dock{
-  padding:6px 12px calc(10px + env(safe-area-inset-bottom,0));
+  padding:6px 12px max(22px, calc(env(safe-area-inset-bottom, 0px) + 10px));
   display:flex;flex-direction:column;gap:7px;position:relative;z-index:5;
+  flex-shrink:0;
 }
 .stat-chip-row{display:flex;gap:5px;}
 .stat-chip{
@@ -700,19 +711,58 @@ h1,h2,h3,p{margin:0;}
 }
 .toast.show{opacity:1;transform:translate(-50%,0);}
 
-/* 작은 화면 보정 */
-@media (max-height:720px){
-  .arena-idle img{width:78px;height:78px;}
-  .arena-char img{width:54px;height:54px;}
+/* ===== 화면 높이에 따른 반응형 보정 =====
+   안드로이드·iOS 브라우저는 주소창과 하단 소프트키 때문에 실제 보이는 높이가
+   기기 높이보다 100~140px 짧다. 그 상태에서도 상단 바·보드·스탯·주사위 버튼이
+   한 화면에 다 들어오도록, 높이가 낮아질수록 여백과 아이콘을 단계적으로 줄인다. */
+@media (max-height:820px){
+  .topbar{padding:6px 10px 4px;}
+  .lap-track{margin:0 12px;padding:6px 10px 5px;}
+  .lt-bar{margin:4px 0 3px;}
+  .run-strip{min-height:38px;}
+  .dock{gap:6px;padding-top:4px;}
+  .board{gap:3px;padding:3px;}
+  .main-btn{padding:14px 16px;font-size:20px;}
+}
+@media (max-height:740px){
+  .topbar{padding:5px 9px 3px;}
+  .lap-track{padding:5px 9px 4px;}
+  .lt-bot{font-size:9px;}
+  .run-strip{min-height:34px;padding-top:0;}
+  .stat-chip{padding:4px 3px;}
+  .hpbar{height:13px;}
+  .dock{gap:5px;}
+  .main-btn{padding:12px 15px;font-size:19px;border-radius:17px;}
+  .board{border-radius:20px;}
+  .tile{border-radius:11px;}
+  .tile .t-ico{font-size:17px;height:21px;}
+  .tile .t-lb{font-size:8.5px;margin-top:2px;}
+  .arena-idle img{width:84px;height:84px;}
+  .arena-char img{width:56px;height:56px;}
   .enemy-sprite{font-size:40px;}
   .enemy-sprite.boss{font-size:46px;}
-  .tile .t-ico{font-size:17px;height:21px;}
-  .tile .t-lb{font-size:8.5px;}
-  .main-btn{font-size:19px;padding:13px 16px;}
   .arena-tip{font-size:10px;}
 }
+@media (max-height:660px){
+  .lap-track{padding:4px 9px 3px;}
+  .lt-top b{font-size:9.5px;}
+  .run-strip{min-height:30px;}
+  .stat-chip{font-size:12px;padding:3px 3px;}
+  .main-btn{padding:11px 14px;font-size:18px;}
+  .tile .t-ico{font-size:16px;height:19px;}
+  .arena-idle img{width:70px;height:70px;}
+  .arena-char img{width:48px;height:48px;}
+}
 @media (max-height:620px){
-  .arena-idle img{width:64px;height:64px;}
+  .arena-idle img{width:58px;height:58px;}
   .arena-tip{display:none;}
   .tile .t-lb{display:none;}
+  .tile .t-ico{font-size:15px;height:17px;}
+  .run-strip{min-height:26px;}
+  .main-btn{padding:10px 13px;font-size:17px;}
+}
+@media (max-height:560px){
+  .lap-track{display:none;}
+  .run-strip{display:none;}
+  .stat-chip-row{display:none;}
 }
