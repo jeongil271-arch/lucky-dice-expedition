@@ -368,8 +368,21 @@ function updateHud() {
   $('#idleChar').src = st.char.img;
   $('#arenaChar').src = st.char.img;
   $('#token').src = st.char.img;
+  const chNow = chapterInfo(run.chapter);
+  $('#ltChapter').textContent = `${chNow.emoji} ${chNow.n} ${chNow.name}`;
+  updateLapTrack();
   renderSkillStrip();
   updateArenaTip();
+}
+
+function updateLapTrack() {
+  if (!run) return;
+  const lapEl = $('#ltLap');
+  if (!lapEl) return;
+  lapEl.textContent = `${run.lap + 1}번째 바퀴`;
+  $('#ltFill').style.width = Math.round((run.pos / 16) * 100) + '%';
+  $('#ltWins').textContent = `⚔️ ${run.kills || 0}승`;
+  $('#ltBoss').textContent = run.pos === 0 ? '보스가 기다려요!' : `보스까지 ${16 - run.pos}칸`;
 }
 
 let skillStripKey = '';
@@ -528,6 +541,7 @@ async function onRoll() {
     if (run.pos === 0) lapDone = true;
     positionToken(true);
     highlightCell(run.pos);
+    updateLapTrack();
     const token = $('#token');
     token.classList.remove('hop');
     void token.offsetWidth;

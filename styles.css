@@ -272,6 +272,23 @@ h1,h2,h3,p{margin:0;}
 }
 .topbar .res span{font-size:11px;}
 
+/* 바퀴 진행 */
+.lap-track{
+  margin:2px 12px 0;padding:7px 11px 6px;border-radius:16px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+  position:relative;z-index:5;
+}
+.lt-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.lt-top span{font-size:11px;color:#e6dcff;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lt-top b{font-size:10px;color:#ffd98a;white-space:nowrap;}
+.lt-bar{height:6px;border-radius:999px;background:rgba(0,0,0,.38);margin:5px 0 4px;overflow:hidden;}
+.lt-bar i{
+  display:block;height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#ffd764,#ff9a3d);
+  box-shadow:0 0 8px rgba(255,190,60,.7);transition:width .3s ease;
+}
+.lt-bot{display:flex;justify-content:space-between;font-size:9.5px;color:rgba(255,255,255,.55);}
+
 .board-wrap{
   flex:1;display:flex;align-items:center;justify-content:center;
   padding:2px 6px;position:relative;z-index:4;min-height:0;
