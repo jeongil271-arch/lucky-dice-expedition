@@ -382,7 +382,7 @@ function updateLapTrack() {
   lapEl.textContent = `${run.lap + 1}번째 바퀴`;
   $('#ltFill').style.width = Math.round((run.pos / 16) * 100) + '%';
   $('#ltWins').textContent = `⚔️ ${run.kills || 0}승`;
-  $('#ltBoss').textContent = run.pos === 0 ? '보스가 기다려요!' : `보스까지 ${16 - run.pos}칸`;
+  $('#ltBoss').textContent = run.bossPending ? '보스가 기다려요!' : `보스까지 ${16 - run.pos}칸`;
 }
 
 let skillStripKey = '';
@@ -929,7 +929,7 @@ function draftSkill(sub) {
     const st = getStats();
     const cards = [];
     const used = new Set();
-    const guarantee = Math.random() < 0.3;
+    const guarantee = true; // 매번 최소 1장은 희귀 이상
     for (let i = 0; i < 3; i++) {
       let r = rollRarity(st.luck);
       if (guarantee && i === 0 && (r === 'common')) r = 'rare';
