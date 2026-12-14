@@ -1181,6 +1181,9 @@ function showGacha(results, title) {
     $('#gachaSub').textContent = legendCnt ? '✨ 전설 유물 등장!' : heroCnt ? '영웅 유물 획득!' : '유물을 획득했어요';
     const grid = $('#gachaGrid');
     grid.innerHTML = '';
+    grid.style.gridTemplateColumns = `repeat(${Math.min(results.length, 5)}, 1fr)`;
+    grid.style.maxWidth = results.length === 1 ? '108px' : '';
+    grid.style.margin = results.length === 1 ? '0 auto' : '';
     results.forEach((res, i) => {
       const el = document.createElement('div');
       el.className = 'gacha-cell r' + rarityIdx(res.relic.r);
@@ -1242,7 +1245,8 @@ function openAdSlot() {
     if (run) { run.gold += 60; }
     saveGame();
     SFX.win();
-    if (run) updateHud(); else renderLobby();
+    if (run) updateHud();
+    renderLobby();
     await showResult({
       ico: '🎬',
       title: '광고 보상 지급!',
