@@ -157,15 +157,23 @@ h1,h2,h3,p{margin:0;}
 
 /* 캐릭터 */
 .char-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.char-row.hidden-row{grid-template-columns:repeat(3,1fr);gap:7px;margin-top:2px;}
+.char-sep{display:flex;align-items:center;justify-content:space-between;margin:9px 0 6px;font-size:10px;font-weight:700;color:#7b4bb0;}
+.char-sep span{letter-spacing:-.2px;}
+.char-sep small{font-size:9px;font-weight:400;color:#a08ac0;}
+.char-draw{margin-top:9px;}
 .char-card{
-  position:relative;border-radius:16px;padding:6px 4px 7px;
+  position:relative;border-radius:16px;padding:5px 3px 6px;
   background:linear-gradient(180deg,#fffdf7,#ffeede);
   border:2px solid rgba(180,150,220,.35);
-  display:flex;flex-direction:column;align-items:center;gap:2px;
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  cursor:pointer;
   transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;
 }
 .char-card img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(90,50,10,.18));}
-.char-card .nm{font-size:10px;font-weight:700;color:#4a2b6b;letter-spacing:-.2px;}
+.char-card .nm{font-size:9.5px;font-weight:700;color:#4a2b6b;letter-spacing:-.3px;white-space:nowrap;}
+.char-card .lv{font-size:7.5px;font-weight:700;color:#7b4bb0;line-height:1.15;}
+.char-card .cards{font-size:7px;color:#8a6fa8;line-height:1.15;letter-spacing:-.2px;}
 .char-card .pss{font-size:8.5px;color:#8a6fa8;line-height:1.15;text-align:center;min-height:20px;}
 .char-card.sel{
   border-color:#ff8cc2;background:linear-gradient(180deg,#fff,#ffdff0);
@@ -174,10 +182,31 @@ h1,h2,h3,p{margin:0;}
 }
 .char-card.locked img{filter:grayscale(1) brightness(.92) opacity(.55);}
 .char-card .lock{
-  position:absolute;inset:auto 0 26px 0;text-align:center;
-  font-size:8.5px;font-weight:700;color:#fff;
+  position:absolute;inset:auto 0 22px 0;text-align:center;
+  font-size:8px;font-weight:700;color:#fff;
   background:rgba(70,40,100,.72);padding:2px 0;border-radius:8px;margin:0 3px;letter-spacing:-.2px;
 }
+/* 히든 신수 카드 — 무지개 테두리 + 히든 배지 */
+.char-card.tier-hidden{
+  border:2px solid transparent;
+  background:linear-gradient(180deg,#fffdfb,#f7ecff) padding-box,
+             linear-gradient(135deg,#ff5fa2,#ffd23d,#5fe3ff,#a86bff,#ff5fa2) border-box;
+  box-shadow:0 0 12px rgba(255,170,255,.45);
+}
+.char-card.tier-hidden.sel{box-shadow:0 0 0 3px rgba(255,150,220,.4),0 0 18px rgba(255,190,255,.7);transform:translateY(-2px);}
+.char-card .hd-badge{
+  position:absolute;top:-5px;left:50%;transform:translateX(-50%);z-index:3;
+  font-size:7px;font-weight:700;color:#fff;line-height:1.5;white-space:nowrap;
+  background:linear-gradient(90deg,#ff5fa2,#a86bff,#4bd6ff);
+  border-radius:999px;padding:0 5px;box-shadow:0 0 8px rgba(255,150,255,.8);
+}
+.char-card .char-up{
+  position:absolute;right:-3px;bottom:-3px;z-index:4;
+  font-size:7.5px;font-weight:700;color:#fff;line-height:1.4;white-space:nowrap;
+  background:linear-gradient(180deg,#8f74ff,#6b4bea);border-radius:8px;padding:1px 5px;
+  box-shadow:0 2px 0 #4a2fb5,0 0 8px rgba(140,110,255,.6);
+}
+.char-card .char-up:active{transform:translateY(1px);box-shadow:0 1px 0 #4a2fb5;}
 .passive{
   margin-top:8px;font-size:11px;line-height:1.4;color:#5b3a7a;
   background:rgba(255,240,250,.85);border:1px dashed rgba(180,120,200,.45);
@@ -925,6 +954,14 @@ h1,h2,h3,p{margin:0;}
 }
 @keyframes cellPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .gacha-cell .g-ico{font-size:20px;}
+.gacha-cell .g-img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(90,50,10,.2));}
+.gacha-cell.mythic{
+  border:2px solid transparent;
+  background:linear-gradient(180deg,#fffdfb,#f7ecff) padding-box,
+             linear-gradient(135deg,#ff5fa2,#ffd23d,#5fe3ff,#a86bff,#ff5fa2) border-box;
+  box-shadow:0 0 16px rgba(255,170,255,.65);
+}
+.gacha-cell .g-rar.hd{background:linear-gradient(90deg,#ff5fa2,#a86bff,#4bd6ff);color:#fff;}
 .gacha-cell .g-rar{
   font-size:7px;font-weight:700;color:#fff;line-height:1.3;
   background:#9fb2c6;border-radius:6px;padding:0 4px;
@@ -1054,6 +1091,35 @@ h1,h2,h3,p{margin:0;}
 
 .token.glow.t3{filter:drop-shadow(0 0 7px rgba(175,115,255,.95)) drop-shadow(0 4px 5px rgba(0,0,0,.55));}
 .token.glow.t4{filter:drop-shadow(0 0 9px rgba(255,205,70,1)) drop-shadow(0 4px 5px rgba(0,0,0,.55));}
+/* 히든 신수 전용 신화 오라 */
+.token.mythic{filter:drop-shadow(0 0 8px rgba(255,150,240,.95)) drop-shadow(0 0 14px rgba(120,220,255,.6)) drop-shadow(0 4px 5px rgba(0,0,0,.55));}
+.char-fig.is-hidden .cf-halo{
+  opacity:1;
+  background:conic-gradient(from 0deg,rgba(255,110,210,.6),rgba(255,215,80,.6),rgba(110,240,255,.6),rgba(170,110,255,.6),rgba(255,110,210,.6));
+  filter:blur(7px);animation:ringSpin 7s linear infinite;
+}
+.char-fig.is-hidden .cf-ring{
+  opacity:1;border-style:double;border-color:rgba(255,255,255,.9);
+  box-shadow:0 0 20px rgba(255,170,255,.95),inset 0 0 16px rgba(150,220,255,.6);
+  animation:ringSpin 5s linear infinite reverse;
+}
+.char-fig.is-hidden .cf-sparks{opacity:1;}
+.char-fig.is-hidden .cf-sparks i{background:#fff;box-shadow:0 0 10px #ff9ae8,0 0 18px #7fe6ff;}
+.char-fig.is-hidden::after{
+  content:"";position:absolute;inset:-34%;z-index:0;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(255,190,250,.34) 0 7deg,rgba(140,230,255,.28) 7deg 14deg,transparent 14deg 30deg);
+  -webkit-mask-image:radial-gradient(circle,transparent 42%,#000 62%,transparent 100%);
+  mask-image:radial-gradient(circle,transparent 42%,#000 62%,transparent 100%);
+  animation:ringSpin 8s linear infinite;
+}
+.cf-mythic{
+  position:absolute;top:-15%;left:50%;transform:translateX(-50%);z-index:7;
+  font-size:calc(var(--s,96px) * .092);font-weight:700;color:#fff;white-space:nowrap;line-height:1.5;
+  background:linear-gradient(90deg,#ff5fa2,#a86bff,#4bd6ff);
+  border-radius:999px;padding:0 6px;
+  box-shadow:0 0 10px rgba(255,150,255,.9);
+}
+.char-fig.is-hidden .cf-crown{top:-30%;}
 .inv-cell.sel{box-shadow:0 0 0 2.5px #ffd23d,0 0 14px rgba(255,200,60,.65);}
 .sk-slot-card.sel{box-shadow:0 0 0 2.5px #ffd23d,0 0 16px rgba(255,200,60,.7);}
 
@@ -1216,6 +1282,14 @@ h1,h2,h3,p{margin:0;}
 .cx-cell.char.locked img{filter:none;}
 .cx-cell.char .cx-nm{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:7.5px;font-weight:700;color:#4a2b6b;}
 .cx-cell.char.locked .cx-nm{color:#a99bc0;}
+.cx-cell.char .cx-lv{position:absolute;top:2px;left:3px;font-size:6.5px;font-weight:700;color:#7b4bb0;line-height:1.3;}
+.cx-cell.char.mythic{
+  border:1.5px solid transparent;
+  background:linear-gradient(180deg,#fffdfb,#f7ecff) padding-box,
+             linear-gradient(135deg,#ff5fa2,#ffd23d,#5fe3ff,#a86bff) border-box;
+  box-shadow:0 0 9px rgba(255,170,255,.45);
+}
+.cx-cell.char .cx-hd{position:absolute;top:2px;right:3px;font-size:6px;font-weight:700;color:#fff;background:linear-gradient(90deg,#ff5fa2,#a86bff);border-radius:5px;padding:0 3px;line-height:1.4;}
 .codex-bonus{display:flex;flex-direction:column;gap:4px;}
 .cx-bonus{
   display:flex;align-items:center;gap:6px;font-size:10px;color:#6a4c86;
