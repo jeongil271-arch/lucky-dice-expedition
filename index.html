@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#1b1233" />
-<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 장비와 스킬을 뽑아 강화하며 몬스터 무리를 쓸어잡는 모바일 캐주얼 RPG 프로토타입." />
+<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 장비와 스킬을 뽑아 강화하며 몬스터 무리를 쓸어잡는 모바일 캐주얼 RPG 프로토타입. 전투 중 미니게임을 성공하면 필살기가 발동합니다." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -44,17 +44,23 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><h2>장비 · 스킬</h2><span class="hint">뽑기로 모으고 강화</span></div>
+        <div class="panel-title"><h2>장비 · 스킬 · 도감</h2><span class="hint" id="lobbyCodexHint">수집 0%</span></div>
         <button class="gear-open" id="openGear">
           <span class="go-ico">🎒</span>
-          <span class="go-main"><b>장비</b><small id="gearMiniSub">무기 · 갑옷 · 장신구</small></span>
+          <span class="go-main"><b>장비실 · 장비</b><small id="gearMiniSub">장착 · 강화</small></span>
           <span class="go-mini" id="gearMini"></span>
           <span class="go-arrow">›</span>
         </button>
         <button class="gear-open" id="openSkill">
           <span class="go-ico">📜</span>
-          <span class="go-main"><b>스킬</b><small id="skillMiniSub">자동 발동 스킬 4칸</small></span>
+          <span class="go-main"><b>장비실 · 스킬</b><small id="skillMiniSub">이펙트 미리보기</small></span>
           <span class="go-mini" id="skillMini"></span>
+          <span class="go-arrow">›</span>
+        </button>
+        <button class="gear-open" id="openCodex">
+          <span class="go-ico">📖</span>
+          <span class="go-main"><b>도감 · 수집 현황</b><small id="codexMiniSub">수집 보너스 확인</small></span>
+          <span class="go-mini" id="codexMini"></span>
           <span class="go-arrow">›</span>
         </button>
       </div>
@@ -135,11 +141,11 @@
             <div class="enemy-row" id="enemyRow"></div>
           </div>
           <div class="arena-idle" id="arenaIdle">
-            <img id="idleChar" src="assets/cloudpup.png" alt="" />
+            <div class="fig-slot" id="idleFig"></div>
             <div class="arena-tip" id="arenaTip">주사위를 굴려<br />모험을 시작!</div>
           </div>
           <div class="arena-char hidden" id="arenaCharWrap">
-            <img id="arenaChar" src="assets/cloudpup.png" alt="" />
+            <div class="fig-slot" id="arenaFig"></div>
           </div>
           <div class="lap-badge hidden" id="lapBadge">한 바퀴!</div>
           <div class="fx-layer" id="fxLayer"></div>
@@ -152,6 +158,16 @@
       <button class="rs-btn" id="gearBtn" aria-label="장비">🎒</button>
       <button class="rs-btn" id="skillBtn" aria-label="스킬">📜</button>
       <div class="skill-bar" id="skillBar"></div>
+    </div>
+
+    <!-- 전투 중 랜덤 미니게임 전용 영역 -->
+    <div class="mg-panel hidden" id="mgPanel">
+      <div class="mg-head">
+        <span class="mg-title" id="mgTitle">🎯 미니게임</span>
+        <span class="mg-time" id="mgTime">8.0s</span>
+      </div>
+      <div class="mg-bar"><i id="mgBar"></i></div>
+      <div class="mg-body" id="mgBody"></div>
     </div>
 
     <footer class="dock">
@@ -169,43 +185,109 @@
     </footer>
   </section>
 
+  <!-- ===================== 장비실 (LAB) : 장비 / 스킬 / 도감 ===================== -->
+  <section id="lab" class="screen lab-screen">
+    <header class="lab-head">
+      <button class="icon-btn" id="labBack" aria-label="돌아가기">‹</button>
+      <div class="lab-title"><b id="labTitle">장비실</b><small id="labSub">장착 · 강화 · 미리보기</small></div>
+      <div class="chip shard"><span>⭐</span><b id="labShards">0</b></div>
+    </header>
+
+    <div class="lab-tabs" id="labTabs">
+      <button class="lab-tab active" data-tab="eq">🎒 장비</button>
+      <button class="lab-tab" data-tab="sk">📜 스킬</button>
+      <button class="lab-tab" data-tab="codex">📖 도감</button>
+    </div>
+
+    <div class="lab-body" id="labBody">
+
+      <!-- 장비 탭 -->
+      <div class="lab-pane" id="paneEq">
+        <div class="hero-card">
+          <div class="hero-fig" id="heroFigEq"></div>
+          <div class="hero-info">
+            <div class="hero-line"><b id="heroCharName">구름멍</b><span class="hero-rar r0" id="heroRar">미착용</span></div>
+            <div class="hero-stats" id="heroStats"></div>
+            <div class="hero-gears" id="heroGears"></div>
+          </div>
+        </div>
+
+        <div class="lab-sec-title">장착 슬롯 <span>⬆ 를 눌러 강화</span></div>
+        <div class="eq-slots" id="eqSlots"></div>
+        <div class="gacha-btns">
+          <button class="btn half" id="eqDraw1"><span>장비 1회</span><em>⭐ 12</em></button>
+          <button class="btn half gold" id="eqDraw5"><span>장비 5회</span><em>⭐ 55</em></button>
+        </div>
+        <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
+
+        <div class="lab-sec-title">보유 장비 <span id="gearSub">보유 3/24종</span></div>
+        <div class="inv-grid" id="eqInv"></div>
+        <p class="inv-hint" id="eqHint">보유 장비를 탭하면 바로 장착됩니다 · 중복 획득은 자동 강화</p>
+      </div>
+
+      <!-- 스킬 탭 -->
+      <div class="lab-pane hidden" id="paneSk">
+        <div class="pv-card">
+          <div class="pv-arena" id="pvArena">
+            <div class="pv-empty" id="pvEmpty"><span>▶</span>스킬을 골라<br />이펙트 미리보기</div>
+          </div>
+        </div>
+        <div class="pv-info">
+          <div class="pv-head"><b id="pvName">스킬 미리보기</b><span class="pv-rar r0" id="pvRar">대기</span></div>
+          <div class="pv-desc" id="pvDesc">장착하거나 보유한 스킬을 누르면 이펙트를 미리 볼 수 있어요</div>
+          <div class="pv-btns">
+            <button class="mini-btn play" id="pvPlay">▶ 미리보기</button>
+            <button class="mini-btn" id="pvUp">⬆ 강화</button>
+            <button class="mini-btn danger" id="pvUn">✕ 해제</button>
+          </div>
+        </div>
+
+        <div class="lab-sec-title">장착 슬롯 4칸 <span>탭하여 선택</span></div>
+        <div class="sk-slots" id="skSlots"></div>
+        <div class="gacha-btns">
+          <button class="btn half" id="skDraw1"><span>스킬 1회</span><em>⭐ 12</em></button>
+          <button class="btn half gold" id="skDraw5"><span>스킬 5회</span><em>⭐ 55</em></button>
+        </div>
+        <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
+
+        <div class="lab-sec-title">보유 스킬 <span id="skInvCnt"></span></div>
+        <div class="inv-grid" id="skInv"></div>
+        <p class="inv-hint" id="skHint">스킬을 탭해 장착 · 장착 칸의 ✕로 해제 · ⬆로 강화</p>
+      </div>
+
+      <!-- 도감 탭 -->
+      <div class="lab-pane hidden" id="paneCodex">
+        <div class="codex-top">
+          <div class="codex-ring" id="codexRing"><span id="codexPct">0%</span></div>
+          <div class="codex-sum">
+            <b id="codexTitle">수집 현황</b>
+            <div class="codex-nums">
+              <span>🎒 <b id="codexEqCnt">0/24</b></span>
+              <span>📜 <b id="codexSkCnt">0/11</b></span>
+              <span>🐾 <b id="codexChCnt">1/4</b></span>
+            </div>
+            <small id="codexNext">다음 보너스까지 -</small>
+          </div>
+        </div>
+
+        <div class="lab-sec-title">🎒 장비 도감 <span id="codexEqPct">0%</span></div>
+        <div class="codex-grid" id="codexEq"></div>
+
+        <div class="lab-sec-title">📜 스킬 도감 <span id="codexSkPct">0%</span></div>
+        <div class="codex-grid" id="codexSk"></div>
+
+        <div class="lab-sec-title">🐾 캐릭터 도감 <span id="codexChPct">25%</span></div>
+        <div class="codex-grid char" id="codexCh"></div>
+
+        <div class="lab-sec-title">🏅 수집 보너스 <span>영구 적용</span></div>
+        <div class="codex-bonus" id="codexBonus"></div>
+        <p class="inv-hint">도감을 채우면 공격력·체력·별 조각 획득 보너스가 영구히 붙습니다</p>
+      </div>
+
+    </div>
+  </section>
+
   <!-- ===================== OVERLAYS ===================== -->
-  <div class="overlay" id="gearOverlay">
-    <div class="ov-card wide">
-      <div class="ov-head">
-        <h2>🎒 장비</h2>
-        <p id="gearSub">모은 장비를 장착하고 강화하세요</p>
-      </div>
-      <div class="eq-slots" id="eqSlots"></div>
-      <div class="gacha-btns">
-        <button class="btn half" id="eqDraw1"><span>장비 1회</span><em>⭐ 12</em></button>
-        <button class="btn half gold" id="eqDraw5"><span>장비 5회</span><em>⭐ 55</em></button>
-      </div>
-      <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
-      <div class="inv-grid" id="eqInv"></div>
-      <p class="inv-hint" id="eqHint">보유 장비를 탭하면 바로 장착됩니다 · 중복 획득은 자동 강화</p>
-      <button class="text-btn" id="gearClose">닫기</button>
-    </div>
-  </div>
-
-  <div class="overlay" id="skillOverlay">
-    <div class="ov-card wide">
-      <div class="ov-head">
-        <h2>📜 스킬</h2>
-        <p>장착한 스킬은 전투에서 쿨타임마다 자동 발동!</p>
-      </div>
-      <div class="sk-slots" id="skSlots"></div>
-      <div class="gacha-btns">
-        <button class="btn half" id="skDraw1"><span>스킬 1회</span><em>⭐ 12</em></button>
-        <button class="btn half gold" id="skDraw5"><span>스킬 5회</span><em>⭐ 55</em></button>
-      </div>
-      <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
-      <div class="inv-grid" id="skInv"></div>
-      <p class="inv-hint" id="skHint">스킬을 탭해 장착 · 장착 칸의 ✕로 해제 · ⬆로 강화</p>
-      <button class="text-btn" id="skillClose">닫기</button>
-    </div>
-  </div>
-
   <div class="overlay" id="forgeOverlay">
     <div class="ov-card">
       <div class="ov-head">

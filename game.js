@@ -1,6 +1,9 @@
 /* =========================================================
-   럭키 주사위 탐험대 · 프로토타입 v2
-   장비 뽑기·강화 / 스킬 뽑기·장착·자동 발동 / 다수 몬스터 웨이브
+   럭키 주사위 탐험대 · 프로토타입 v3
+   v2: 장비 뽑기·강화 / 스킬 뽑기·장착·자동 발동 / 다수 몬스터 웨이브
+   v3: 전투 중 랜덤 미니게임 4종 → 필살기(ULTIMATE) /
+       장비실 전용 화면(장비·스킬·도감 탭) / 스킬 이펙트 미리보기 /
+       수집 도감 영구 보너스 / 장비 등급에 따른 캐릭터 오라·장식 변화
    순수 HTML/CSS/JS · localStorage 저장 · Web Audio 효과음
    ========================================================= */
 'use strict';
@@ -168,6 +171,27 @@ const FORGE_OPTIONS = [
 const EQ_COST = { common: 8, rare: 14, hero: 22, legend: 34 };
 const SK_COST = { common: 10, rare: 16, hero: 24, legend: 36 };
 
+/* ---- 도감 수집 보너스 (총 24 + 11 + 4 = 39종) ---- */
+const CODEX_TIERS = [
+  { n: 5,  txt: '공격력 +2%',                 atk: 0.02 },
+  { n: 10, txt: '최대 체력 +3%',               hp: 0.03 },
+  { n: 15, txt: '별 조각 획득 +5%',             shard: 0.05 },
+  { n: 20, txt: '공격력 +3% · 치명타 +2%',      atk: 0.03, crit: 2 },
+  { n: 26, txt: '최대 체력 +4%',               hp: 0.04 },
+  { n: 32, txt: '별 조각 획득 +8%',             shard: 0.08 },
+  { n: 39, txt: '공격력 +5% · 체력 +5% · 별 조각 +10%', atk: 0.05, hp: 0.05, shard: 0.10 },
+];
+const CODEX_MAX = EQUIPS.length + SKILLDEFS.length + CHARS.length;
+
+/* ---- 전투 중 랜덤 미니게임 ---- */
+const MG_INFO = {
+  maze:   { ico: '🧩', name: '미로 길찾기',   hint: '시작 → 도착까지 칸을 이어 탭!',  limit: 8.0 },
+  mine:   { ico: '💣', name: '미니 지뢰찾기', hint: '지뢰를 피해 안전 칸 3개 열기',   limit: 7.5 },
+  rhythm: { ico: '🎵', name: '박자 맞추기',   hint: '황금 구간 2회 또는 퍼펙트 1회',   limit: 6.5 },
+  math:   { ico: '➗', name: '사칙연산 퀴즈', hint: '정답을 고르면 필살기!',          limit: 6.5 },
+};
+const MG_KEYS = ['maze', 'mine', 'rhythm', 'math'];
+
 /* ---------------- 상태 ---------------- */
 let save = null;
 let run = null;
@@ -176,7 +200,7 @@ let enemyEls = [];
 
 function defaultSave() {
   return {
-    v: 2, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
+    v: 3, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
     up: { atk: 0, hp: 0, crit: 0, luck: 0 },
     relics: {},
     eq: { w1: 1, a1: 1, c1: 1 },
@@ -184,6 +208,7 @@ function defaultSave() {
     sk: { sk_heavy: 1 },
     slots: ['sk_heavy'],
     best: 1, runs: 0, mute: false, adCount: 0, run: null,
+    mgPlays: 0, mgWins: 0, ults: 0,
   };
 }
 
@@ -217,7 +242,10 @@ function loadGame() {
       r.skillCd = Array.isArray(r.skillCd) ? r.skillCd : [];
       m.run = r;
     }
-    m.v = 2;
+    m.v = 3;
+    m.mgPlays = m.mgPlays || 0;
+    m.mgWins = m.mgWins || 0;
+    m.ults = m.ults || 0;
     return m;
   } catch (e) { return defaultSave(); }
 }
@@ -284,6 +312,16 @@ const SFX = {
   lose() { [440, 349, 262].forEach((f, i) => this.tone(f, 0.24, 'sawtooth', 0.1, i * 0.14)); },
   legend() { [784, 988, 1175, 1568, 1976].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.11, i * 0.07)); },
   boss() { [110, 110, 146, 110].forEach((f, i) => this.tone(f, 0.2, 'sawtooth', 0.13, i * 0.16)); },
+  ultimate() {
+    [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.11, i * 0.055));
+    this.noise(0.4, 0.2);
+    this.tone(78, 0.5, 'sawtooth', 0.16);
+  },
+  mgStart() { [660, 880, 1100].forEach((f, i) => this.tone(f, 0.08, 'square', 0.08, i * 0.07)); },
+  mgWin() { [880, 1175, 1568, 2093].forEach((f, i) => this.tone(f, 0.14, 'triangle', 0.11, i * 0.06)); },
+  mgLose() { [330, 262].forEach((f, i) => this.tone(f, 0.16, 'square', 0.08, i * 0.1)); },
+  mgGood() { this.tone(1046, 0.07, 'square', 0.1); },
+  mgBad() { this.tone(180, 0.1, 'sawtooth', 0.1); },
   roulette() { this.tone(1200, 0.03, 'square', 0.05); },
   ui() { this.tone(740, 0.04, 'triangle', 0.07); },
   cast(type) {
@@ -339,13 +377,35 @@ function effText(it, lv) {
   }).join(' · ');
 }
 
+/* ---------------- 도감(수집) ---------------- */
+function codexCount() {
+  const eq = EQUIPS.filter((e) => save.eq[e.id]).length;
+  const sk = SKILLDEFS.filter((s) => save.sk[s.id]).length;
+  const ch = CHARS.filter((c) => save.chars.includes(c.id)).length;
+  return { eq, sk, ch, total: eq + sk + ch, max: CODEX_MAX };
+}
+
+function codexBonus() {
+  const b = { atk: 0, hp: 0, crit: 0, shard: 0 };
+  const { total } = codexCount();
+  const active = CODEX_TIERS.filter((t) => total >= t.n);
+  for (const t of active) {
+    if (t.atk) b.atk += t.atk;
+    if (t.hp) b.hp += t.hp;
+    if (t.crit) b.crit += t.crit;
+    if (t.shard) b.shard += t.shard;
+  }
+  return { ...b, active: active.length, total };
+}
+
 function getStats() {
   const rb = relicBonus();
   const eb = equipBonus();
+  const cb = codexBonus();
   const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
-  let atkMul = 1 + 0.06 * save.up.atk + rb.atk + eb.atk;
-  let hpMul = 1 + 0.06 * save.up.hp + rb.hp + eb.hp;
-  let crit = 10 + 2 * save.up.crit + rb.crit + eb.crit;
+  let atkMul = 1 + 0.06 * save.up.atk + rb.atk + eb.atk + cb.atk;
+  let hpMul = 1 + 0.06 * save.up.hp + rb.hp + eb.hp + cb.hp;
+  let crit = 10 + 2 * save.up.crit + rb.crit + eb.crit + cb.crit;
   let luck = 2 * save.up.luck + rb.luck + eb.luck;
   let goldMul = 1 + rb.gold + eb.gold;
 
@@ -370,6 +430,7 @@ function getStats() {
     dmgTaken: (ch.id === 'cactusdino' ? 0.85 : 1) * (1 - clamp(eb.red, 0, 0.5)),
     healOnWin: ch.id === 'dumplingcat' ? 0.08 : 0,
     lifesteal: run ? run.buff.lifesteal : 0,
+    shardMul: 1 + cb.shard,
   };
 }
 const critChance = (st) => clamp(st.crit + st.luck * 0.4, 0, 75);
@@ -480,9 +541,7 @@ function updateHud() {
   const gameEl = $('#game');
   for (let i = 1; i <= 4; i++) gameEl.classList.remove('chapter-' + i);
   gameEl.classList.add('chapter-' + Math.min(run.chapter, 4));
-  $('#idleChar').src = st.char.img;
-  $('#arenaChar').src = st.char.img;
-  $('#token').src = st.char.img;
+  renderCharFigs();
   const chNow = chapterInfo(run.chapter);
   $('#ltChapter').textContent = `${chNow.emoji} ${chNow.n} ${chNow.name}`;
   updateLapTrack();
@@ -550,7 +609,14 @@ function setBusy(v, label) {
 /* =========================================================
    무대 · 전투 연출
    ========================================================= */
-const fxLayer = () => $('#fxLayer');
+/* 스킬 미리보기는 장비실의 작은 무대(#pvArena)에서 같은 이펙트 함수를 재사용한다.
+   pvStage가 잡혀 있으면 모든 이펙트의 목적지가 그 무대로 바뀐다. */
+let pvStage = null;
+let pvEnemies = [];
+const fxLayer = () => (pvStage ? $('#pvFx') : $('#fxLayer'));
+const fxHost = () => (pvStage || $('#arena'));
+const fxChar = () => (pvStage ? $('#pvChar') : $('#arenaCharWrap'));
+const fxTargets = () => (pvStage ? pvEnemies : enemyEls);
 
 function arenaIdle() {
   $('#enemyWrap').classList.add('hidden');
@@ -596,7 +662,7 @@ function updateEnemyHpEl(e) {
 }
 
 function elPosPct(el) {
-  const a = $('#arena').getBoundingClientRect();
+  const a = fxHost().getBoundingClientRect();
   const r = el.getBoundingClientRect();
   return {
     x: clamp(((r.left + r.width / 2 - a.left) / a.width) * 100, 4, 96),
@@ -662,18 +728,18 @@ function screenFlash(color) {
 }
 
 function lightningFx(big) {
-  const arena = $('#arena');
+  const arena = fxHost();
   const ar = arena.getBoundingClientRect();
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.classList.add('fx-bolt');
-  const charEl = $('#arenaChar');
+  const charEl = fxChar();
   const cr = charEl.getBoundingClientRect();
   const sx = ((cr.left + cr.width / 2 - ar.left) / ar.width) * 100;
   const sy = ((cr.top + cr.height * 0.35 - ar.top) / ar.height) * 100;
   let any = false;
-  enemyEls.forEach((el) => {
+  fxTargets().forEach((el) => {
     if (!el || el.classList.contains('down')) return;
     any = true;
     const p = elPosPct(el);
@@ -711,7 +777,7 @@ function meteorFx() {
       b.style.animationDelay = (i * 0.05) + 's';
       setTimeout(() => b.remove(), 900);
     }
-    shake($('#arena'), 8);
+    shake(fxHost(), 8);
     screenFlash('rgba(255,170,60,.32)');
   }, 360);
 }
@@ -736,7 +802,7 @@ function fireFx() {
     e.style.setProperty('--dy', rand(-56, -16) + 'px');
     setTimeout(() => e.remove(), 900);
   }
-  shake($('#arena'), 5);
+  shake(fxHost(), 5);
 }
 
 function waveFx() {
@@ -795,12 +861,12 @@ function holyFx() {
 }
 
 function heavyFx() {
-  const target = enemyEls.find((el) => el && !el.classList.contains('down'));
+  const target = fxTargets().find((el) => el && !el.classList.contains('down'));
   const p = target ? elPosPct(target) : { x: 50, y: 40 };
   const star = fxEl('impact', '✦');
   star.style.left = p.x + '%'; star.style.top = p.y + '%';
   setTimeout(() => star.remove(), 700);
-  shake($('#arena'), 7);
+  shake(fxHost(), 7);
 }
 
 function skillPopup(def, lv) {
@@ -812,8 +878,8 @@ function skillPopup(def, lv) {
 
 async function castFx(def) {
   switch (def.type) {
-    case 'bolt': lightningFx(false); screenFlash('rgba(255,245,180,.3)'); shake($('#arena'), 4); break;
-    case 'thunder': lightningFx(true); screenFlash('rgba(215,225,255,.55)'); shake($('#arena'), 10); break;
+    case 'bolt': lightningFx(false); screenFlash('rgba(255,245,180,.3)'); shake(fxHost(), 4); break;
+    case 'thunder': lightningFx(true); screenFlash('rgba(215,225,255,.55)'); shake(fxHost(), 10); break;
     case 'meteor': meteorFx(); break;
     case 'whirl': slashFx(1); break;
     case 'blade': slashFx(2); break;
@@ -1083,10 +1149,25 @@ async function runBattle(enemies) {
   arenaBattle(enemies);
   run.skillCd = save.slots.map(() => 0);
   updateSkillBar();
+  battleActive = true;
+  battleEnemies = enemies;
   await sleep(420);
 
+  /* 이번 전투에 미니게임을 끼워 넣을 라운드. 보스전은 항상 한 번 등장. */
+  const isBoss = enemies.some((e) => e.boss);
+  const wantMg = isBoss || Math.random() < 0.85;
+  const mgRound = wantMg ? (isBoss ? 0 : ri(0, 1)) : -1;
+  let round = 0;
   let guard = 0;
+
   while (aliveOf(enemies).length && run.hp > 0 && guard++ < 140) {
+    if (round === mgRound) {
+      const mgWin = await playMinigame();
+      if (mgWin && battleActive && run.hp > 0) await ultimateStrike(enemies);
+      if (!aliveOf(enemies).length) break;
+      if (run.hp <= 0) break;
+    }
+    round++;
     tickCds();
     updateSkillBar();
     const idx = readySkillIdx();
@@ -1098,6 +1179,10 @@ async function runBattle(enemies) {
     await enemiesTurn(enemies);
     updateHud();
   }
+
+  battleActive = false;
+  battleEnemies = null;
+  mgForceClose();
 
   if (run.hp <= 0) {
     arenaIdle();
@@ -1598,6 +1683,8 @@ function renderGear() {
   if (!ids.length) inv.innerHTML = '<span class="inv-empty">아직 장비가 없어요. 뽑기로 모아 보세요!</span>';
 
   $('#gearSub').textContent = `보유 ${ids.length}/${EQUIPS.length}종 · 슬롯 3칸`;
+  renderHero();
+  renderCharFigs(true);
 }
 
 /* --------- 스킬 오버레이 --------- */
@@ -1610,7 +1697,7 @@ function renderSkills() {
     const cell = document.createElement('div');
     if (def) {
       const lv = save.sk[id] || 1;
-      cell.className = 'sk-slot-card r' + rarityIdx(def.r);
+      cell.className = 'sk-slot-card r' + rarityIdx(def.r) + (pvSel === id ? ' sel' : '');
       cell.innerHTML = `<span class="ss-ico">${def.ico}</span>
         <span class="ss-rar">${RARITY[def.r].name}</span>
         <span class="ss-name">${def.name}</span>
@@ -1618,10 +1705,10 @@ function renderSkills() {
         <button class="ss-x" aria-label="해제">✕</button>
         ${lv < SK_MAX ? `<button class="ss-up">⬆${skCost(def, lv)}</button>` : ''}`;
       const x = cell.querySelector('.ss-x');
-      if (x) x.onclick = (ev) => { ev.stopPropagation(); equipSkill(id); };
+      if (x) x.onclick = (ev) => { ev.stopPropagation(); equipSkill(id); renderPvInfo(); };
       const up = cell.querySelector('.ss-up');
-      if (up) up.onclick = (ev) => { ev.stopPropagation(); upgradeSkill(id); };
-      cell.onclick = () => toast(`${def.ico} <b>${def.name}</b> Lv.${lv}<br><small>${skillDesc(def, lv)}</small>`, 2200);
+      if (up) up.onclick = (ev) => { ev.stopPropagation(); upgradeSkill(id); renderPvInfo(); };
+      cell.onclick = () => selectSkill(id);
     } else {
       cell.className = 'sk-slot-card empty';
       cell.innerHTML = '<span class="ss-ico">＋</span><span class="ss-name">빈 칸</span>';
@@ -1641,18 +1728,19 @@ function renderSkills() {
     const lv = save.sk[id] || 1;
     const equipped = save.slots.includes(id);
     const cell = document.createElement('div');
-    cell.className = 'inv-cell r' + rarityIdx(def.r) + (equipped ? ' equipped' : '');
+    cell.className = 'inv-cell r' + rarityIdx(def.r) + (equipped ? ' equipped' : '') + (pvSel === id ? ' sel' : '');
     cell.innerHTML = `<span class="iv-ico">${def.ico}</span><span class="iv-lv">${lv}</span>
       ${equipped ? '<span class="iv-eq">장착</span>' : ''}`;
     cell.title = `${def.name} Lv.${lv} · ${skillDesc(def, lv)}`;
-    cell.onclick = () => equipSkill(id);
+    cell.onclick = () => selectSkill(id);
     inv.appendChild(cell);
   });
   if (!ids.length) inv.innerHTML = '<span class="inv-empty">아직 스킬이 없어요. 뽑기로 모아 보세요!</span>';
 
-  $('#skHint').textContent = save.slots.length >= 4
-    ? '스킬을 탭하면 4번 칸과 교체됩니다 · ✕로 해제 · ⬆로 강화'
-    : '스킬을 탭해 장착 · 장착 칸의 ✕로 해제 · ⬆로 강화';
+  $('#skHint').textContent = '스킬을 탭해 선택 · 위에서 ▶ 미리보기 · ＋장착 / ✕해제 / ⬆강화';
+  const skCnt = $('#skInvCnt');
+  if (skCnt) skCnt.textContent = `보유 ${ids.length}/${SKILLDEFS.length}종`;
+  renderPvInfo();
 }
 
 /* =========================================================
@@ -1895,6 +1983,17 @@ function renderLobby() {
   $('#skDraw1').disabled = save.shards < 12;
   $('#skDraw5').disabled = save.shards < 55;
 
+  // 도감 수집 현황 미니 표시
+  const cx = codexCount();
+  const cxPct = Math.round((cx.total / cx.max) * 100);
+  const cxHint = $('#lobbyCodexHint');
+  if (cxHint) cxHint.textContent = `수집 ${cxPct}%`;
+  const cxSub = $('#codexMiniSub');
+  if (cxSub) cxSub.textContent = `장비 ${cx.eq}/24 · 스킬 ${cx.sk}/11 · 캐릭터 ${cx.ch}/4`;
+  const cxMini = $('#codexMini');
+  if (cxMini) cxMini.innerHTML = `<span class="gm r${cxPct >= 100 ? 4 : cxPct >= 60 ? 3 : cxPct >= 25 ? 2 : 1}">${cxPct}%</span>`;
+  syncLab();
+
   const startBtn = $('#startBtn');
   if (save.run) {
     const ch = chapterInfo(save.run.chapter);
@@ -1966,6 +2065,663 @@ function openAdSlot() {
     ov.classList.remove('show');
     adRunning = false;
   };
+}
+
+/* =========================================================
+   캐릭터 외형 — 장착 장비 등급에 따른 오라·장식·배지
+   ========================================================= */
+const RAR_NAME = ['미착용', '일반', '희귀', '영웅', '전설'];
+
+function charLook() {
+  const w = EQUIPS.find((e) => e.id === save.equip.weapon);
+  const a = EQUIPS.find((e) => e.id === save.equip.armor);
+  const c = EQUIPS.find((e) => e.id === save.equip.acc);
+  const rs = [w, a, c].map((it) => (it ? rarityIdx(it.r) : 0));
+  const top = Math.max(0, ...rs);
+  const sum = rs.reduce((x, y) => x + y, 0);
+  let tier = 0;
+  if (top === 4) tier = 4;
+  else if (top === 3) tier = 3;
+  else if (top === 2 || sum >= 6) tier = 2;
+  else if (sum >= 2) tier = 1;
+  return { w, a, c, rs, top, sum, tier };
+}
+
+function figHTML(extraCls) {
+  const look = charLook();
+  const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
+  const gears = [['gw', look.w], ['ga', look.a], ['gc', look.c]];
+  return `<div class="char-fig t${look.tier}${look.top === 4 ? ' islegend' : ''}${extraCls ? ' ' + extraCls : ''}">
+    <span class="cf-halo"></span>
+    <span class="cf-ring"></span>
+    <span class="cf-sparks"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <img class="cf-img" src="${ch.img}" alt="${ch.name}" />
+    ${gears.map(([k, it]) => (it ? `<span class="cf-gear ${k} r${rarityIdx(it.r)}" title="${it.name}">${it.ico}</span>` : '')).join('')}
+    ${look.top === 4 ? '<span class="cf-crown">👑</span>' : ''}
+    <span class="cf-badge r${look.top}">${RAR_NAME[look.top]}</span>
+  </div>`;
+}
+
+let figSig = '';
+function renderCharFigs(force) {
+  const look = charLook();
+  const sig = [save.char, look.w && look.w.id, look.a && look.a.id, look.c && look.c.id, look.tier].join('|');
+  if (!force && sig === figSig) return;
+  figSig = sig;
+  ['#idleFig', '#arenaFig', '#heroFigEq'].forEach((sel) => {
+    const el = $(sel);
+    if (el) el.innerHTML = figHTML();
+  });
+  const token = $('#token');
+  const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
+  if (token) {
+    token.src = ch.img;
+    token.className = 'token' + (look.tier >= 3 ? ' glow t' + look.tier : '');
+  }
+}
+
+/* =========================================================
+   전투 중 랜덤 미니게임 → 성공 시 필살기
+   ========================================================= */
+let MG = null;
+let battleActive = false;
+let battleEnemies = null;
+
+function mgShow(info) {
+  const p = $('#mgPanel');
+  const dock = $('#game').querySelector('.dock');
+  p.style.bottom = (dock ? dock.offsetHeight + 6 : 140) + 'px';
+  p.className = 'mg-panel';
+  $('#mgTitle').innerHTML = `${info.ico} ${info.name}`;
+  $('#mgTime').textContent = info.limit.toFixed(1) + 's';
+  const bar = $('#mgBar');
+  bar.className = '';
+  bar.style.width = '100%';
+  $('#mgBody').innerHTML = `<div class="mg-note">${info.hint}</div>`;
+  setMainBtn('🎯 미니게임! 성공하면 필살기', true);
+}
+
+function mgTimer(limit, onOut) {
+  const t0 = performance.now();
+  const loop = () => {
+    if (!MG || MG.done) return;
+    const left = Math.max(0, limit - (performance.now() - t0) / 1000);
+    $('#mgTime').textContent = left.toFixed(1) + 's';
+    const bar = $('#mgBar');
+    bar.style.width = (left / limit) * 100 + '%';
+    bar.classList.toggle('low', left < 2.2);
+    if (left <= 0) { onOut(); return; }
+    MG.raf = requestAnimationFrame(loop);
+  };
+  MG.raf = requestAnimationFrame(loop);
+}
+
+function mgSettle(win, msg) {
+  if (!MG || MG.done) return;
+  MG.done = true;
+  cancelAnimationFrame(MG.raf);
+  if (MG.rhythmLoop) cancelAnimationFrame(MG.rhythmLoop);
+  const p = $('#mgPanel');
+  p.classList.add(win ? 'win' : 'lose');
+  $('#mgBody').innerHTML = `<div class="mg-flash ${win ? 'win' : 'lose'}">${win ? '성공! 필살기 발동!' : (msg || '실패…')}</div>`;
+  if (win) SFX.mgWin(); else SFX.mgLose();
+  save.mgPlays = (save.mgPlays || 0) + 1;
+  if (win) save.mgWins = (save.mgWins || 0) + 1;
+  saveGame();
+  const res = MG.resolve;
+  setTimeout(() => {
+    const panel = $('#mgPanel');
+    panel.classList.add('hidden');
+    panel.classList.remove('win', 'lose');
+    $('#mgBody').innerHTML = '';
+    MG = null;
+    restoreBattleBtn();
+    res(win);
+  }, 620);
+}
+
+function mgForceClose() {
+  if (!MG) return;
+  const res = MG.resolve;
+  MG.done = true;
+  cancelAnimationFrame(MG.raf);
+  if (MG.rhythmLoop) cancelAnimationFrame(MG.rhythmLoop);
+  MG = null;
+  const p = $('#mgPanel');
+  $('#mgBody').innerHTML = '';
+  p.classList.add('hidden');
+  p.classList.remove('win', 'lose');
+  restoreBattleBtn();
+  res(false);
+}
+
+/* 미니게임이 끝나면 주사위/전투 버튼 상태를 되돌린다 */
+function restoreBattleBtn() {
+  if (battleActive) setMainBtn('⚔️ 자동 전투 중', true);
+  else setBusy(false);
+}
+
+function playMinigame(forceType) {
+  return new Promise((resolve) => {
+    const type = forceType && MG_INFO[forceType] ? forceType : pick(MG_KEYS);
+    const info = MG_INFO[type];
+    MG = { type, done: false, raf: 0, resolve, limit: info.limit };
+    mgShow(info);
+    mgTimer(info.limit, () => mgSettle(false, '⏱ 시간 초과!'));
+    if (type === 'maze') mgBuildMaze();
+    else if (type === 'mine') mgBuildMine();
+    else if (type === 'rhythm') mgBuildRhythm();
+    else mgBuildMath();
+    SFX.mgStart();
+  });
+}
+
+/* ---- 1) 미로 길찾기 ---- */
+function mgNeighbors(r, c, N) {
+  return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]
+    .filter(([y, x]) => y >= 0 && y < N && x >= 0 && x < N);
+}
+
+function mgBfs(open, N) {
+  const seen = Array.from({ length: N }, () => Array(N).fill(false));
+  const q = [[0, 0]];
+  seen[0][0] = true;
+  while (q.length) {
+    const [r, c] = q.shift();
+    if (r === N - 1 && c === N - 1) return true;
+    for (const [y, x] of mgNeighbors(r, c, N)) {
+      if (!open[y][x] || seen[y][x]) continue;
+      seen[y][x] = true;
+      q.push([y, x]);
+    }
+  }
+  return false;
+}
+
+function mgBuildMaze() {
+  const N = 5;
+  let open = [];
+  let ok = false;
+  let tries = 0;
+  while (!ok && tries++ < 80) {
+    open = [];
+    for (let r = 0; r < N; r++) {
+      const row = [];
+      for (let c = 0; c < N; c++) row.push(Math.random() > 0.32);
+      open.push(row);
+    }
+    open[0][0] = true;
+    open[N - 1][N - 1] = true;
+    ok = mgBfs(open, N);
+  }
+  MG.maze = { N, open, trail: [[0, 0]] };
+  $('#mgBody').innerHTML = `<div class="mg-maze" id="mgMaze"></div>`;
+  const grid = $('#mgMaze');
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mz-cell' + (open[r][c] ? '' : ' wall')
+        + (r === 0 && c === 0 ? ' start' : '')
+        + (r === N - 1 && c === N - 1 ? ' goal' : '');
+      b.textContent = (r === 0 && c === 0) ? '🚩' : (r === N - 1 && c === N - 1) ? '🏁' : (open[r][c] ? '' : '🧱');
+      b.dataset.r = r;
+      b.dataset.c = c;
+      b.addEventListener('click', () => mgMazeTap(r, c));
+      grid.appendChild(b);
+    }
+  }
+  mgMazePaint();
+}
+
+function mgMazePaint() {
+  const m = MG && MG.maze;
+  const grid = $('#mgMaze');
+  if (!m || !grid) return;
+  const cur = m.trail[m.trail.length - 1];
+  Array.from(grid.children).forEach((el) => {
+    const r = +el.dataset.r;
+    const c = +el.dataset.c;
+    const on = m.trail.some(([y, x]) => y === r && x === c);
+    el.classList.toggle('trail', on);
+    el.classList.toggle('cur', on && cur[0] === r && cur[1] === c);
+  });
+}
+
+function mgMazeNudge(r, c) {
+  const el = $(`#mgMaze .mz-cell[data-r="${r}"][data-c="${c}"]`);
+  if (el) { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); }
+  SFX.mgBad();
+}
+
+function mgMazeTap(r, c) {
+  if (!MG || MG.done || !MG.maze) return;
+  const m = MG.maze;
+  const last = m.trail[m.trail.length - 1];
+  if (r === last[0] && c === last[1]) return;
+  const adjacent = Math.abs(r - last[0]) + Math.abs(c - last[1]) === 1;
+  if (!m.open[r][c] || !adjacent || m.trail.some(([y, x]) => y === r && x === c)) {
+    mgMazeNudge(r, c);
+    return;
+  }
+  m.trail.push([r, c]);
+  SFX.mgGood();
+  mgMazePaint();
+  if (r === m.N - 1 && c === m.N - 1) mgSettle(true);
+}
+
+/* ---- 2) 미니 지뢰찾기 ---- */
+function mgMineCount(i) {
+  const r = Math.floor(i / 3);
+  const c = i % 3;
+  let n = 0;
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const y = r + dr;
+      const x = c + dc;
+      if (y < 0 || y > 2 || x < 0 || x > 2) continue;
+      if (MG.mine.mines.includes(y * 3 + x)) n++;
+    }
+  }
+  return n;
+}
+
+function mgMineReveal(i, hint) {
+  const el = $(`#mgMine .mn-cell[data-i="${i}"]`);
+  if (!el) return;
+  el.classList.add('open');
+  if (hint) el.classList.add('hintcell');
+  const n = mgMineCount(i);
+  el.textContent = String(n);
+  el.classList.add('n' + n);
+}
+
+function mgBuildMine() {
+  const mines = [];
+  while (mines.length < 2) {
+    const i = ri(0, 8);
+    if (!mines.includes(i)) mines.push(i);
+  }
+  const safe = [];
+  for (let i = 0; i < 9; i++) if (!mines.includes(i)) safe.push(i);
+  const hint = pick(safe);
+  MG.mine = { mines, safe, hint, opened: new Set(), need: 3 };
+  $('#mgBody').innerHTML = `<div class="mg-mine" id="mgMine"></div><div class="mg-note" id="mgNote">안전 0/3 · 지뢰 2개</div>`;
+  const grid = $('#mgMine');
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mn-cell';
+    b.dataset.i = i;
+    b.addEventListener('click', () => mgMineTap(i));
+    grid.appendChild(b);
+  }
+  mgMineReveal(hint, true);
+}
+
+function mgMineTap(i) {
+  if (!MG || MG.done || !MG.mine) return;
+  const m = MG.mine;
+  if (m.opened.has(i) || i === m.hint) return;
+  if (m.mines.includes(i)) {
+    m.mines.forEach((mi) => {
+      const el = $(`#mgMine .mn-cell[data-i="${mi}"]`);
+      if (el) { el.classList.add('mine'); el.textContent = '💣'; }
+    });
+    SFX.mgBad();
+    shake($('#mgPanel'), 6);
+    mgSettle(false, '💥 지뢰를 밟았어요!');
+    return;
+  }
+  m.opened.add(i);
+  mgMineReveal(i, false);
+  SFX.mgGood();
+  const note = $('#mgNote');
+  if (m.opened.size >= m.need) { mgSettle(true); return; }
+  if (note) note.textContent = `안전 ${m.opened.size}/${m.need} · ${m.need - m.opened.size}개 더!`;
+}
+
+/* ---- 3) 박자 맞추기 ---- */
+function mgBuildRhythm() {
+  MG.rhythm = { hits: 0, miss: 0, pos: 0, phase: Math.random() * Math.PI * 2 };
+  $('#mgBody').innerHTML = `<div class="mg-track">
+      <span class="mz-gold"></span><span class="mz-perfect"></span>
+      <span class="mz-cursor" id="mzCursor" style="left:0%"></span>
+    </div>
+    <button class="mg-tap" id="mgTap" type="button">TAP!</button>
+    <div class="mg-note" id="mgNote">황금 구간 2회 또는 퍼펙트 1회</div>`;
+  $('#mgTap').addEventListener('click', mgRhythmTap);
+  const loop = () => {
+    if (!MG || MG.done || !MG.rhythm) return;
+    const t = performance.now() / 1000;
+    const p = (Math.sin(t * 4.4 + MG.rhythm.phase) + 1) / 2;
+    MG.rhythm.pos = p * 100;
+    const cur = $('#mzCursor');
+    if (cur) cur.style.left = MG.rhythm.pos + '%';
+    MG.rhythmLoop = requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+function mgRhythmTap() {
+  if (!MG || MG.done || !MG.rhythm) return;
+  const r = MG.rhythm;
+  const note = $('#mgNote');
+  if (r.pos >= 46 && r.pos <= 54) { SFX.mgGood(); mgSettle(true); return; }
+  if (r.pos >= 34 && r.pos <= 66) {
+    r.hits++;
+    SFX.mgGood();
+    if (note) note.textContent = `좋아요! ${r.hits}/2`;
+    if (r.hits >= 2) mgSettle(true);
+    return;
+  }
+  r.miss++;
+  SFX.mgBad();
+  if (note) note.textContent = `빗나감 ${r.miss}/3`;
+  const cur = $('#mzCursor');
+  if (cur) { cur.classList.remove('miss'); void cur.offsetWidth; cur.classList.add('miss'); }
+  if (r.miss >= 3) mgSettle(false, '아쉬워요! 리듬을 놓쳤어요');
+}
+
+/* ---- 4) 사칙연산 스피드 퀴즈 ---- */
+function mgBuildMath() {
+  const ops = ['+', '-', '×'];
+  const op = pick(ops);
+  let a; let b; let ans;
+  if (op === '+') { a = ri(11, 49); b = ri(6, 39); ans = a + b; }
+  else if (op === '-') { a = ri(30, 89); b = ri(5, 28); ans = a - b; }
+  else { a = ri(3, 9); b = ri(3, 9); ans = a * b; }
+  const opts = new Set([ans]);
+  while (opts.size < 4) {
+    const d = ans + ri(-9, 9);
+    if (d > 0 && d !== ans) opts.add(d);
+  }
+  const list = Array.from(opts).sort(() => Math.random() - 0.5);
+  MG.math = { ans };
+  $('#mgBody').innerHTML = `<div class="mg-q">${a} ${op} ${b} = ?</div>
+    <div class="mg-opts" id="mgOpts">${list.map((v) => `<button type="button" class="mq-opt" data-v="${v}">${v}</button>`).join('')}</div>
+    <div class="mg-note" id="mgNote">정답을 고르면 필살기!</div>`;
+  $('#mgOpts').querySelectorAll('.mq-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!MG || MG.done || !MG.math) return;
+      if (+btn.dataset.v === MG.math.ans) {
+        SFX.mgGood();
+        btn.classList.add('right');
+        mgSettle(true);
+      } else {
+        btn.classList.add('wrong');
+        btn.disabled = true;
+        SFX.mgBad();
+        const note = $('#mgNote');
+        if (note) note.textContent = '다시! 남은 보기에서 고르세요';
+      }
+    });
+  });
+}
+
+/* ---- 필살기 ---- */
+async function ultimateStrike(enemies) {
+  if (!enemies || !battleActive || !run || run.hp <= 0) return;
+  const st = getStats();
+  save.ults = (save.ults || 0) + 1;
+  saveGame();
+
+  const banner = fxEl('ult-banner');
+  banner.innerHTML = '<span class="ult-main">ULTIMATE!</span><span class="ult-sub">필살기 발동!</span>';
+  fxEl('ult-rays');
+  for (let i = 0; i < 3; i++) {
+    setTimeout(() => {
+      const w = fxEl('ult-wave');
+      setTimeout(() => w.remove(), 1000);
+    }, i * 130);
+  }
+  for (let i = 0; i < 14; i++) {
+    const s = fxEl('ult-star', '✦');
+    const ang = (Math.PI * 2 * i) / 14;
+    s.style.left = '50%';
+    s.style.top = '48%';
+    s.style.setProperty('--dx', Math.cos(ang) * 130 + 'px');
+    s.style.setProperty('--dy', Math.sin(ang) * 130 + 'px');
+    s.style.animationDelay = i * 0.02 + 's';
+    setTimeout(() => s.remove(), 1000);
+  }
+  screenFlash('rgba(255,238,160,.8)');
+  SFX.ultimate();
+  shake(fxHost(), 12);
+  await sleep(320);
+
+  for (const e of aliveOf(enemies)) {
+    if (e.dead) continue;
+    const dmg = Math.max(1, Math.round(st.atk * 3.4 * rand(0.94, 1.08)));
+    e.hp = Math.max(0, e.hp - dmg);
+    applyDamageVisual(e, dmg, true);
+    if (e.hp <= 0) downEnemy(e);
+    await sleep(70);
+  }
+  updateHud();
+  toast('⚡ <b>필살기 발동!</b> 적 전체에 치명타!', 1700);
+  await sleep(780);
+  if (banner.parentNode) banner.remove();
+  if (!aliveOf(enemies).length) await allClearBanner();
+}
+
+/* =========================================================
+   장비실 — 전용 장비 / 스킬 / 도감 화면
+   ========================================================= */
+let labTab = 'eq';
+let labFrom = 'lobby';
+let pvSel = null;
+let pvBusy = false;
+
+function openLab(tab) {
+  if (busy) { toast('전투 중에는 열 수 없어요'); return; }
+  SFX.init();
+  SFX.ui();
+  if (!$('#lab').classList.contains('active')) {
+    labFrom = $('#game').classList.contains('active') ? 'game' : 'lobby';
+  }
+  setLabTab(tab || labTab);
+  showScreen('lab');
+  renderLab();
+}
+
+function closeLab() {
+  SFX.ui();
+  renderLobby();
+  if (labFrom === 'game' && run) {
+    showScreen('game');
+    updateHud();
+  } else {
+    showScreen('lobby');
+  }
+}
+
+function setLabTab(tab) {
+  labTab = tab;
+  document.querySelectorAll('.lab-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  $('#paneEq').classList.toggle('hidden', tab !== 'eq');
+  $('#paneSk').classList.toggle('hidden', tab !== 'sk');
+  $('#paneCodex').classList.toggle('hidden', tab !== 'codex');
+  $('#labTitle').textContent = tab === 'codex' ? '도감' : '장비실';
+  $('#labSub').textContent = tab === 'eq'
+    ? '장비 장착 · 강화 · 캐릭터 외형'
+    : tab === 'sk'
+      ? '스킬 장착 · 이펙트 미리보기'
+      : '수집 현황 · 영구 보너스';
+  $('#labBody').scrollTop = 0;
+}
+
+function renderLab() {
+  $('#labShards').textContent = won(save.shards);
+  renderHero();
+  renderGear();
+  renderSkills();
+  renderCodex();
+  renderPvInfo();
+}
+
+function renderHero() {
+  const fig = $('#heroFigEq');
+  if (!fig) return;
+  fig.innerHTML = figHTML();
+  const look = charLook();
+  const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
+  const st = getStats();
+  $('#heroCharName').textContent = ch.name;
+  const rar = $('#heroRar');
+  rar.textContent = look.top ? RAR_NAME[look.top] + ' 장비' : '장비 없음';
+  rar.className = 'hero-rar r' + look.top;
+  $('#heroStats').innerHTML = `<span>⚔️ ${st.atk}</span><span>❤️ ${st.maxHp}</span><span>🎯 ${Math.round(critChance(st))}%</span>`;
+  $('#heroGears').innerHTML = [['무기', look.w], ['갑옷', look.a], ['장신구', look.c]]
+    .map(([nm, it]) => (it
+      ? `<span class="hg r${rarityIdx(it.r)}">${it.ico}<b>${it.name}</b><i>Lv.${save.eq[it.id] || 1}</i></span>`
+      : `<span class="hg empty">${nm} 없음</span>`))
+    .join('');
+}
+
+function syncLab() {
+  const sh = $('#labShards');
+  if (sh) sh.textContent = won(save.shards);
+  if ($('#paneCodex')) renderCodex();
+}
+
+function renderCodex() {
+  const c = codexCount();
+  const pct = Math.round((c.total / c.max) * 100);
+  $('#codexRing').style.setProperty('--p', pct + '%');
+  $('#codexPct').textContent = pct + '%';
+  $('#codexEqCnt').textContent = `${c.eq}/${EQUIPS.length}`;
+  $('#codexSkCnt').textContent = `${c.sk}/${SKILLDEFS.length}`;
+  $('#codexChCnt').textContent = `${c.ch}/${CHARS.length}`;
+  const next = CODEX_TIERS.find((t) => c.total < t.n);
+  $('#codexNext').textContent = next
+    ? `다음 보너스까지 ${next.n - c.total}종 · ${next.txt}`
+    : '모든 수집 보너스 획득 완료!';
+  $('#codexEqPct').textContent = Math.round((c.eq / EQUIPS.length) * 100) + '%';
+  $('#codexSkPct').textContent = Math.round((c.sk / SKILLDEFS.length) * 100) + '%';
+  $('#codexChPct').textContent = Math.round((c.ch / CHARS.length) * 100) + '%';
+
+  $('#codexEq').innerHTML = EQUIPS.map((it) => {
+    const own = !!save.eq[it.id];
+    return `<div class="cx-cell r${rarityIdx(it.r)}${own ? '' : ' locked'}" title="${own ? it.name + ' Lv.' + (save.eq[it.id] || 1) : '미획득'}">
+      <span class="cx-ico">${own ? it.ico : '❔'}</span>
+      ${own ? `<span class="cx-lv">${save.eq[it.id] || 1}</span>` : ''}
+    </div>`;
+  }).join('');
+
+  $('#codexSk').innerHTML = SKILLDEFS.map((s) => {
+    const own = !!save.sk[s.id];
+    return `<div class="cx-cell r${rarityIdx(s.r)}${own ? '' : ' locked'}" title="${own ? s.name + ' Lv.' + (save.sk[s.id] || 1) : '미획득'}">
+      <span class="cx-ico">${own ? s.ico : '❔'}</span>
+      ${own ? `<span class="cx-lv">${save.sk[s.id] || 1}</span>` : ''}
+    </div>`;
+  }).join('');
+
+  $('#codexCh').innerHTML = CHARS.map((ch) => {
+    const own = save.chars.includes(ch.id);
+    return `<div class="cx-cell char${own ? '' : ' locked'}" title="${own ? ch.name : '미해금'}">
+      ${own ? `<img src="${ch.img}" alt="${ch.name}" />` : '<span class="cx-ico">❔</span>'}
+      <span class="cx-nm">${own ? ch.name : '???'}</span>
+    </div>`;
+  }).join('');
+
+  $('#codexBonus').innerHTML = CODEX_TIERS.map((t) => {
+    const on = c.total >= t.n;
+    return `<div class="cx-bonus${on ? ' on' : ''}">
+      <span class="cb-n">${on ? '✅' : '🔒'} ${t.n}종</span>
+      <span class="cb-t">${t.txt}</span>
+      <span class="cb-p">${Math.min(c.total, t.n)}/${t.n}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderPvInfo() {
+  const nameEl = $('#pvName');
+  if (!nameEl) return;
+  const def = pvSel ? SKILLDEFS.find((s) => s.id === pvSel) : null;
+  const play = $('#pvPlay');
+  const up = $('#pvUp');
+  const un = $('#pvUn');
+  const rarEl = $('#pvRar');
+  if (!def || !save.sk[def.id]) {
+    nameEl.textContent = '스킬 미리보기';
+    rarEl.textContent = '대기';
+    rarEl.className = 'pv-rar r0';
+    $('#pvDesc').textContent = '장착하거나 보유한 스킬을 누르면 이펙트를 미리 볼 수 있어요';
+    play.disabled = true;
+    up.disabled = true;
+    un.disabled = true;
+    return;
+  }
+  const lv = save.sk[def.id] || 1;
+  const equipped = save.slots.includes(def.id);
+  nameEl.textContent = `${def.ico} ${def.name} · Lv.${lv}`;
+  rarEl.textContent = RARITY[def.r].name + (equipped ? ' · 장착중' : '');
+  rarEl.className = 'pv-rar r' + rarityIdx(def.r);
+  $('#pvDesc').textContent = `${def.desc} · ${skillDesc(def, lv)}`;
+  play.disabled = false;
+  up.disabled = lv >= SK_MAX;
+  un.disabled = false;
+  un.textContent = equipped ? '✕ 해제' : '＋ 장착';
+  un.className = 'mini-btn ' + (equipped ? 'danger' : 'ok');
+}
+
+function selectSkill(id) {
+  if (!SKILLDEFS.some((s) => s.id === id)) return;
+  pvSel = id;
+  SFX.init();
+  SFX.ui();
+  renderSkills();
+  renderPvInfo();
+  const body = $('#labBody');
+  if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function previewSkill(id) {
+  const def = SKILLDEFS.find((s) => s.id === id);
+  const host = $('#pvArena');
+  if (!def || !save.sk[id] || !host || pvBusy) return;
+  pvBusy = true;
+  SFX.init();
+  host.classList.add('playing');
+  host.innerHTML = `<div class="pv-sky"></div>
+    <div class="pv-enemies" id="pvEnemies"></div>
+    <div class="pv-char" id="pvChar"></div>
+    <div class="pv-fx" id="pvFx"></div>
+    <div class="pv-tag">${def.ico} ${def.name} 시연</div>`;
+  const row = $('#pvEnemies');
+  row.innerHTML = ['🍄', '🐗', '🍭']
+    .map((e) => `<div class="enemy"><span class="e-spr">${e}</span><span class="e-hp"><i style="width:100%"></i></span></div>`)
+    .join('');
+  pvEnemies = Array.from(row.children);
+  $('#pvChar').innerHTML = figHTML('cf-pv');
+  pvStage = host;
+  try {
+    const lv = save.sk[id] || 1;
+    skillPopup(def, lv);
+    await castFx(def);
+    const st = getStats();
+    const dmg = Math.round(st.atk * def.dmg * (1 + 0.12 * (lv - 1)));
+    for (const el of pvEnemies) {
+      el.classList.remove('hit');
+      void el.offsetWidth;
+      el.classList.add('hit');
+      const p = elPosPct(el);
+      popFx(String(dmg), 'crit', p.x, p.y);
+    }
+    await sleep(560);
+  } catch (e) {
+    /* 미리보기 중 탭을 옮겨도 게임 상태에는 영향이 없다 */
+  } finally {
+    pvStage = null;
+    pvBusy = false;
+    pvEnemies = [];
+    if ($('#pvArena')) {
+      $('#pvArena').classList.remove('playing');
+      $('#pvArena').innerHTML = '<div class="pv-empty" id="pvEmpty"><span>▶</span>스킬을 골라<br />이펙트 미리보기</div>';
+    }
+  }
 }
 
 /* =========================================================
@@ -2041,25 +2797,31 @@ function bindStatic() {
     renderLobby();
   });
 
-  // 장비·스킬 열기
-  const openGear = () => {
-    if (busy) { toast('전투 중에는 열 수 없어요'); return; }
-    SFX.init(); SFX.ui();
-    renderGear();
-    showOverlay('gearOverlay');
-  };
-  const openSkill = () => {
-    if (busy) { toast('전투 중에는 열 수 없어요'); return; }
-    SFX.init(); SFX.ui();
-    renderSkills();
-    showOverlay('skillOverlay');
-  };
-  $('#openGear').addEventListener('click', openGear);
-  $('#openSkill').addEventListener('click', openSkill);
-  $('#gearBtn').addEventListener('click', openGear);
-  $('#skillBtn').addEventListener('click', openSkill);
-  $('#gearClose').addEventListener('click', () => { hideOverlay('gearOverlay'); renderLobby(); });
-  $('#skillClose').addEventListener('click', () => { hideOverlay('skillOverlay'); renderLobby(); });
+  // 장비실(전용 화면) 열기 — 장비 / 스킬 / 도감 탭
+  $('#openGear').addEventListener('click', () => openLab('eq'));
+  $('#openSkill').addEventListener('click', () => openLab('sk'));
+  $('#openCodex').addEventListener('click', () => openLab('codex'));
+  $('#gearBtn').addEventListener('click', () => openLab('eq'));
+  $('#skillBtn').addEventListener('click', () => openLab('sk'));
+  $('#labBack').addEventListener('click', closeLab);
+  document.querySelectorAll('.lab-tab').forEach((b) => {
+    b.addEventListener('click', () => {
+      SFX.init(); SFX.ui();
+      setLabTab(b.dataset.tab);
+      renderLab();
+    });
+  });
+  $('#pvPlay').addEventListener('click', () => { if (pvSel) previewSkill(pvSel); });
+  $('#pvUp').addEventListener('click', () => {
+    if (!pvSel) return;
+    upgradeSkill(pvSel);
+    renderPvInfo();
+  });
+  $('#pvUn').addEventListener('click', () => {
+    if (!pvSel) return;
+    equipSkill(pvSel);
+    renderPvInfo();
+  });
 
   $('#eqDraw1').addEventListener('click', () => doDraw('eq', 1));
   $('#eqDraw5').addEventListener('click', () => doDraw('eq', 5));
@@ -2105,9 +2867,26 @@ function init() {
   buildBoard();
   syncMuteButtons();
   renderLobby();
+  renderCharFigs(true);
   if (run) updateHud();
   showScreen('lobby');
   saveGame();
+
+  /* 검수용 디버그 훅 — 주소에 ?debug 가 있을 때만 열린다 (실제 플레이 경로와 같은 함수를 호출) */
+  if (new URLSearchParams(location.search).has('debug')) {
+    window.__LDE = {
+      playMinigame, ultimateStrike, previewSkill, openLab, setLabTab, renderLab, renderCodex,
+      battle: () => runBattle(makeWave(false)),
+      bossBattle: () => runBattle(makeWave(true)),
+      state: () => ({ save, run, MG, battleActive, battleEnemies }),
+      shards(n) { save.shards += n; saveGame(); renderLobby(); syncLab(); },
+      allGear() {
+        EQUIPS.forEach((e, i) => { save.eq[e.id] = 1 + (i % 5); });
+        save.equip.weapon = 'w7'; save.equip.armor = 'a7'; save.equip.acc = 'c7';
+        saveGame(); renderLobby(); renderGear();
+      },
+    };
+  }
 }
 
 init();
