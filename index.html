@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#1b1233" />
-<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 장비와 스킬을 뽑아 강화하며 몬스터 무리를 쓸어잡는 모바일 캐주얼 RPG 프로토타입. 전투 중 미니게임을 성공하면 필살기가 발동합니다." />
+<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 장비와 스킬을 뽑아 강화하며 몬스터 무리를 쓸어잡는 모바일 캐주얼 RPG. 캐릭터 13종(일반 10 + 히든 신수 3)을 뽑기·카드 강화로 성장시키고, 전투 중 미니게임을 성공하면 필살기가 발동합니다." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -271,8 +271,15 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><h2>탐험대원 선택</h2><span class="hint">해금하면 영구 보유</span></div>
+        <div class="panel-title"><h2>탐험대원 선택</h2><span class="hint">일반 10종 · 히든 3종</span></div>
         <div class="char-row" id="charRow"></div>
+        <div class="char-sep"><span>🌈 히든 신수</span><small>뽑기로만 획득</small></div>
+        <div class="char-row hidden-row" id="charRowHidden"></div>
+        <div class="gacha-btns char-draw">
+          <button class="btn half" id="charDraw1"><span>🎰 캐릭터 1회</span><em>⭐ 25</em></button>
+          <button class="btn half gold" id="charDraw5"><span>🎰 캐릭터 5회</span><em>⭐ 110</em></button>
+        </div>
+        <p class="rate-line">일반 9.4% ×10종 · 히든 2.0% ×3종 (히든 합계 6%)</p>
         <div class="passive" id="charPassive"></div>
       </div>
 
