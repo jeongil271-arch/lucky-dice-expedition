@@ -1448,3 +1448,261 @@ h1,h2,h3,p{margin:0;}
   .mg-panel{left:8px;right:8px;}
   .ult-main{font-size:26px;}
 }
+
+/* ==================================================================
+   v4 — 4대 판타지 테마 (1장 숲 · 2장 기사단 던전 · 3장 별빛 탑 · 4장 용의 계곡)
+   챕터에 따라 data-theme 이 바뀌고, 배경 이미지·보드 타일·무대 바닥·
+   주사위 버튼·장비실 바탕까지 한꺼번에 전환된다.
+   ================================================================== */
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;}
+
+/* ---- 테마 배경 레이어 ---- */
+.theme-bg{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-size:cover;background-position:center 40%;background-repeat:no-repeat;
+  opacity:.92;transition:opacity .45s ease;
+}
+.theme-veil{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(125% 85% at 50% 44%,var(--veil-mid,rgba(0,0,0,.22)) 0%,rgba(0,0,0,.45) 58%,var(--veil-edge,rgba(0,0,0,.80)) 100%),
+    linear-gradient(180deg,var(--veil-top,rgba(0,0,0,.55)) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,.22) 68%,var(--veil-bot,rgba(0,0,0,.72)) 100%);
+}
+#game[data-theme="forest"] .theme-bg{background-image:url("assets/bg_forest.jpg");}
+#game[data-theme="castle"] .theme-bg{background-image:url("assets/bg_castle.jpg");}
+#game[data-theme="starlight"] .theme-bg{background-image:url("assets/bg_starlight.jpg");}
+#game[data-theme="dragon"] .theme-bg{background-image:url("assets/bg_dragon.jpg");}
+
+/* ---- 테마 색 토큰 ---- */
+#game{--tile-a:#fffaf0;--tile-b:#ffe9c9;--tile-edge:rgba(255,255,255,.75);--tile-ink:#5a3a12;
+      --tile-shade:rgba(120,80,30,.22);--board-bg:rgba(255,255,255,.05);--board-edge:rgba(255,255,255,.12);
+      --here:#ffd75e;--cta1:#ffa63d;--cta2:#ff6f3c;--cta3:#f5522a;--cta-shadow:#b83a17;--accent:#ffd98a;}
+
+#game[data-theme="forest"]{
+  --tile-a:#fff8e6;--tile-b:#f2d9a6;--tile-edge:#f0c46a;--tile-ink:#4a3310;--tile-shade:rgba(122,84,26,.24);
+  --board-bg:rgba(18,40,24,.42);--board-edge:rgba(246,214,130,.42);
+  --here:#ffe36a;--cta1:#ffd35f;--cta2:#eea22c;--cta3:#d2861a;--cta-shadow:#8f5606;--accent:#ffe9a8;
+  --veil-mid:rgba(4,22,12,.30);--veil-edge:rgba(2,12,6,.86);--veil-top:rgba(4,20,10,.62);--veil-bot:rgba(2,10,5,.78);
+}
+#game[data-theme="castle"]{
+  --tile-a:#9a9386;--tile-b:#5d574d;--tile-edge:#c9a04a;--tile-ink:#fdf4e2;--tile-shade:rgba(0,0,0,.38);
+  --board-bg:rgba(14,11,8,.52);--board-edge:rgba(206,164,84,.42);
+  --here:#ffd06a;--cta1:#e0b45c;--cta2:#b87c26;--cta3:#8d5814;--cta-shadow:#57330c;--accent:#ffd9a0;
+  --veil-mid:rgba(16,10,6,.34);--veil-edge:rgba(6,4,3,.88);--veil-top:rgba(10,7,5,.66);--veil-bot:rgba(5,3,2,.8);
+}
+#game[data-theme="starlight"]{
+  --tile-a:#4a3f8e;--tile-b:#241a58;--tile-edge:#e8c96a;--tile-ink:#f6f0ff;--tile-shade:rgba(0,0,0,.4);
+  --board-bg:rgba(10,6,36,.52);--board-edge:rgba(190,160,255,.42);
+  --here:#b9a4ff;--cta1:#9d7bff;--cta2:#6b46e0;--cta3:#4a24b8;--cta-shadow:#2c137a;--accent:#e2d6ff;
+  --veil-mid:rgba(8,4,30,.30);--veil-edge:rgba(3,1,14,.88);--veil-top:rgba(6,3,26,.6);--veil-bot:rgba(2,1,10,.8);
+}
+#game[data-theme="dragon"]{
+  --tile-a:#4a332c;--tile-b:#221413;--tile-edge:#c96a2a;--tile-ink:#ffeada;--tile-shade:rgba(0,0,0,.42);
+  --board-bg:rgba(22,8,5,.52);--board-edge:rgba(230,120,50,.42);
+  --here:#ff8a3a;--cta1:#ff9440;--cta2:#e8501c;--cta3:#c12c0c;--cta-shadow:#7a1603;--accent:#ffcfa0;
+  --veil-mid:rgba(30,8,4,.32);--veil-edge:rgba(8,2,1,.88);--veil-top:rgba(14,4,2,.6);--veil-bot:rgba(6,1,1,.8);
+}
+
+/* ---- 보드 · 타일 ---- */
+#game[data-theme] .board{
+  background:var(--board-bg);
+  border:1px solid var(--board-edge);
+  box-shadow:0 0 0 1px rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.45),inset 0 0 40px rgba(0,0,0,.45);
+  backdrop-filter:blur(2px);
+}
+#game[data-theme] .tile{
+  background:
+    radial-gradient(125% 95% at 50% 6%,var(--tint,transparent) 0%,transparent 74%),
+    linear-gradient(180deg,var(--tile-a),var(--tile-b));
+  border:1.5px solid var(--tile-edge);
+  color:var(--tile-ink);
+  box-shadow:inset 0 -3px 0 var(--tile-shade),inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(0,0,0,.35);
+  text-shadow:0 1px 1px rgba(0,0,0,.25);
+}
+#game[data-theme] .tile .t-ico{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));}
+#game[data-theme] .tile.here{
+  box-shadow:0 0 0 2.5px var(--here),0 0 18px var(--here),inset 0 -3px 0 var(--tile-shade);
+  filter:brightness(1.1);
+}
+#game[data-theme] .tile.t-start{--tint:rgba(255,206,64,.44);}
+#game[data-theme] .tile.t-battle{--tint:rgba(255,66,80,.34);}
+#game[data-theme] .tile.t-treasure{--tint:rgba(255,176,40,.36);}
+#game[data-theme] .tile.t-forge{--tint:rgba(80,140,255,.34);}
+#game[data-theme] .tile.t-heal{--tint:rgba(60,230,160,.30);}
+#game[data-theme] .tile.t-luck{--tint:rgba(176,124,255,.34);}
+#game[data-theme] .tile.t-boss{--tint:rgba(255,80,190,.34);}
+
+/* ---- 무대 바닥: 세계마다 다른 질감 ---- */
+#game[data-theme="forest"] .arena{
+  border-color:rgba(240,214,140,.35);
+  background-image:
+    radial-gradient(70% 52% at 50% 14%,rgba(255,242,196,.26),transparent 74%),
+    repeating-linear-gradient(58deg,rgba(120,200,120,.10) 0 2px,transparent 2px 22px),
+    linear-gradient(180deg,rgba(24,48,28,.62),rgba(6,18,10,.9));
+}
+#game[data-theme="castle"] .arena{
+  border-color:rgba(210,168,92,.38);
+  background-image:
+    repeating-linear-gradient(90deg,rgba(255,235,200,.07) 0 1px,transparent 1px 32px),
+    repeating-linear-gradient(0deg,rgba(255,235,200,.06) 0 1px,transparent 1px 28px),
+    radial-gradient(72% 58% at 50% 16%,rgba(255,170,80,.24),transparent 72%),
+    linear-gradient(180deg,rgba(30,22,16,.68),rgba(8,6,4,.9));
+}
+#game[data-theme="starlight"] .arena{
+  border-color:rgba(200,168,255,.4);
+  background-image:
+    conic-gradient(from 0deg at 50% 62%,rgba(150,110,255,.16) 0deg 9deg,transparent 9deg 45deg),
+    repeating-radial-gradient(circle at 50% 62%,rgba(255,214,120,.20) 0 1px,transparent 1px 26px),
+    radial-gradient(70% 56% at 50% 60%,rgba(110,80,255,.34),transparent 74%),
+    linear-gradient(180deg,rgba(20,12,52,.72),rgba(5,3,16,.92));
+}
+#game[data-theme="dragon"] .arena{
+  border-color:rgba(230,120,50,.42);
+  background-image:
+    linear-gradient(112deg,transparent 42%,rgba(255,120,30,.38) 45%,rgba(255,220,150,.5) 46%,transparent 48%),
+    linear-gradient(-72deg,transparent 58%,rgba(255,90,20,.34) 61%,rgba(255,210,140,.42) 62%,transparent 64%),
+    radial-gradient(72% 46% at 50% 100%,rgba(255,96,20,.44),transparent 78%),
+    linear-gradient(180deg,rgba(34,12,8,.72),rgba(8,3,2,.92));
+}
+
+/* ---- 상단 바 · 바퀴 · 독 ---- */
+#game[data-theme] .chapter-pill{background:rgba(0,0,0,.34);border-color:var(--board-edge);}
+#game[data-theme] .chapter-pill b{color:var(--accent);}
+#game[data-theme] .topbar .res{background:rgba(0,0,0,.28);}
+#game[data-theme] .icon-btn{background:rgba(0,0,0,.28);border-color:var(--board-edge);}
+#game[data-theme] .lap-track{background:rgba(0,0,0,.34);border-color:var(--board-edge);backdrop-filter:blur(4px);}
+#game[data-theme] .lt-top b{color:var(--accent);}
+#game[data-theme] .lt-bar i{background:linear-gradient(90deg,var(--accent),var(--cta2));box-shadow:0 0 8px var(--accent);}
+#game[data-theme] .stat-chip{background:rgba(0,0,0,.30);border-color:var(--board-edge);}
+#game[data-theme] .rs-btn{background:rgba(0,0,0,.30);border-color:var(--board-edge);}
+#game[data-theme] .main-btn{
+  background:linear-gradient(180deg,var(--cta1),var(--cta2) 55%,var(--cta3));
+  box-shadow:0 5px 0 var(--cta-shadow),0 10px 22px rgba(0,0,0,.42);
+}
+#game[data-theme] .main-btn:active{box-shadow:0 1px 0 var(--cta-shadow),0 4px 10px rgba(0,0,0,.4);}
+#game[data-theme="castle"] .main-btn,
+#game[data-theme="forest"] .main-btn{color:#40270a;text-shadow:0 1px 0 rgba(255,255,255,.35);}
+#game[data-theme="castle"] .main-btn::after,
+#game[data-theme="forest"] .main-btn::after{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 55%);}
+#game[data-theme] .hpbar{border-color:var(--board-edge);}
+
+/* ---- 테마별 반짝임(::before) — 숲은 반딧불, 던전은 먼지, 별빛은 별, 용은 불티 ---- */
+#game::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;}
+#game[data-theme="forest"]::before{
+  background-image:
+    radial-gradient(2px 2px at 16% 22%,rgba(255,240,150,.9),transparent),
+    radial-gradient(2px 2px at 74% 17%,rgba(255,245,170,.8),transparent),
+    radial-gradient(1.6px 1.6px at 40% 62%,rgba(255,235,140,.75),transparent),
+    radial-gradient(2px 2px at 88% 58%,rgba(255,240,160,.8),transparent),
+    radial-gradient(1.6px 1.6px at 8% 74%,rgba(210,255,170,.7),transparent),
+    radial-gradient(1.8px 1.8px at 62% 86%,rgba(255,240,150,.7),transparent),
+    radial-gradient(1.6px 1.6px at 30% 38%,rgba(255,250,200,.6),transparent);
+  animation:firefly 5.5s ease-in-out infinite alternate;
+}
+#game[data-theme="castle"]::before{
+  background-image:
+    radial-gradient(1.6px 1.6px at 22% 30%,rgba(255,215,150,.5),transparent),
+    radial-gradient(1.4px 1.4px at 68% 44%,rgba(255,220,160,.42),transparent),
+    radial-gradient(1.4px 1.4px at 38% 72%,rgba(255,215,150,.38),transparent),
+    radial-gradient(1.6px 1.6px at 84% 82%,rgba(255,225,170,.4),transparent),
+    radial-gradient(1.2px 1.2px at 12% 88%,rgba(255,215,150,.34),transparent);
+}
+#game[data-theme="starlight"]::before{
+  background-image:
+    radial-gradient(1.8px 1.8px at 14% 14%,rgba(255,255,255,.85),transparent),
+    radial-gradient(1.4px 1.4px at 70% 10%,rgba(255,255,255,.7),transparent),
+    radial-gradient(1.6px 1.6px at 44% 26%,rgba(220,230,255,.7),transparent),
+    radial-gradient(1.6px 1.6px at 86% 36%,rgba(255,255,255,.65),transparent),
+    radial-gradient(1.4px 1.4px at 8% 48%,rgba(210,220,255,.6),transparent),
+    radial-gradient(1.8px 1.8px at 58% 58%,rgba(255,255,255,.55),transparent),
+    radial-gradient(1.4px 1.4px at 30% 84%,rgba(220,230,255,.5),transparent);
+}
+#game[data-theme="dragon"]::before{
+  background-image:
+    radial-gradient(1.8px 1.8px at 18% 20%,rgba(255,160,70,.85),transparent),
+    radial-gradient(1.4px 1.4px at 72% 28%,rgba(255,140,50,.7),transparent),
+    radial-gradient(1.6px 1.6px at 36% 54%,rgba(255,180,90,.65),transparent),
+    radial-gradient(1.4px 1.4px at 84% 66%,rgba(255,150,60,.6),transparent),
+    radial-gradient(1.8px 1.8px at 12% 86%,rgba(255,170,80,.6),transparent),
+    radial-gradient(1.4px 1.4px at 60% 90%,rgba(255,140,50,.55),transparent);
+  animation:emberDrift 4.5s ease-in-out infinite alternate;
+}
+@keyframes firefly{from{opacity:.55;transform:translateY(0)}to{opacity:1;transform:translateY(-6px)}}
+@keyframes emberDrift{from{opacity:.5;transform:translateY(4px)}to{opacity:.95;transform:translateY(-8px)}}
+
+/* ---- 챕터 클래스별 대체 배경(이미지 로딩 전/실패 시) ---- */
+#game.chapter-1{--sky1:#20402b;--sky2:#08160d;}
+#game.chapter-2{--sky1:#3a2a1a;--sky2:#0d0805;}
+#game.chapter-3{--sky1:#221455;--sky2:#06031a;}
+#game.chapter-4{--sky1:#4a1608;--sky2:#0c0302;}
+
+/* ---- 테마별 몬스터 SVG 크기 ---- */
+.enemy .e-spr{width:44px;height:44px;font-size:0;}
+.enemy .e-spr svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5));}
+.enemy.boss .e-spr{width:60px;height:60px;filter:drop-shadow(0 0 10px rgba(255,120,60,.45)) drop-shadow(0 4px 6px rgba(0,0,0,.5));}
+.enemy-row.many .e-spr{width:36px;height:36px;}
+.enemy-row.many .enemy.boss .e-spr{width:50px;height:50px;}
+.enemy-row.pair .e-spr{width:52px;height:52px;}
+.pv-enemies .e-spr{width:38px;height:38px;font-size:0;}
+
+/* ---- 로비: 4개 세계 미리보기 ---- */
+.world-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.world-chip{
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:7px 2px 6px;border-radius:13px;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.65);color:#fff;
+  opacity:.6;transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease;
+}
+.world-chip .wc-ico{font-size:15px;line-height:1.1;}
+.world-chip b{font-size:9.5px;line-height:1.1;text-shadow:0 1px 2px rgba(0,0,0,.45);}
+.world-chip small{font-size:8px;opacity:.95;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.45);}
+.world-chip.on{opacity:1;box-shadow:0 0 0 2px var(--here,#ffd75e),0 6px 14px rgba(0,0,0,.28);transform:translateY(-1px);}
+.world-chip.next::after{
+  content:"다음";position:absolute;top:2px;right:2px;font-size:7px;font-weight:700;
+  background:#ff77b3;color:#fff;border-radius:6px;padding:0 3px;line-height:1.5;
+}
+.w-forest{background:linear-gradient(165deg,#4aa463,#1e5a33 62%,#0f3520);}
+.w-castle{background:linear-gradient(165deg,#a08a66,#4e3c28 62%,#241a12);}
+.w-starlight{background:linear-gradient(165deg,#7b5bef,#3a2278 62%,#170e3e);}
+.w-dragon{background:linear-gradient(165deg,#f07a34,#8a2408 62%,#401004);}
+
+/* ---- 장비실 테마 ---- */
+#lab{position:relative;overflow:hidden;}
+#lab .theme-veil{
+  z-index:0;background:radial-gradient(120% 55% at 50% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%);
+}
+#lab > *{position:relative;z-index:2;}
+#lab[data-theme="forest"]{background:radial-gradient(120% 60% at 50% -10%,#f3ffe4 0%,#d9efc2 40%,#b4dc9d 76%,#8ec47d 100%);}
+#lab[data-theme="castle"]{background:radial-gradient(120% 60% at 50% -10%,#f8ecd8 0%,#e2cba8 42%,#c3a67c 78%,#a8885f 100%);}
+#lab[data-theme="starlight"]{background:radial-gradient(120% 60% at 50% -10%,#efeaff 0%,#d3c9f9 42%,#aca0e8 78%,#8a7cd1 100%);}
+#lab[data-theme="dragon"]{background:radial-gradient(120% 60% at 50% -10%,#ffe9d4 0%,#ffc9a1 42%,#f0a173 78%,#d07c4e 100%);}
+#lab[data-theme] .lab-tab.active{border-color:var(--tab-edge,#ffb0d6);}
+#lab[data-theme="forest"] .lab-tab.active{background:linear-gradient(180deg,#fff,#e6f7cf);color:#2d6b32;border-color:#a5d88a;}
+#lab[data-theme="castle"] .lab-tab.active{background:linear-gradient(180deg,#fff,#f6e7c9);color:#7a5622;border-color:#dcb877;}
+#lab[data-theme="starlight"] .lab-tab.active{background:linear-gradient(180deg,#fff,#e9e2ff);color:#553a9e;border-color:#bcaaf0;}
+#lab[data-theme="dragon"] .lab-tab.active{background:linear-gradient(180deg,#fff,#ffe3cd);color:#a3401b;border-color:#f0ae86;}
+#lab[data-theme="forest"] .pv-arena{background-image:linear-gradient(180deg,rgba(8,26,14,.66),rgba(3,10,6,.88)),url("assets/bg_forest.jpg");}
+#lab[data-theme="castle"] .pv-arena{background-image:linear-gradient(180deg,rgba(20,14,10,.66),rgba(6,4,3,.9)),url("assets/bg_castle.jpg");}
+#lab[data-theme="starlight"] .pv-arena{background-image:linear-gradient(180deg,rgba(10,6,32,.66),rgba(3,2,12,.9)),url("assets/bg_starlight.jpg");}
+#lab[data-theme="dragon"] .pv-arena{background-image:linear-gradient(180deg,rgba(24,8,4,.66),rgba(6,2,1,.9)),url("assets/bg_dragon.jpg");}
+#lab[data-theme] .pv-arena{background-size:cover;background-position:center 42%;}
+
+/* ---- 짧은 화면에서 몬스터 크기 보정 ---- */
+@media (max-height:740px){
+  .enemy .e-spr{width:38px;height:38px;}
+  .enemy.boss .e-spr{width:50px;height:50px;}
+  .enemy-row.many .e-spr{width:31px;height:31px;}
+  .enemy-row.many .enemy.boss .e-spr{width:42px;height:42px;}
+  .enemy-row.pair .e-spr{width:44px;height:44px;}
+}
+@media (max-height:660px){
+  .enemy .e-spr{width:32px;height:32px;}
+  .enemy.boss .e-spr{width:44px;height:44px;}
+  .enemy-row.many .e-spr{width:27px;height:27px;}
+  .enemy-row.many .enemy.boss .e-spr{width:36px;height:36px;}
+  .enemy-row.pair .e-spr{width:38px;height:38px;}
+}
+@media (max-width:380px){
+  .world-chip small{font-size:7.5px;}
+  .world-chip b{font-size:9px;}
+}

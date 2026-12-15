@@ -59,22 +59,40 @@ const RING = [
 ];
 
 const CHAPTERS = [
-  { n: '1장', name: '숲속 오솔길', emoji: '🌳' },
-  { n: '2장', name: '과자 동굴', emoji: '🍭' },
-  { n: '3장', name: '별빛 성', emoji: '🌌' },
+  { n: '1장', name: '동화빛 마법 숲', emoji: '🌿' },
+  { n: '2장', name: '중세 기사단 던전', emoji: '🏰' },
+  { n: '3장', name: '별빛 마법사 탑', emoji: '🌌' },
+  { n: '4장', name: '용의 계곡 유적', emoji: '🔥' },
 ];
+
+/* v4: 4대 판타지 테마 — 챕터가 바뀌면 그래픽 전체가 전환된다.
+   5장 이상은 ((chapter - 1) % 4) 로 순환한다(무한 회랑). */
+const THEMES = [
+  { key: 'forest',    emoji: '🌿', name: '동화빛 마법 숲' },
+  { key: 'castle',    emoji: '🏰', name: '중세 기사단 던전' },
+  { key: 'starlight', emoji: '🌌', name: '별빛 마법사 탑' },
+  { key: 'dragon',    emoji: '🔥', name: '용의 계곡 유적' },
+];
+const themeIdxOf = (ch) => ((Math.max(1, ch) - 1) % THEMES.length) + 1;
+const themeOf = (ch) => THEMES[themeIdxOf(ch) - 1];
+
 const MONSTERS = {
-  1: [ { n: '버섯 슬라임', e: '🍄' }, { n: '도토리 도둑', e: '🐿️' }, { n: '엉겅퀴 벌', e: '🐝' }, { n: '이끼 두꺼비', e: '🐸' } ],
-  2: [ { n: '젤리 골렘', e: '🍮' }, { n: '설탕 박쥐', e: '🍬' }, { n: '초코 게', e: '🦀' }, { n: '마시멜로 유령', e: '👻' } ],
-  3: [ { n: '별먼지 정령', e: '✨' }, { n: '유성 슬라임', e: '☄️' }, { n: '달빛 늑대', e: '🌙' }, { n: '운석 거북', e: '🐢' } ],
-  4: [ { n: '그림자 슬라임', e: '🟣' }, { n: '망령 기사', e: '🛡️' }, { n: '심연 박쥐', e: '🦇' }, { n: '혼돈의 눈', e: '👁️' } ],
+  1: [ { n: '이끼 슬라임', v: 'm-slime' }, { n: '버섯 요정', v: 'm-mushroom' },
+       { n: '숲 골렘', v: 'm-golem' }, { n: '덩굴 늑대', v: 'm-wolf' } ],
+  2: [ { n: '스켈레톤 병사', v: 'm-skel' }, { n: '고블린 궁수', v: 'm-goblin' },
+       { n: '오크 전사', v: 'm-orc' }, { n: '던전 박쥐', v: 'm-bat' } ],
+  3: [ { n: '성운 정령', v: 'm-wisp' }, { n: '별눈알', v: 'm-stareye' },
+       { n: '어둠 마도사', v: 'm-mage' }, { n: '유성 임프', v: 'm-imp' } ],
+  4: [ { n: '화염 도마뱀', v: 'm-lizard' }, { n: '흑요석 기사', v: 'm-obknight' },
+       { n: '용암 슬라임', v: 'm-lavaslime' }, { n: '불꽃 박쥐', v: 'm-emberbat' } ],
 };
 const BOSSES = {
-  1: { n: '숲의 대왕 멧돼지', e: '🐗' },
-  2: { n: '케이크 마왕', e: '🍰' },
-  3: { n: '별을 삼킨 자', e: '🌟' },
-  4: { n: '그림자 군주', e: '💀' },
+  1: { n: '숲의 대왕', v: 'm-treeking' },
+  2: { n: '뼈의 왕', v: 'm-boneking' },
+  3: { n: '별을 삼킨 자', v: 'm-devourer' },
+  4: { n: '화염 드래곤', v: 'm-firedragon' },
 };
+const svgIcon = (id) => `<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#${id}"></use></svg>`;
 
 /* 등급: 장비·스킬 공통 */
 const RARITY = {
@@ -469,8 +487,11 @@ const boardEl = () => $('#board');
 let cellEls = [];
 
 function chapterInfo(ch) {
-  if (ch <= CHAPTERS.length) return CHAPTERS[ch - 1];
-  return { n: `${ch}장`, name: `무한 회랑 +${ch - CHAPTERS.length}`, emoji: '♾️' };
+  const th = themeOf(ch);
+  const idx = themeIdxOf(ch);
+  const base = CHAPTERS[idx - 1];
+  const infinite = ch > CHAPTERS.length ? `무한 회랑 +${ch - CHAPTERS.length}` : '';
+  return { n: `${ch}장`, name: base.name, emoji: th.emoji, theme: th.key, themeIdx: idx, infinite };
 }
 function tierOf(ch) { return Math.min(ch, 4); }
 
@@ -539,11 +560,13 @@ function updateHud() {
   fill.classList.toggle('low', pct <= 30);
   $('#hpText').textContent = `${Math.round(hp)} / ${st.maxHp}`;
   const gameEl = $('#game');
+  const thIdx = themeIdxOf(run.chapter);
   for (let i = 1; i <= 4; i++) gameEl.classList.remove('chapter-' + i);
-  gameEl.classList.add('chapter-' + Math.min(run.chapter, 4));
+  gameEl.classList.add('chapter-' + thIdx);
+  gameEl.dataset.theme = THEMES[thIdx - 1].key;
   renderCharFigs();
   const chNow = chapterInfo(run.chapter);
-  $('#ltChapter').textContent = `${chNow.emoji} ${chNow.n} ${chNow.name}`;
+  $('#ltChapter').textContent = `${chNow.emoji} ${chNow.n} · ${chNow.name}`;
   updateLapTrack();
   updateSkillBar();
   updateArenaTip();
@@ -644,7 +667,7 @@ function renderEnemies(list) {
   list.forEach((e, i) => {
     const d = document.createElement('div');
     d.className = 'enemy' + (e.boss ? ' boss' : '');
-    d.innerHTML = `<span class="e-spr">${e.emoji}</span>
+    d.innerHTML = `<span class="e-spr">${e.svg ? svgIcon(e.svg) : (e.emoji || '')}</span>
       <span class="e-hp"><i></i></span>
       ${list.length <= 3 ? `<span class="e-name">${e.name}</span>` : ''}`;
     row.appendChild(d);
@@ -897,7 +920,7 @@ async function castFx(def) {
 
 async function allClearBanner() {
   const b = fxEl('allclear');
-  b.innerHTML = '<span class="ac-main">일소!</span><span class="ac-sub">ALL CLEAR</span>';
+  b.innerHTML = '<span class="ac-main">싹쓸이!</span><span class="ac-sub">ALL CLEAR</span>';
   SFX.win();
   await sleep(780);
   b.remove();
@@ -1027,7 +1050,7 @@ function gainShards(n) {
 
 /* --------- 몬스터 웨이브 --------- */
 function makeWave(isBoss) {
-  const tier = tierOf(run.chapter);
+  const tier = themeIdxOf(run.chapter);
   const s = run.chapter - 1;
   const hpScale = Math.pow(1.42, s);
   const atkScale = Math.pow(1.32, s);
@@ -1036,12 +1059,12 @@ function makeWave(isBoss) {
   if (isBoss) {
     const b = BOSSES[tier];
     const bh = Math.round(100 * Math.pow(1.5, s));
-    list.push({ name: b.n, emoji: b.e, hp: bh, maxHp: bh, atk: 5 * atkScale, boss: true, frozen: 0, stun: 0, dead: false });
+    list.push({ name: b.n, svg: b.v, hp: bh, maxHp: bh, atk: 5 * atkScale, boss: true, frozen: 0, stun: 0, dead: false });
     const adds = ri(2, 3);
     for (let i = 0; i < adds; i++) {
       const m = pick(MONSTERS[tier]);
       const hp = Math.max(8, Math.round(18 * hpScale));
-      list.push({ name: m.n, emoji: m.e, hp, maxHp: hp, atk: 1.9 * atkScale * rand(0.9, 1.1), boss: false, frozen: 0, stun: 0, dead: false });
+      list.push({ name: m.n, svg: m.v, hp, maxHp: hp, atk: 1.9 * atkScale * rand(0.9, 1.1), boss: false, frozen: 0, stun: 0, dead: false });
     }
     return list;
   }
@@ -1054,7 +1077,7 @@ function makeWave(isBoss) {
   for (let i = 0; i < count; i++) {
     const m = pick(MONSTERS[tier]);
     const hp = Math.max(6, Math.round(per * rand(0.88, 1.14)));
-    list.push({ name: m.n, emoji: m.e, hp, maxHp: hp, atk: atkEach * rand(0.9, 1.1), boss: false, frozen: 0, stun: 0, dead: false });
+    list.push({ name: m.n, svg: m.v, hp, maxHp: hp, atk: atkEach * rand(0.9, 1.1), boss: false, frozen: 0, stun: 0, dead: false });
   }
   return list;
 }
@@ -1875,6 +1898,19 @@ function renderLobby() {
   $('#footChapter').textContent = `최고 기록 ${save.best || 1}장`;
   $('#footRuns').textContent = `탐험 ${save.runs || 0}회`;
 
+  /* v4: 지금 진행 중인 세계 / 다음 세계 표시 */
+  const curCh = save.run ? save.run.chapter : (save.best || 1);
+  const curIdx = themeIdxOf(curCh);
+  document.querySelectorAll('#worldStrip .world-chip').forEach((el, i) => {
+    const n = i + 1;
+    el.classList.toggle('on', n === curIdx);
+    el.classList.toggle('next', n === (curIdx % THEMES.length) + 1);
+  });
+  const wh = $('#worldHint');
+  if (wh) wh.textContent = save.run
+    ? `${themeOf(curCh).name} 진행 중`
+    : `다음 모험 · ${themeOf(curCh).name}`;
+
   // 캐릭터
   const row = $('#charRow');
   row.innerHTML = '';
@@ -2522,6 +2558,8 @@ function openLab(tab) {
   if (!$('#lab').classList.contains('active')) {
     labFrom = $('#game').classList.contains('active') ? 'game' : 'lobby';
   }
+  const labCh = run ? run.chapter : (save.best || 1);
+  $('#lab').dataset.theme = themeOf(labCh).key;
   setLabTab(tab || labTab);
   showScreen('lab');
   renderLab();
@@ -2692,8 +2730,9 @@ async function previewSkill(id) {
     <div class="pv-fx" id="pvFx"></div>
     <div class="pv-tag">${def.ico} ${def.name} 시연</div>`;
   const row = $('#pvEnemies');
-  row.innerHTML = ['🍄', '🐗', '🍭']
-    .map((e) => `<div class="enemy"><span class="e-spr">${e}</span><span class="e-hp"><i style="width:100%"></i></span></div>`)
+  const pvPool = MONSTERS[themeIdxOf(run ? run.chapter : (save.best || 1))].slice(0, 3);
+  row.innerHTML = pvPool
+    .map((e) => `<div class="enemy"><span class="e-spr">${svgIcon(e.v)}</span><span class="e-hp"><i style="width:100%"></i></span></div>`)
     .join('');
   pvEnemies = Array.from(row.children);
   $('#pvChar').innerHTML = figHTML('cf-pv');
@@ -2798,6 +2837,15 @@ function bindStatic() {
     renderLobby();
   });
 
+  // v4: 로비 세계 미리보기 — 누르면 그 세계를 소개한다
+  document.querySelectorAll('#worldStrip .world-chip').forEach((el, i) => {
+    el.addEventListener('click', () => {
+      SFX.init(); SFX.ui();
+      const th = THEMES[i];
+      toast(`${th.emoji} <b>${i + 1}장 · ${th.name}</b><br><small>한 바퀴를 완주하면 다음 세계로 넘어갑니다</small>`, 2300);
+    });
+  });
+
   // 장비실(전용 화면) 열기 — 장비 / 스킬 / 도감 탭
   $('#openGear').addEventListener('click', () => openLab('eq'));
   $('#openSkill').addEventListener('click', () => openLab('sk'));
@@ -2880,6 +2928,14 @@ function init() {
       battle: () => { setBusy(false); return runBattle(makeWave(false)).then(() => { setBusy(false); updateHud(); }); },
       bossBattle: () => { setBusy(false); return runBattle(makeWave(true)).then(() => { setBusy(false); updateHud(); }); },
       state: () => ({ save, run, MG, battleActive, battleEnemies }),
+      setChapter(n) {
+        if (!run) newRun();
+        run.chapter = clamp(Math.round(n) || 1, 1, 99);
+        run.pos = 0; run.lap = 0; run.bossPending = false;
+        arenaIdle(); buildBoard(); updateHud(); saveGame();
+        return chapterInfo(run.chapter);
+      },
+      theme: () => ({ dataTheme: $('#game').dataset.theme, chapterClass: $('#game').className, info: run ? chapterInfo(run.chapter) : null }),
       shards(n) { save.shards += n; saveGame(); renderLobby(); syncLab(); },
       allGear() {
         EQUIPS.forEach((e, i) => { save.eq[e.id] = 1 + (i % 5); });
