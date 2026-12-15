@@ -20,18 +20,51 @@ const won = (n) => Math.round(n).toLocaleString('ko-KR');
 /* ---------------- 데이터 ---------------- */
 const SAVE_KEY = 'lucky-dice-expedition-v1';
 
+/* 캐릭터 13종 — 일반 10 + 히든 신수 3
+   · tier 'normal': 기본 배율 1.00, 레벨당 +0.06 (Lv.5 = 1.24배)
+   · tier 'hidden': 기본 배율 1.45, 레벨당 +0.10 (Lv.5 = 1.85배)
+     → Lv.1 히든이 Lv.5 풀강 일반(1.24배)보다 무조건 강하다
+   eff: 패시브 실수치 — atk/hp/gold/shardGain/red/tileBonus/healOnWin/skillDmg 는 비율,
+        crit/luck/mgBonus(초)/startGold 는 수치 가산 */
 const CHARS = [
-  { id: 'cloudpup', name: '구름멍', img: 'assets/cloudpup.png', cost: 0,
-    passive: '구름발걸음 · 행운 +4, 시작 골드 +20' },
-  { id: 'dumplingcat', name: '만두냥', img: 'assets/dumplingcat.png', cost: 30,
-    passive: '든든한 한 끼 · 최대 체력 +15%, 승리 시 체력 8% 회복' },
-  { id: 'acornsquirrel', name: '토리봇', img: 'assets/acornsquirrel.png', cost: 70,
-    passive: '태엽 과부하 · 공격력 +12%' },
-  { id: 'cactusdino', name: '뾰족콩', img: 'assets/cactusdino.png', cost: 120,
-    passive: '다정한 방패 · 받는 피해 15% 감소' },
-  { id: 'cookiepup', name: '쿠키멍', img: 'assets/cookiepup.png', cost: 160,
-    passive: '바삭 달콤 간식 · 치명타 +8%, 보물·회복 칸 보너스 +25%' },
+  { id: 'cloudpup', name: '구름멍', img: 'assets/cloudpup.png', tier: 'normal', cost: 0,
+    passive: '구름발걸음 · 행운 +4, 시작 골드 +20', eff: { luck: 4, startGold: 20 } },
+  { id: 'dumplingcat', name: '만두냥', img: 'assets/dumplingcat.png', tier: 'normal', cost: 30,
+    passive: '든든한 한 끼 · 최대 체력 +15%, 승리 시 체력 8% 회복', eff: { hp: 0.15, healOnWin: 0.08 } },
+  { id: 'acornsquirrel', name: '토리봇', img: 'assets/acornsquirrel.png', tier: 'normal', cost: 70,
+    passive: '태엽 과부하 · 공격력 +12%', eff: { atk: 0.12 } },
+  { id: 'cactusdino', name: '뾰족콩', img: 'assets/cactusdino.png', tier: 'normal', cost: 120,
+    passive: '다정한 방패 · 받는 피해 15% 감소', eff: { red: 0.15 } },
+  { id: 'cookiepup', name: '쿠키멍', img: 'assets/cookiepup.png', tier: 'normal', cost: 160,
+    passive: '바삭 달콤 간식 · 치명타 +8%, 보물·회복 칸 보너스 +25%', eff: { crit: 8, tileBonus: 0.25 } },
+  { id: 'puddingpeng', name: '푸딩펭', img: 'assets/puddingpeng.png', tier: 'normal', cost: 200,
+    passive: '느긋한 오뚝이 · 최대 체력 +18%, 받는 피해 12% 감소', eff: { hp: 0.18, red: 0.12 } },
+  { id: 'mochibunny', name: '모찌토끼', img: 'assets/mochibunny.png', tier: 'normal', cost: 220,
+    passive: '반짝 수집가 · 행운 +6, 보물 칸 보상 +30%', eff: { luck: 6, tileBonus: 0.30 } },
+  { id: 'honeybear', name: '꿀벌곰', img: 'assets/honeybear.png', tier: 'normal', cost: 240,
+    passive: '달콤한 힘 · 공격력 +10%, 최대 체력 +12%', eff: { atk: 0.10, hp: 0.12 } },
+  { id: 'starfox', name: '별사탕여우', img: 'assets/starfox.png', tier: 'normal', cost: 260,
+    passive: '별빛 마법 · 치명타 +10%, 스킬 피해 +15%', eff: { crit: 10, skillDmg: 0.15 } },
+  { id: 'matchafrog', name: '말차개굴', img: 'assets/matchafrog.png', tier: 'normal', cost: 280,
+    passive: '엉뚱한 천재 · 별 조각 획득 +20%, 미니게임 제한시간 +1.5초', eff: { shardGain: 0.20, mgBonus: 1.5 } },
+  { id: 'crystaldragon', name: '수정 용', img: 'assets/crystaldragon.png', tier: 'hidden',
+    passive: '수정 비늘의 위엄 · 기본 능력치 1.45배, 공격력 +28%, 치명타 +12%, 체력 +20%', eff: { atk: 0.28, crit: 12, hp: 0.20 } },
+  { id: 'thundertiger', name: '천둥 백호', img: 'assets/thundertiger.png', tier: 'hidden',
+    passive: '벽력일섬 · 기본 능력치 1.45배, 공격력 +32%, 치명타 +15%, 피해 감소 18%', eff: { atk: 0.32, crit: 15, red: 0.18 } },
+  { id: 'goldenphoenix', name: '황금 불사조', img: 'assets/goldenphoenix.png', tier: 'hidden',
+    passive: '불멸의 성염 · 기본 능력치 1.45배, 체력 +30%, 공격력 +25%, 승리 시 체력 15% 회복, 골드 +30%', eff: { hp: 0.30, atk: 0.25, healOnWin: 0.15, gold: 0.30 } },
 ];
+
+/* 캐릭터 성장 규칙 — 뽑기·카드 강화 */
+const CHAR_TIER = {
+  normal: { base: 1.00, per: 0.06, rate: 9.4, label: '일반' },
+  hidden: { base: 1.45, per: 0.10, rate: 2.0, label: '히든' },
+};
+const CHAR_MAX_LV = 5;
+/* 현재 Lv → 다음 Lv에 필요한 카드 수 */
+const CHAR_CARD_NEED = { 1: 2, 2: 4, 3: 6, 4: 10 };
+const CHAR_DRAW_COST = { 1: 25, 5: 110 };
+const CHAR_RATE_TEXT = '일반 9.4% ×10종 · 히든 2.0% ×3종 (히든 합계 6%)';
 
 const TILES = [
   { t: 'start', ico: '🏁', lb: '출발' },
@@ -191,7 +224,7 @@ const FORGE_OPTIONS = [
 const EQ_COST = { common: 8, rare: 14, hero: 22, legend: 34 };
 const SK_COST = { common: 10, rare: 16, hero: 24, legend: 36 };
 
-/* ---- 도감 수집 보너스 (총 24 + 11 + 5 = 40종) ---- */
+/* ---- 도감 수집 보너스 (총 24 + 11 + 13 = 48종) ---- */
 const CODEX_TIERS = [
   { n: 5,  txt: '공격력 +2%',                 atk: 0.02 },
   { n: 10, txt: '최대 체력 +3%',               hp: 0.03 },
@@ -199,7 +232,7 @@ const CODEX_TIERS = [
   { n: 20, txt: '공격력 +3% · 치명타 +2%',      atk: 0.03, crit: 2 },
   { n: 26, txt: '최대 체력 +4%',               hp: 0.04 },
   { n: 32, txt: '별 조각 획득 +8%',             shard: 0.08 },
-  { n: 40, txt: '공격력 +5% · 체력 +5% · 별 조각 +10%', atk: 0.05, hp: 0.05, shard: 0.10 },
+  { n: 48, txt: '공격력 +5% · 체력 +5% · 별 조각 +10%', atk: 0.05, hp: 0.05, shard: 0.10 },
 ];
 const CODEX_MAX = EQUIPS.length + SKILLDEFS.length + CHARS.length;
 
@@ -220,7 +253,8 @@ let enemyEls = [];
 
 function defaultSave() {
   return {
-    v: 3, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
+    v: 4, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
+    charLv: { cloudpup: 1 }, charCards: {},
     up: { atk: 0, hp: 0, crit: 0, luck: 0 },
     relics: {},
     eq: { w1: 1, a1: 1, c1: 1 },
@@ -245,9 +279,25 @@ function loadGame() {
       eq: { ...d.eq, ...(s.eq || {}) },
       equip: { ...d.equip, ...(s.equip || {}) },
       sk: { ...d.sk, ...(s.sk || {}) },
+      charLv: { ...d.charLv, ...(s.charLv || {}) },
+      charCards: { ...(s.charCards || {}) },
     };
     if (!Array.isArray(m.chars) || !m.chars.length) m.chars = ['cloudpup'];
     if (!CHARS.some((c) => c.id === m.char)) m.char = 'cloudpup';
+    // 캐릭터 레벨·카드 정리 (기존 세이브 호환: 보유 캐릭터는 Lv.1부터)
+    m.chars = m.chars.filter((id) => CHARS.some((c) => c.id === id));
+    if (!m.chars.includes('cloudpup')) m.chars.unshift('cloudpup');
+    for (const id of m.chars) {
+      const lv = Math.round(m.charLv[id] || 1);
+      m.charLv[id] = clamp(lv, 1, CHAR_MAX_LV);
+    }
+    for (const id of Object.keys(m.charLv)) {
+      if (!m.chars.includes(id)) delete m.charLv[id];
+    }
+    for (const id of Object.keys(m.charCards)) {
+      if (!m.chars.includes(id)) delete m.charCards[id];
+      else m.charCards[id] = Math.max(0, Math.round(m.charCards[id]) || 0);
+    }
     // 예전(v1) 세이브: 수동 스킬 카드 목록이 남아 있으면 정리
     if (!Array.isArray(m.slots)) m.slots = [...d.slots];
     m.slots = m.slots.filter((id) => SKILLDEFS.some((x) => x.id === id)).slice(0, 4);
@@ -262,7 +312,7 @@ function loadGame() {
       r.skillCd = Array.isArray(r.skillCd) ? r.skillCd : [];
       m.run = r;
     }
-    m.v = 3;
+    m.v = 4;
     m.mgPlays = m.mgPlays || 0;
     m.mgWins = m.mgWins || 0;
     m.ults = m.ults || 0;
@@ -418,21 +468,33 @@ function codexBonus() {
   return { ...b, active: active.length, total };
 }
 
+/* 캐릭터 레벨 배율 — 일반 1.00+0.06×(Lv−1), 히든 1.45+0.10×(Lv−1) */
+function charLevel(id) {
+  return clamp(Math.round((save.charLv && save.charLv[id]) || 1), 1, CHAR_MAX_LV);
+}
+function charMul(ch) {
+  const t = CHAR_TIER[ch.tier] || CHAR_TIER.normal;
+  return t.base + t.per * (charLevel(ch.id) - 1);
+}
+function charCards(id) { return (save.charCards && save.charCards[id]) || 0; }
+function charNeed(id) { return CHAR_CARD_NEED[charLevel(id)] || 0; }
+function charCanUpgrade(id) {
+  const lv = charLevel(id);
+  return lv < CHAR_MAX_LV && charCards(id) >= (CHAR_CARD_NEED[lv] || 0);
+}
+
 function getStats() {
   const rb = relicBonus();
   const eb = equipBonus();
   const cb = codexBonus();
   const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
-  let atkMul = 1 + 0.06 * save.up.atk + rb.atk + eb.atk + cb.atk;
-  let hpMul = 1 + 0.06 * save.up.hp + rb.hp + eb.hp + cb.hp;
-  let crit = 10 + 2 * save.up.crit + rb.crit + eb.crit + cb.crit;
-  let luck = 2 * save.up.luck + rb.luck + eb.luck;
-  let goldMul = 1 + rb.gold + eb.gold;
-
-  if (ch.id === 'cloudpup') luck += 4;
-  if (ch.id === 'acornsquirrel') atkMul *= 1.12;
-  if (ch.id === 'dumplingcat') hpMul *= 1.15;
-  if (ch.id === 'cookiepup') crit += 8;
+  const e = ch.eff || {};
+  const cm = charMul(ch);
+  let atkMul = (1 + 0.06 * save.up.atk + rb.atk + eb.atk + cb.atk) * cm * (1 + (e.atk || 0));
+  let hpMul = (1 + 0.06 * save.up.hp + rb.hp + eb.hp + cb.hp) * cm * (1 + (e.hp || 0));
+  let crit = 10 + 2 * save.up.crit + rb.crit + eb.crit + cb.crit + (e.crit || 0);
+  let luck = 2 * save.up.luck + rb.luck + eb.luck + (e.luck || 0);
+  let goldMul = 1 + rb.gold + eb.gold + (e.gold || 0);
 
   if (run) {
     atkMul += run.buff.atk;
@@ -448,11 +510,15 @@ function getStats() {
     luck,
     goldMul,
     char: ch,
-    dmgTaken: (ch.id === 'cactusdino' ? 0.85 : 1) * (1 - clamp(eb.red, 0, 0.5)),
-    healOnWin: ch.id === 'dumplingcat' ? 0.08 : 0,
-    tileBonus: ch.id === 'cookiepup' ? 0.25 : 0,
+    charMul: cm,
+    dmgTaken: 1 - clamp((e.red || 0) + eb.red, 0, 0.7),
+    healOnWin: e.healOnWin || 0,
+    tileBonus: e.tileBonus || 0,
+    startGold: e.startGold || 0,
+    mgBonus: e.mgBonus || 0,
+    skillMul: 1 + (e.skillDmg || 0),
     lifesteal: run ? run.buff.lifesteal : 0,
-    shardMul: 1 + cb.shard,
+    shardMul: (1 + cb.shard) * (1 + (e.shardGain || 0)),
   };
 }
 const critChance = (st) => clamp(st.crit + st.luck * 0.4, 0, 75);
@@ -924,7 +990,7 @@ async function castFx(def) {
 
 async function allClearBanner() {
   const b = fxEl('allclear');
-  b.innerHTML = '<span class="ac-main">싹쓸이!</span><span class="ac-sub">ALL CLEAR</span>';
+  b.innerHTML = '<span class="ac-main">전멸!</span><span class="ac-sub">ALL CLEAR</span>';
   SFX.win();
   await sleep(780);
   b.remove();
@@ -937,7 +1003,7 @@ function newRun() {
   const st = getStats();
   run = {
     chapter: 1, lap: 0, pos: 0, hp: st.maxHp,
-    gold: 40 + (save.char === 'cloudpup' ? 20 : 0),
+    gold: 40 + (st.startGold || 0),
     buff: { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0 },
     skillCd: save.slots.map(() => 0),
     rolls: 0, kills: 0, bossPending: false, started: Date.now(),
@@ -1280,7 +1346,7 @@ async function castSkillSlot(slotIdx, enemies) {
 
   const targets = def.all ? aliveOf(enemies) : aliveOf(enemies).slice(0, 1);
   const hits = def.hits || 1;
-  const dmgMul = def.dmg * (1 + 0.12 * (lv - 1));
+  const dmgMul = def.dmg * (1 + 0.12 * (lv - 1)) * (st.skillMul || 1);
 
   for (let h = 0; h < hits; h++) {
     for (const e of targets) {
@@ -1837,7 +1903,10 @@ function showGacha(entries, title) {
     $('#gachaTitle').textContent = title || '뽑기 결과';
     const legendCnt = entries.filter((r) => r.r === 'legend').length;
     const heroCnt = entries.filter((r) => r.r === 'hero').length;
-    $('#gachaSub').textContent = legendCnt ? '✨ 전설 등장!' : heroCnt ? '영웅 획득!' : '새로운 전리품을 얻었어요';
+    const hiddenCnt = entries.filter((r) => r.hidden).length;
+    $('#gachaSub').textContent = hiddenCnt
+      ? '🌈 히든 신수 등장!'
+      : legendCnt ? '✨ 전설 등장!' : heroCnt ? '영웅 획득!' : '새로운 전리품을 얻었어요';
     const grid = $('#gachaGrid');
     grid.innerHTML = '';
     grid.style.gridTemplateColumns = `repeat(${Math.min(entries.length, 5)}, 1fr)`;
@@ -1845,16 +1914,16 @@ function showGacha(entries, title) {
     grid.style.margin = entries.length === 1 ? '0 auto' : '';
     entries.forEach((res, i) => {
       const el = document.createElement('div');
-      el.className = 'gacha-cell r' + rarityIdx(res.r);
+      el.className = 'gacha-cell ' + (res.hidden ? 'mythic' : 'r' + rarityIdx(res.r));
       el.style.animationDelay = i * 90 + 'ms';
-      el.innerHTML = `<span class="g-ico">${res.ico}</span>
-        <span class="g-rar r${rarityIdx(res.r)}">${RARITY[res.r].name}</span>
+      el.innerHTML = `${res.img ? `<img class="g-img" src="${res.img}" alt="${res.name}" />` : `<span class="g-ico">${res.ico}</span>`}
+        <span class="g-rar ${res.hidden ? 'hd' : 'r' + rarityIdx(res.r)}">${res.hidden ? '히든' : RARITY[res.r].name}</span>
         <span class="g-nm">${res.name}</span>
         ${res.isNew ? '<span class="newtag">NEW</span>' : ''}
         ${res.note ? `<span class="g-lv">${res.note}</span>` : ''}`;
       grid.appendChild(el);
     });
-    if (legendCnt) SFX.legend(); else if (heroCnt) SFX.win(); else SFX.coin();
+    if (hiddenCnt) SFX.legend(); else if (legendCnt) SFX.legend(); else if (heroCnt) SFX.win(); else SFX.coin();
     const btn = $('#gachaClose');
     const done = () => {
       hideOverlay('gachaOverlay');
@@ -1864,6 +1933,26 @@ function showGacha(entries, title) {
     btn.addEventListener('click', done);
     showOverlay('gachaOverlay');
   });
+}
+
+/* --------- 캐릭터 뽑기 실행 --------- */
+async function doCharDraw(times) {
+  SFX.init();
+  const cost = CHAR_DRAW_COST[times];
+  if (save.shards < cost) {
+    SFX.lose();
+    toast(`⭐ 별 조각이 ${cost - save.shards}개 부족해요`, 1500);
+    return;
+  }
+  save.shards -= cost;
+  const res = drawChars(times);
+  saveGame();
+  renderLobby();
+  await showGacha(res, `캐릭터 ${times}회 뽑기`);
+  renderLobby();
+  renderCharFigs(true);
+  syncLab();
+  if (run) updateHud();
 }
 
 /* --------- 유물 뽑기 --------- */
@@ -1899,6 +1988,121 @@ function drawRelics(times) {
   return results;
 }
 
+/* --------- 캐릭터 뽑기 · 카드 강화 --------- */
+function charCardHTML(c) {
+  const owned = save.chars.includes(c.id);
+  const sel = save.char === c.id;
+  const lv = charLevel(c.id);
+  const need = CHAR_CARD_NEED[lv] || 0;
+  const cards = charCards(c.id);
+  const canUp = owned && charCanUpgrade(c.id);
+  const hidden = c.tier === 'hidden';
+  return `<div class="char-card${sel ? ' sel' : ''}${owned ? '' : ' locked'}${hidden ? ' tier-hidden' : ''}" data-char="${c.id}" role="button" tabindex="0">
+    ${hidden ? '<span class="hd-badge">히든</span>' : ''}
+    <img src="${c.img}" alt="${c.name}" />
+    <span class="nm">${c.name}</span>
+    ${owned
+      ? `<span class="lv">Lv.${lv}${lv >= CHAR_MAX_LV ? ' MAX' : ''}</span>
+         ${lv < CHAR_MAX_LV ? `<span class="cards">카드 ${Math.min(cards, need)}/${need}</span>` : ''}`
+      : `<span class="lock">${hidden ? '뽑기 전용' : '⭐ ' + c.cost}</span>`}
+    ${canUp ? `<button class="char-up" data-upchar="${c.id}" type="button">⬆ 강화</button>` : ''}
+  </div>`;
+}
+
+function renderCharRow(row, list) {
+  if (!row) return;
+  row.innerHTML = list.map(charCardHTML).join('');
+  row.querySelectorAll('.char-card').forEach((el) => {
+    const id = el.dataset.char;
+    const c = CHARS.find((x) => x.id === id);
+    if (!c) return;
+    el.addEventListener('click', () => {
+      SFX.init(); SFX.ui();
+      const owned = save.chars.includes(c.id);
+      if (owned) {
+        save.char = c.id;
+        saveGame();
+        renderLobby();
+        renderCharFigs(true);
+      } else if (c.tier === 'hidden') {
+        SFX.lose();
+        toast('히든 신수는 캐릭터 뽑기에서만 만날 수 있어요', 1800);
+      } else if (save.shards >= c.cost) {
+        save.shards -= c.cost;
+        save.chars.push(c.id);
+        save.charLv[c.id] = 1;
+        save.char = c.id;
+        saveGame();
+        SFX.win();
+        toast(`🎉 ${c.name} 해금!`, 1600);
+        renderLobby();
+        renderCharFigs(true);
+      } else {
+        SFX.lose();
+        toast(`⭐ 별 조각이 ${c.cost - save.shards}개 부족해요`, 1500);
+      }
+    });
+  });
+  row.querySelectorAll('.char-up').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      SFX.init();
+      upgradeChar(btn.dataset.upchar);
+    });
+  });
+}
+
+function drawChars(times) {
+  const results = [];
+  for (let i = 0; i < times; i++) {
+    const roll = Math.random() * 100;
+    const tier = roll < CHAR_TIER.normal.rate * 10 ? 'normal' : 'hidden';
+    const pool = CHARS.filter((c) => (c.tier || 'normal') === tier);
+    const c = pick(pool);
+    const hidden = tier === 'hidden';
+    if (!save.chars.includes(c.id)) {
+      save.chars.push(c.id);
+      save.charLv[c.id] = 1;
+      results.push({ img: c.img, name: c.name, r: 'common', hidden, isNew: true, note: 'Lv.1 해금' });
+    } else {
+      const lv = charLevel(c.id);
+      const need = CHAR_CARD_NEED[lv] || 0;
+      if (lv >= CHAR_MAX_LV) {
+        const refund = hidden ? 25 : 10;
+        save.shards += refund;
+        results.push({ img: c.img, name: c.name, r: 'common', hidden, isNew: false, note: `MAX · +⭐${refund}` });
+      } else {
+        save.charCards[c.id] = charCards(c.id) + 1;
+        const got = Math.min(charCards(c.id), need);
+        results.push({ img: c.img, name: c.name, r: 'common', hidden, isNew: false, note: `카드 +1 (${got}/${need})` });
+      }
+    }
+  }
+  return results;
+}
+
+function upgradeChar(id) {
+  const c = CHARS.find((x) => x.id === id);
+  if (!c) return;
+  const lv = charLevel(id);
+  if (lv >= CHAR_MAX_LV) { toast('이미 최고 레벨이에요', 1300); return; }
+  const need = CHAR_CARD_NEED[lv] || 0;
+  if (charCards(id) < need) {
+    SFX.lose();
+    toast(`카드가 ${need - charCards(id)}장 부족해요`, 1500);
+    return;
+  }
+  save.charCards[id] = charCards(id) - need;
+  save.charLv[id] = lv + 1;
+  saveGame();
+  SFX.legend();
+  toast(`⬆ <b>${c.name}</b> Lv.${lv + 1}! 능력치 ×${charMul(c).toFixed(2)}`, 2000);
+  renderLobby();
+  renderCharFigs(true);
+  syncLab();
+  if (run) updateHud();
+}
+
 /* =========================================================
    로비
    ========================================================= */
@@ -1920,41 +2124,18 @@ function renderLobby() {
     ? `${themeOf(curCh).name} 진행 중`
     : `다음 모험 · ${themeOf(curCh).name}`;
 
-  // 캐릭터
-  const row = $('#charRow');
-  row.innerHTML = '';
-  CHARS.forEach((c) => {
-    const owned = save.chars.includes(c.id);
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'char-card' + (save.char === c.id ? ' sel' : '') + (owned ? '' : ' locked');
-    el.innerHTML = `<img src="${c.img}" alt="${c.name}" />
-      <span class="nm">${c.name}</span>
-      ${owned ? '' : `<span class="lock">⭐ ${c.cost}</span>`}`;
-    el.addEventListener('click', () => {
-      SFX.init(); SFX.ui();
-      if (owned) {
-        save.char = c.id;
-        saveGame();
-        renderLobby();
-      } else if (save.shards >= c.cost) {
-        save.shards -= c.cost;
-        save.chars.push(c.id);
-        save.char = c.id;
-        saveGame();
-        SFX.win();
-        toast(`🎉 ${c.name} 해금!`, 1600);
-        renderLobby();
-      } else {
-        SFX.lose();
-        toast(`⭐ 별 조각이 ${c.cost - save.shards}개 부족해요`, 1500);
-      }
-    });
-    row.appendChild(el);
-  });
+  // 캐릭터 — 일반 10 + 히든 신수 3
+  renderCharRow($('#charRow'), CHARS.filter((c) => (c.tier || 'normal') !== 'hidden'));
+  renderCharRow($('#charRowHidden'), CHARS.filter((c) => c.tier === 'hidden'));
 
   const cur = CHARS.find((c) => c.id === save.char) || CHARS[0];
-  $('#charPassive').innerHTML = `<b>${cur.name}</b> · ${cur.passive}`;
+  const curLv = charLevel(cur.id);
+  const hid = cur.tier === 'hidden' ? ` · 히든 신수 ×${charMul(cur).toFixed(2)}` : ` · 능력치 ×${charMul(cur).toFixed(2)}`;
+  $('#charPassive').innerHTML = `<b>${cur.name}</b> Lv.${curLv}${hid} · ${cur.passive}`;
+  const cdr1 = $('#charDraw1');
+  const cdr5 = $('#charDraw5');
+  if (cdr1) cdr1.disabled = save.shards < CHAR_DRAW_COST[1];
+  if (cdr5) cdr5.disabled = save.shards < CHAR_DRAW_COST[5];
 
   // 장비·스킬 미리보기
   $('#gearMini').innerHTML = EQ_SLOTS.map((sl) => {
@@ -2136,13 +2317,15 @@ function figHTML(extraCls) {
   const look = charLook();
   const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
   const gears = [['gw', look.w], ['ga', look.a], ['gc', look.c]];
-  return `<div class="char-fig t${look.tier}${look.top === 4 ? ' islegend' : ''}${extraCls ? ' ' + extraCls : ''}">
+  const isHidden = ch.tier === 'hidden';
+  return `<div class="char-fig t${look.tier}${look.top === 4 ? ' islegend' : ''}${isHidden ? ' is-hidden' : ''}${extraCls ? ' ' + extraCls : ''}">
     <span class="cf-halo"></span>
     <span class="cf-ring"></span>
     <span class="cf-sparks"><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <img class="cf-img" src="${ch.img}" alt="${ch.name}" />
     ${gears.map(([k, it]) => (it ? `<span class="cf-gear ${k} r${rarityIdx(it.r)}" title="${it.name}">${it.ico}</span>` : '')).join('')}
     ${look.top === 4 ? '<span class="cf-crown">👑</span>' : ''}
+    ${isHidden ? '<span class="cf-mythic">히든 신수</span>' : ''}
     <span class="cf-badge r${look.top}">${RAR_NAME[look.top]}</span>
   </div>`;
 }
@@ -2150,7 +2333,7 @@ function figHTML(extraCls) {
 let figSig = '';
 function renderCharFigs(force) {
   const look = charLook();
-  const sig = [save.char, look.w && look.w.id, look.a && look.a.id, look.c && look.c.id, look.tier].join('|');
+  const sig = [save.char, look.w && look.w.id, look.a && look.a.id, look.c && look.c.id, look.tier, charLevel(save.char)].join('|');
   if (!force && sig === figSig) return;
   figSig = sig;
   ['#idleFig', '#arenaFig', '#heroFigEq'].forEach((sel) => {
@@ -2161,7 +2344,7 @@ function renderCharFigs(force) {
   const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
   if (token) {
     token.src = ch.img;
-    token.className = 'token' + (look.tier >= 3 ? ' glow t' + look.tier : '');
+    token.className = 'token' + (look.tier >= 3 ? ' glow t' + look.tier : '') + (ch.tier === 'hidden' ? ' mythic' : '');
   }
 }
 
@@ -2172,13 +2355,13 @@ let MG = null;
 let battleActive = false;
 let battleEnemies = null;
 
-function mgShow(info) {
+function mgShow(info, limit) {
   const p = $('#mgPanel');
   const dock = $('#game').querySelector('.dock');
   p.style.bottom = (dock ? dock.offsetHeight + 6 : 140) + 'px';
   p.className = 'mg-panel';
   $('#mgTitle').innerHTML = `${info.ico} ${info.name}`;
-  $('#mgTime').textContent = info.limit.toFixed(1) + 's';
+  $('#mgTime').textContent = (limit || info.limit).toFixed(1) + 's';
   const bar = $('#mgBar');
   bar.className = '';
   bar.style.width = '100%';
@@ -2251,9 +2434,11 @@ function playMinigame(forceType) {
   return new Promise((resolve) => {
     const type = forceType && MG_INFO[forceType] ? forceType : pick(MG_KEYS);
     const info = MG_INFO[type];
-    MG = { type, done: false, raf: 0, resolve, limit: info.limit };
-    mgShow(info);
-    mgTimer(info.limit, () => mgSettle(false, '⏱ 시간 초과!'));
+    // 말차개굴 패시브: 미니게임 제한시간 +1.5초
+    const limit = info.limit + (getStats().mgBonus || 0);
+    MG = { type, done: false, raf: 0, resolve, limit };
+    mgShow(info, limit);
+    mgTimer(limit, () => mgSettle(false, '⏱ 시간 초과!'));
     if (type === 'maze') mgBuildMaze();
     else if (type === 'mine') mgBuildMine();
     else if (type === 'rhythm') mgBuildRhythm();
@@ -2539,7 +2724,7 @@ async function ultimateStrike(enemies) {
 
   for (const e of aliveOf(enemies)) {
     if (e.dead) continue;
-    const dmg = Math.max(1, Math.round(st.atk * 3.4 * rand(0.94, 1.08)));
+    const dmg = Math.max(1, Math.round(st.atk * 3.4 * (st.skillMul || 1) * rand(0.94, 1.08)));
     e.hp = Math.max(0, e.hp - dmg);
     applyDamageVisual(e, dmg, true);
     if (e.hp <= 0) downEnemy(e);
@@ -2668,9 +2853,11 @@ function renderCodex() {
 
   $('#codexCh').innerHTML = CHARS.map((ch) => {
     const own = save.chars.includes(ch.id);
-    return `<div class="cx-cell char${own ? '' : ' locked'}" title="${own ? ch.name : '미해금'}">
+    const hidden = ch.tier === 'hidden';
+    return `<div class="cx-cell char${own ? '' : ' locked'}${hidden ? ' mythic' : ''}" title="${own ? ch.name + ' Lv.' + charLevel(ch.id) : '미해금'}">
       ${own ? `<img src="${ch.img}" alt="${ch.name}" />` : '<span class="cx-ico">❔</span>'}
       <span class="cx-nm">${own ? ch.name : '???'}</span>
+      ${own ? `<span class="cx-lv">Lv.${charLevel(ch.id)}</span>` : (hidden ? '<span class="cx-hd">히든</span>' : '')}
     </div>`;
   }).join('');
 
@@ -2751,7 +2938,7 @@ async function previewSkill(id) {
     skillPopup(def, lv);
     await castFx(def);
     const st = getStats();
-    const dmg = Math.round(st.atk * def.dmg * (1 + 0.12 * (lv - 1)));
+    const dmg = Math.round(st.atk * def.dmg * (1 + 0.12 * (lv - 1)) * (st.skillMul || 1));
     for (const el of pvEnemies) {
       el.classList.remove('hit');
       void el.offsetWidth;
@@ -2845,6 +3032,9 @@ function bindStatic() {
     await showGacha(res, '유물 5회 뽑기');
     renderLobby();
   });
+
+  $('#charDraw1').addEventListener('click', () => doCharDraw(1));
+  $('#charDraw5').addEventListener('click', () => doCharDraw(5));
 
   // v4: 로비 세계 미리보기 — 누르면 그 세계를 소개한다
   document.querySelectorAll('#worldStrip .world-chip').forEach((el, i) => {
@@ -2947,6 +3137,10 @@ function init() {
       },
       theme: () => ({ dataTheme: $('#game').dataset.theme, chapterClass: $('#game').className, info: run ? chapterInfo(run.chapter) : null }),
       shards(n) { save.shards += n; saveGame(); renderLobby(); syncLab(); },
+      charDraw(times) { return doCharDraw(times || 1); },
+      charUpgrade(id) { upgradeChar(id); },
+      chars: () => CHARS.map((c) => ({ id: c.id, name: c.name, tier: c.tier || 'normal', lv: charLevel(c.id), mul: charMul(c), cards: charCards(c.id), owned: save.chars.includes(c.id) })),
+      stats: () => getStats(),
       allGear() {
         EQUIPS.forEach((e, i) => { save.eq[e.id] = 1 + (i % 5); });
         save.equip.weapon = 'w7'; save.equip.armor = 'a7'; save.equip.acc = 'c7';
