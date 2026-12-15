@@ -1564,6 +1564,7 @@ function renderGear() {
     if (it) {
       row.innerHTML = `<span class="eq-slot">${sl.ico}</span>
         <span class="eq-main"><b>${it.ico} ${it.name}</b><small>${effText(it, lv)}</small></span>
+        <span class="eq-rar r${rarityIdx(it.r)}">${RARITY[it.r].name}</span>
         <span class="eq-lv">Lv.${lv}</span>
         ${lv < EQ_MAX ? `<button class="eq-up" data-slot="${sl.key}">⬆ ${eqCost(it, lv)}⭐</button>` : '<span class="eq-max">MAX</span>'}`;
       const up = row.querySelector('.eq-up');
@@ -1611,6 +1612,7 @@ function renderSkills() {
       const lv = save.sk[id] || 1;
       cell.className = 'sk-slot-card r' + rarityIdx(def.r);
       cell.innerHTML = `<span class="ss-ico">${def.ico}</span>
+        <span class="ss-rar">${RARITY[def.r].name}</span>
         <span class="ss-name">${def.name}</span>
         <span class="ss-lv">Lv.${lv}</span>
         <button class="ss-x" aria-label="해제">✕</button>
@@ -1726,6 +1728,7 @@ function showGacha(entries, title) {
       el.className = 'gacha-cell r' + rarityIdx(res.r);
       el.style.animationDelay = i * 90 + 'ms';
       el.innerHTML = `<span class="g-ico">${res.ico}</span>
+        <span class="g-rar r${rarityIdx(res.r)}">${RARITY[res.r].name}</span>
         <span class="g-nm">${res.name}</span>
         ${res.isNew ? '<span class="newtag">NEW</span>' : ''}
         ${res.note ? `<span class="g-lv">${res.note}</span>` : ''}`;

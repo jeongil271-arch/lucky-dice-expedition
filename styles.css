@@ -392,7 +392,7 @@ h1,h2,h3,p{margin:0;}
   background:rgba(20,12,40,.55);border-radius:999px;padding:0 8px;
   border:1px solid rgba(255,255,255,.13);line-height:1.6;
 }
-.enemy-row{display:flex;justify-content:center;align-items:flex-end;gap:6px;width:100%;padding:2px 8px 0;}
+.enemy-row{display:flex;justify-content:center;align-items:flex-end;gap:6px;width:100%;padding:5px 8px 0;}
 .enemy{
   flex:1 1 0;max-width:56px;min-width:0;
   display:flex;flex-direction:column;align-items:center;gap:2px;
@@ -605,6 +605,10 @@ h1,h2,h3,p{margin:0;}
 .eq-main b{font-size:11.5px;color:#3f2a5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .eq-main small{font-size:9.5px;color:#7a6894;line-height:1.25;}
 .eq-lv{font-size:9px;font-weight:700;color:#fff;background:#a98be0;border-radius:8px;padding:1px 5px;flex-shrink:0;}
+.eq-rar{font-size:8px;font-weight:700;color:#fff;background:#9fb2c6;border-radius:6px;padding:1px 4px;flex-shrink:0;}
+.eq-rar.r2{background:#3d9bff;}
+.eq-rar.r3{background:#9a4bff;}
+.eq-rar.r4{background:linear-gradient(90deg,#ff9a00,#ffd23d);color:#5b3a00;}
 .eq-up{
   font-size:10px;font-weight:700;color:#fff;white-space:nowrap;flex-shrink:0;
   background:linear-gradient(180deg,#8f74ff,#6b4bea);border-radius:9px;padding:5px 7px;
@@ -651,6 +655,13 @@ h1,h2,h3,p{margin:0;}
 .sk-slot-card.r4{border-color:#ffb01f;background:linear-gradient(180deg,#fffdf0,#ffedb8);box-shadow:0 0 12px rgba(255,180,20,.45);}
 .sk-slot-card.empty{border-style:dashed;opacity:.65;}
 .ss-ico{font-size:19px;line-height:1.1;}
+.ss-rar{
+  position:absolute;left:-3px;top:-5px;font-size:7px;font-weight:700;color:#fff;
+  background:#9fb2c6;border-radius:6px;padding:0 3px;border:1px solid #fff;
+}
+.sk-slot-card.r2 .ss-rar{background:#3d9bff;}
+.sk-slot-card.r3 .ss-rar{background:#9a4bff;}
+.sk-slot-card.r4 .ss-rar{background:linear-gradient(90deg,#ff9a00,#ffd23d);color:#5b3a00;}
 .ss-name{font-size:8.5px;color:#4a2b6b;line-height:1.15;word-break:keep-all;}
 .ss-lv{font-size:8px;font-weight:700;color:#a1347a;}
 .ss-x{
@@ -921,6 +932,13 @@ h1,h2,h3,p{margin:0;}
 }
 @keyframes cellPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .gacha-cell .g-ico{font-size:20px;}
+.gacha-cell .g-rar{
+  font-size:7px;font-weight:700;color:#fff;line-height:1.3;
+  background:#9fb2c6;border-radius:6px;padding:0 4px;
+}
+.gacha-cell.r2 .g-rar{background:#3d9bff;}
+.gacha-cell.r3 .g-rar{background:#9a4bff;}
+.gacha-cell.r4 .g-rar{background:linear-gradient(90deg,#ff9a00,#ffd23d);color:#5b3a00;}
 .gacha-cell .g-nm{font-size:8px;color:#5b3a7a;text-align:center;line-height:1.1;}
 .gacha-cell.r2{border-color:#63b8ff;}
 .gacha-cell.r3{border-color:#b47bff;box-shadow:0 0 10px rgba(170,110,255,.35);}
