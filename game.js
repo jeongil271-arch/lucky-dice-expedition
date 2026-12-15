@@ -1,5 +1,5 @@
 /* =========================================================
-   럭키 주사위 탐험대 · 프로토타입 v3
+   럭키 주사위 탐험대 · 프로토타입 v6
    v2: 장비 뽑기·강화 / 스킬 뽑기·장착·자동 발동 / 다수 몬스터 웨이브
    v3: 전투 중 랜덤 미니게임 4종 → 필살기(ULTIMATE) /
        장비실 전용 화면(장비·스킬·도감 탭) / 스킬 이펙트 미리보기 /
@@ -224,6 +224,21 @@ const FORGE_OPTIONS = [
 const EQ_COST = { common: 8, rare: 14, hero: 22, legend: 34 };
 const SK_COST = { common: 10, rare: 16, hero: 24, legend: 36 };
 
+/* ---- v6: 소모성 아이템 4종 (탐험 중 가방 슬롯 · 최대 각 9개) ----
+   · potion    생명의 물약   : 즉시 최대 체력 40% 회복 (보드·전투 중 모두 사용 가능)
+   · dice_pick 주사위 지정권 : 1~6 중 고른 숫자만큼 즉시 이동
+   · fury      광폭 물약     : 다음 전투 1회 공격력 +50% (전투 중 사용 시 그 전투에 즉시 적용)
+   · feather   부활의 깃털   : HP 0이 될 때 자동 소모되어 최대 체력 50%로 부활 (보유 수량만큼) */
+const ITEM_MAX = 9;
+const ITEMS = [
+  { id: 'potion',    ico: '❤️', name: '생명의 물약',   price: 35, color: '#ff6b7d', desc: '최대 체력 40% 즉시 회복' },
+  { id: 'dice_pick', ico: '🎯', name: '주사위 지정권', price: 50, color: '#4bc6ff', desc: '1~6 중 고른 숫자만큼 이동' },
+  { id: 'fury',      ico: '🔥', name: '광폭 물약',     price: 45, color: '#ff9a3d', desc: '다음 전투 1회 공격력 +50%' },
+  { id: 'feather',   ico: '🪶', name: '부활의 깃털',   price: 80, color: '#c9a0ff', desc: 'HP 0 → 체력 50%로 자동 부활' },
+];
+const ITEM_DEFAULTS = { potion: 0, dice_pick: 0, fury: 0, feather: 0 };
+const ITEM_DROP_CHANCE = 0.38;   // 보물 칸에서 소모품이 함께 나올 확률
+
 /* ---- 도감 수집 보너스 (총 24 + 11 + 13 = 48종) ---- */
 const CODEX_TIERS = [
   { n: 5,  txt: '공격력 +2%',                 atk: 0.02 },
@@ -253,7 +268,7 @@ let enemyEls = [];
 
 function defaultSave() {
   return {
-    v: 4, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
+    v: 5, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
     charLv: { cloudpup: 1 }, charCards: {},
     up: { atk: 0, hp: 0, crit: 0, luck: 0 },
     relics: {},
@@ -310,9 +325,15 @@ function loadGame() {
       delete r.skills;
       r.buff = { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0, ...(r.buff || {}) };
       r.skillCd = Array.isArray(r.skillCd) ? r.skillCd : [];
+      // v6: 소모품 가방 — 예전 세이브에는 없으므로 기본값으로 채운다
+      const items = { ...ITEM_DEFAULTS };
+      for (const it of ITEMS) items[it.id] = clamp(Math.round((r.items && r.items[it.id]) || 0), 0, ITEM_MAX);
+      r.items = items;
+      r.furyActive = false;               // 전투 중 상태는 저장되지 않는다
+      r.furyQueued = !!r.furyQueued;
       m.run = r;
     }
-    m.v = 4;
+    m.v = 5;
     m.mgPlays = m.mgPlays || 0;
     m.mgWins = m.mgWins || 0;
     m.ults = m.ults || 0;
@@ -502,6 +523,7 @@ function getStats() {
     crit += run.buff.crit;
     luck += run.buff.luck;
     goldMul += run.buff.gold;
+    if (run.furyActive) atkMul += 0.5;   // 🔥 광폭 물약 — 이번 전투 공격력 +50%
   }
   return {
     atk: Math.max(1, Math.round(10 * atkMul)),
@@ -640,6 +662,7 @@ function updateHud() {
   updateLapTrack();
   updateSkillBar();
   updateArenaTip();
+  renderItems();
 }
 
 function updateLapTrack() {
@@ -1007,6 +1030,7 @@ function newRun() {
     buff: { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0 },
     skillCd: save.slots.map(() => 0),
     rolls: 0, kills: 0, bossPending: false, started: Date.now(),
+    items: { ...ITEM_DEFAULTS }, furyActive: false, furyQueued: false,
   };
   save.runs = (save.runs || 0) + 1;
   arenaIdle();
@@ -1046,6 +1070,12 @@ async function onRoll() {
   await sleep(300);
   d.remove();
 
+  await advanceBoard(v);
+}
+
+/* 주사위·지정권 공통 — v칸 이동 → 칸 이벤트 → 한 바퀴면 보스 */
+async function advanceBoard(v) {
+  if (!run) return;
   run.rolls++;
   let lapDone = false;
   $('#arenaIdle').classList.add('hidden');
@@ -1242,6 +1272,8 @@ function readySkillIdx() {
 
 async function runBattle(enemies) {
   setMainBtn('⚔️ 자동 전투 중', true);
+  // 🔥 광폭 물약을 보드에서 미리 썼다면 이번 전투부터 적용
+  if (run.furyQueued) { run.furyQueued = false; run.furyActive = true; renderItems(); }
   arenaBattle(enemies);
   run.skillCd = save.slots.map(() => 0);
   updateSkillBar();
@@ -1256,7 +1288,11 @@ async function runBattle(enemies) {
   let round = 0;
   let guard = 0;
 
-  while (aliveOf(enemies).length && run.hp > 0 && guard++ < 140) {
+  while (aliveOf(enemies).length && guard++ < 140) {
+    if (run.hp <= 0) {
+      // 🪶 부활의 깃털 — HP 0 순간 자동 소모되어 체력 50%로 되살아나 전투를 이어간다
+      if (!(await tryFeatherRevive())) break;
+    }
     if (round === mgRound) {
       const mgWin = await playMinigame();
       if (mgWin && battleActive && run.hp > 0) await ultimateStrike(enemies);
@@ -1279,6 +1315,7 @@ async function runBattle(enemies) {
   battleActive = false;
   battleEnemies = null;
   mgForceClose();
+  if (run.furyActive) { run.furyActive = false; renderItems(); }   // 광폭은 1전투만
 
   if (run.hp <= 0) {
     arenaIdle();
@@ -1419,6 +1456,233 @@ async function onDefeat() {
   });
 }
 
+/* =========================================================
+   v6: 소모성 아이템 4종 — 가방 · 상점 · 사용
+   ========================================================= */
+function itemCount(id) { return (run && run.items && run.items[id]) || 0; }
+const itemDef = (id) => ITEMS.find((x) => x.id === id);
+
+function buildItemStrip() {
+  const host = $('#itemStrip');
+  if (!host) return;
+  host.innerHTML = ITEMS.map((it) => `
+    <button class="it-slot" type="button" data-item="${it.id}" title="${it.name} · ${it.desc}" aria-label="${it.name}">
+      <span class="it-ico">${it.ico}</span>
+      <b class="it-cnt">0</b>
+    </button>`).join('')
+    + '<button class="it-shop" id="shopBtn" type="button" aria-label="탐험 상점">🛒<i>상점</i></button>';
+  host.querySelectorAll('.it-slot').forEach((b) => {
+    b.addEventListener('click', () => { SFX.init(); useItem(b.dataset.item); });
+  });
+  const sb = $('#shopBtn');
+  if (sb) {
+    sb.addEventListener('click', () => {
+      SFX.init(); SFX.ui();
+      if (!run) { toast('🗺️ 탐험을 시작하면 상점을 열 수 있어요', 1600); return; }
+      openShop();
+    });
+  }
+}
+
+function renderItems() {
+  const host = $('#itemStrip');
+  if (!host) return;
+  for (const it of ITEMS) {
+    const el = host.querySelector(`.it-slot[data-item="${it.id}"]`);
+    if (!el) continue;
+    const n = itemCount(it.id);
+    const c = el.querySelector('.it-cnt');
+    if (c) c.textContent = n;
+    el.classList.toggle('none', n <= 0);
+    el.classList.toggle('on', it.id === 'fury' && !!(run && (run.furyActive || run.furyQueued)));
+  }
+  renderBuffBadge();
+}
+
+function renderBuffBadge() {
+  const b = $('#buffBadge');
+  if (!b) return;
+  const act = !!(run && run.furyActive);
+  const pend = !!(run && run.furyQueued);
+  if (!act && !pend) { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  b.classList.toggle('pending', !act);
+  b.innerHTML = act ? '🔥 광폭 +50%' : '🔥 광폭 대기';
+}
+
+/* 획득 — 보물·행운·상점 공통. 토스트에 쓰는 문구를 돌려준다 */
+function grantItem(id, n = 1) {
+  if (!run) return '';
+  const def = itemDef(id) || pick(ITEMS);
+  const cur = itemCount(def.id);
+  if (cur >= ITEM_MAX) {
+    run.gold += 20;
+    updateHud();
+    return `🎒 ${def.name} 가득(최대 ${ITEM_MAX}) → +20 🪙`;
+  }
+  run.items[def.id] = Math.min(ITEM_MAX, cur + n);
+  saveGame();
+  renderItems();
+  return `🎁 ${def.ico} <b>${def.name}</b> ×${run.items[def.id]}`;
+}
+
+/* --------- 탐험 상점 (골드 구매) --------- */
+function renderShop() {
+  const list = $('#shopList');
+  if (!list) return;
+  const g = $('#shopGold');
+  if (g) g.textContent = run ? won(run.gold) : '0';
+  list.innerHTML = ITEMS.map((it) => {
+    const n = itemCount(it.id);
+    const full = n >= ITEM_MAX;
+    const poor = !run || run.gold < it.price;
+    return `<div class="shop-row" data-row="${it.id}">
+      <span class="sh-ico" style="--c:${it.color}">${it.ico}</span>
+      <span class="sh-main"><b>${it.name}</b><small>${it.desc}</small></span>
+      <span class="sh-cnt">${n}/${ITEM_MAX}</span>
+      <button class="sh-buy" type="button" data-buy="${it.id}"${full || poor ? ' disabled' : ''}>🪙 ${it.price}</button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-buy]').forEach((btn) => {
+    btn.addEventListener('click', () => buyItem(btn.dataset.buy));
+  });
+}
+
+function openShop() {
+  if (!run) { toast('🗺️ 탐험을 시작하면 상점을 열 수 있어요', 1600); return; }
+  renderShop();
+  showOverlay('shopOverlay');
+}
+
+function buyItem(id) {
+  const def = itemDef(id);
+  if (!def || !run) return;
+  if (itemCount(id) >= ITEM_MAX) { SFX.lose(); toast(`🎒 ${def.name}는 최대 ${ITEM_MAX}개까지예요`, 1500); return; }
+  if (run.gold < def.price) { SFX.lose(); toast(`🪙 골드가 ${won(def.price - run.gold)} 부족해요`, 1500); return; }
+  run.gold -= def.price;
+  run.items[id] = itemCount(id) + 1;
+  SFX.coin();
+  updateHud();
+  renderShop();
+  saveGame();
+  toast(`🛒 ${def.ico} <b>${def.name}</b> 구매! (${run.items[id]}/${ITEM_MAX})`, 1400);
+}
+
+/* --------- 주사위 지정권 — 1~6 선택 --------- */
+function renderPick() {
+  const grid = $('#pickGrid');
+  if (!grid) return;
+  grid.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `
+    <button class="pick-n" type="button" data-num="${n}">
+      <span class="pn-face">${DICE_FACES[n]}</span><b>${n}</b>
+    </button>`).join('');
+  grid.querySelectorAll('[data-num]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hideOverlay('pickOverlay');
+      SFX.ui();
+      useDicePick(Number(btn.dataset.num));
+    });
+  });
+}
+
+async function useDicePick(n) {
+  if (!run || !n) return;
+  if (battleActive) { SFX.lose(); toast('⚔️ 전투 중에는 주사위 지정권을 쓸 수 없어요', 1600); return; }
+  if (busy) { toast('지금은 이동 중이에요', 1400); return; }
+  if (itemCount('dice_pick') <= 0) { SFX.lose(); toast('🎯 주사위 지정권이 없어요', 1500); return; }
+  const def = itemDef('dice_pick');
+  run.items.dice_pick--;
+  renderItems();
+  saveGame();
+  SFX.init();
+  SFX.dice();
+  setBusy(true, `🎯 ${n}칸 이동 중`);
+  const d = floatDice(n);
+  d.textContent = DICE_FACES[n];
+  d.classList.add('stop');
+  toast(`🎯 ${def.name} · ${n}칸 이동!`, 1300);
+  await sleep(420);
+  d.remove();
+  await advanceBoard(n);
+}
+
+/* --------- 사용 --------- */
+function useItem(id) {
+  const def = itemDef(id);
+  if (!def) return;
+  if (!run) { toast('🗺️ 탐험을 시작하면 쓸 수 있어요', 1500); return; }
+  const n = itemCount(id);
+  if (n <= 0) {
+    SFX.lose();
+    toast(`🛒 <b>${def.name}</b>이(가) 없어요 · 상점에서 구매!`, 1700);
+    openShop();
+    return;
+  }
+  const st = getStats();
+
+  if (id === 'potion') {
+    if (run.hp >= st.maxHp) { SFX.lose(); toast('❤️ 체력이 이미 가득해요', 1500); return; }
+    const before = run.hp;
+    run.hp = Math.min(st.maxHp, run.hp + Math.round(st.maxHp * 0.4));
+    const heal = Math.round(run.hp - before);
+    run.items.potion--;
+    SFX.heal();
+    popFx(`+${heal}`, 'heal', 50, 42);
+    updateHud();
+    saveGame();
+    toast(`❤️ 생명의 물약 · 체력 ${heal} 회복`, 1500);
+    return;
+  }
+
+  if (id === 'fury') {
+    if (run.furyActive) { SFX.lose(); toast('🔥 광폭 효과가 이미 켜져 있어요', 1500); return; }
+    run.items.fury--;
+    if (battleActive) {
+      run.furyActive = true;
+      run.furyQueued = false;
+      toast('🔥 광폭! 이번 전투 공격력 +50%', 1600);
+    } else {
+      run.furyQueued = true;
+      toast('🔥 광폭 물약 · 다음 전투에서 공격력 +50%', 1700);
+    }
+    SFX.legend();
+    popFx('🔥', 'gain', 50, 40);
+    updateHud();
+    saveGame();
+    return;
+  }
+
+  if (id === 'dice_pick') {
+    if (battleActive) { SFX.lose(); toast('⚔️ 전투 중에는 주사위 지정권을 쓸 수 없어요', 1600); return; }
+    if (busy) { toast('지금은 이동 중이에요', 1400); return; }
+    renderPick();
+    showOverlay('pickOverlay');
+    SFX.ui();
+    return;
+  }
+
+  if (id === 'feather') {
+    SFX.ui();
+    toast(`🪶 부활의 깃털 ×${n} · HP 0이 되면 자동으로 쓰여 체력 50%로 부활해요`, 2200);
+  }
+}
+
+/* 부활의 깃털 — HP 0 순간에 자동 소모 */
+async function tryFeatherRevive() {
+  if (!run || run.hp > 0) return false;
+  if (itemCount('feather') <= 0) return false;
+  run.items.feather--;
+  const st = getStats();
+  run.hp = Math.max(1, Math.round(st.maxHp * 0.5));
+  SFX.legend();
+  popFx('🪶 부활!', 'heal', 50, 34);
+  updateHud();
+  saveGame();
+  toast('🪶 부활의 깃털! 체력 50%로 되살아났어요', 1900);
+  await sleep(560);
+  return true;
+}
+
 /* --------- 전리품 --------- */
 function rollRarity(bonus = 0) {
   const table = [
@@ -1491,6 +1755,12 @@ async function openTreasure() {
   toast(msg, 1800);
   SFX.coin();
   await sleep(600);
+  // v6: 보물상자에서 소모품이 함께 나올 수 있다
+  if (Math.random() < ITEM_DROP_CHANCE) {
+    toast(grantItem(pick(ITEMS).id), 1900);
+    SFX.coin();
+    await sleep(600);
+  }
 }
 
 /* --------- 회복 --------- */
@@ -1508,12 +1778,13 @@ async function campHeal() {
 
 /* --------- 행운 룰렛 --------- */
 const ROULETTE = [
-  { ico: '🪙', w: 28, type: 'gold' },
-  { ico: '⭐', w: 24, type: 'shard' },
-  { ico: '❤️', w: 18, type: 'heal' },
-  { ico: '🎒', w: 18, type: 'loot' },
+  { ico: '🪙', w: 26, type: 'gold' },
+  { ico: '⭐', w: 22, type: 'shard' },
+  { ico: '❤️', w: 16, type: 'heal' },
+  { ico: '🎒', w: 16, type: 'loot' },
+  { ico: '🧪', w: 12, type: 'item' },
   { ico: '🎉', w: 8, type: 'jackpot' },
-  { ico: '❔', w: 4, type: 'nothing' },
+  { ico: '❔', w: 3, type: 'nothing' },
 ];
 function rollRoulette() {
   const total = ROULETTE.reduce((s, r) => s + r.w, 0);
@@ -1560,6 +1831,10 @@ async function luckRoulette() {
     toast('🎒 전리품 발견!', 1200);
     await sleep(300);
     toast(giveLoot(true), 1900);
+  } else if (res.type === 'item') {
+    // v6: 행운 칸에서 소모품 획득
+    toast(grantItem(pick(ITEMS).id), 1900);
+    SFX.coin();
   } else if (res.type === 'jackpot') {
     const g = gainGold(ri(100, 140));
     run.gold += g; const s = gainShards(8); updateHud();
@@ -2854,8 +3129,10 @@ function renderCodex() {
   $('#codexCh').innerHTML = CHARS.map((ch) => {
     const own = save.chars.includes(ch.id);
     const hidden = ch.tier === 'hidden';
-    return `<div class="cx-cell char${own ? '' : ' locked'}${hidden ? ' mythic' : ''}" title="${own ? ch.name + ' Lv.' + charLevel(ch.id) : '미해금'}">
-      ${own ? `<img src="${ch.img}" alt="${ch.name}" />` : '<span class="cx-ico">❔</span>'}
+    // 미보유 히든 신수는 ❔ 대신 외곽 실루엣만 보여 준다 (해금하면 원래 색)
+    const sil = !own && hidden;
+    return `<div class="cx-cell char${own ? '' : ' locked'}${hidden ? ' mythic' : ''}${sil ? ' silhouette' : ''}" title="${own ? ch.name + ' Lv.' + charLevel(ch.id) : '미해금'}">
+      ${own || sil ? `<img src="${ch.img}" alt="${ch.name}" />` : '<span class="cx-ico">❔</span>'}
       <span class="cx-nm">${own ? ch.name : '???'}</span>
       ${own ? `<span class="cx-lv">Lv.${charLevel(ch.id)}</span>` : (hidden ? '<span class="cx-hd">히든</span>' : '')}
     </div>`;
@@ -2992,6 +3269,11 @@ function bindStatic() {
   });
 
   $('#mainBtn').addEventListener('click', onRoll);
+
+  /* v6: 소모품 가방 · 탐험 상점 · 주사위 지정권 */
+  buildItemStrip();
+  $('#shopClose').addEventListener('click', () => { SFX.ui(); hideOverlay('shopOverlay'); });
+  $('#pickClose').addEventListener('click', () => { SFX.ui(); hideOverlay('pickOverlay'); });
 
   $('#homeBtn').addEventListener('click', () => {
     if (busy) return;
@@ -3140,6 +3422,30 @@ function init() {
       charDraw(times) { return doCharDraw(times || 1); },
       charUpgrade(id) { upgradeChar(id); },
       chars: () => CHARS.map((c) => ({ id: c.id, name: c.name, tier: c.tier || 'normal', lv: charLevel(c.id), mul: charMul(c), cards: charCards(c.id), owned: save.chars.includes(c.id) })),
+      unlockChar(id) {
+        if (!CHARS.some((c) => c.id === id)) return null;
+        if (!save.chars.includes(id)) { save.chars.push(id); save.charLv[id] = 1; }
+        saveGame(); renderLobby(); syncLab();
+        return save.chars.slice();
+      },
+      /* v6 소모품 */
+      items: () => ({
+        counts: run ? { ...run.items } : null,
+        furyActive: !!(run && run.furyActive),
+        furyQueued: !!(run && run.furyQueued),
+        badge: $('#buffBadge') ? !$('#buffBadge').classList.contains('hidden') : null,
+        badgeText: $('#buffBadge') ? $('#buffBadge').textContent : null,
+      }),
+      grantItem, useItem, openShop, buyItem, renderItems,
+      revive: tryFeatherRevive,
+      enterRun() {
+        if (!run) newRun();
+        showScreen('game'); updateHud(); setBusy(false);
+        requestAnimationFrame(() => positionToken(false));
+        return true;
+      },
+      gold(n) { if (!run) return null; run.gold = Math.max(0, Math.round(n)); updateHud(); saveGame(); return run.gold; },
+      hp(n) { if (!run) return null; run.hp = clamp(Math.round(n), 0, getStats().maxHp); updateHud(); saveGame(); return run.hp; },
       stats: () => getStats(),
       allGear() {
         EQUIPS.forEach((e, i) => { save.eq[e.id] = 1 + (i % 5); });

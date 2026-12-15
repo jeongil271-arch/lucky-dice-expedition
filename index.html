@@ -375,6 +375,7 @@
     </div>
 
     <main class="board-wrap">
+      <div class="buff-badge hidden" id="buffBadge">🔥 광폭 +50%</div>
       <div class="board" id="board">
         <div class="arena" id="arena">
           <div class="arena-sky"></div>
@@ -401,6 +402,9 @@
       <button class="rs-btn" id="skillBtn" aria-label="스킬">📜</button>
       <div class="skill-bar" id="skillBar"></div>
     </div>
+
+    <!-- v6: 소모품 가방 4칸 + 탐험 상점 (스킬 아이콘 줄 바로 아래 · 컴팩트) -->
+    <div class="item-strip" id="itemStrip"></div>
 
     <!-- 전투 중 랜덤 미니게임 전용 영역 -->
     <div class="mg-panel hidden" id="mgPanel">
@@ -539,6 +543,29 @@
       </div>
       <div class="forge-list" id="forgeList"></div>
       <button class="text-btn" id="forgeClose">그냥 지나가기</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="shopOverlay">
+    <div class="ov-card">
+      <div class="ov-head">
+        <h2>🛒 탐험 상점</h2>
+        <p>탐험 골드로 소모품을 구매합니다 · 가방 최대 각 9개</p>
+      </div>
+      <div class="shop-gold-row"><span>내 골드</span><b id="shopGold">0</b><span>🪙</span></div>
+      <div class="shop-list" id="shopList"></div>
+      <button class="text-btn" id="shopClose">닫기</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="pickOverlay">
+    <div class="ov-card pick-card">
+      <div class="ov-head">
+        <h2>🎯 주사위 지정권</h2>
+        <p>이동할 숫자를 고르세요 · 지정권 1개 소모</p>
+      </div>
+      <div class="pick-grid" id="pickGrid"></div>
+      <button class="text-btn" id="pickClose">취소</button>
     </div>
   </div>
 
