@@ -2034,7 +2034,7 @@ function renderLobby() {
   const cxHint = $('#lobbyCodexHint');
   if (cxHint) cxHint.textContent = `수집 ${cxPct}%`;
   const cxSub = $('#codexMiniSub');
-  if (cxSub) cxSub.textContent = `장비 ${cx.eq}/24 · 스킬 ${cx.sk}/11 · 캐릭터 ${cx.ch}/4`;
+  if (cxSub) cxSub.textContent = `장비 ${cx.eq}/${EQUIPS.length} · 스킬 ${cx.sk}/${SKILLDEFS.length} · 캐릭터 ${cx.ch}/${CHARS.length}`;
   const cxMini = $('#codexMini');
   if (cxMini) cxMini.innerHTML = `<span class="gm r${cxPct >= 100 ? 4 : cxPct >= 60 ? 3 : cxPct >= 25 ? 2 : 1}">${cxPct}%</span>`;
   syncLab();
