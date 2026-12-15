@@ -446,7 +446,7 @@ h1,h2,h3,p{margin:0;}
   100%{transform:translate(-50%,-90%) scale(.9);opacity:0}
 }
 
-.fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:8;}
 .dmg{
   position:absolute;font-family:"Jua",sans-serif;
   font-size:17px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 8px rgba(0,0,0,.4);
@@ -1540,7 +1540,7 @@ h1,h2,h3,p{margin:0;}
   background-image:
     radial-gradient(70% 52% at 50% 14%,rgba(255,242,196,.26),transparent 74%),
     repeating-linear-gradient(58deg,rgba(120,200,120,.10) 0 2px,transparent 2px 22px),
-    linear-gradient(180deg,rgba(24,48,28,.62),rgba(6,18,10,.9));
+    linear-gradient(180deg,rgba(26,52,30,.60),rgba(10,26,15,.88));
 }
 #game[data-theme="castle"] .arena{
   border-color:rgba(210,168,92,.38);
@@ -1548,7 +1548,7 @@ h1,h2,h3,p{margin:0;}
     repeating-linear-gradient(90deg,rgba(255,235,200,.07) 0 1px,transparent 1px 32px),
     repeating-linear-gradient(0deg,rgba(255,235,200,.06) 0 1px,transparent 1px 28px),
     radial-gradient(72% 58% at 50% 16%,rgba(255,170,80,.24),transparent 72%),
-    linear-gradient(180deg,rgba(30,22,16,.68),rgba(8,6,4,.9));
+    linear-gradient(180deg,rgba(34,25,18,.66),rgba(14,10,7,.88));
 }
 #game[data-theme="starlight"] .arena{
   border-color:rgba(200,168,255,.4);
@@ -1561,10 +1561,10 @@ h1,h2,h3,p{margin:0;}
 #game[data-theme="dragon"] .arena{
   border-color:rgba(230,120,50,.42);
   background-image:
-    linear-gradient(112deg,transparent 42%,rgba(255,120,30,.38) 45%,rgba(255,220,150,.5) 46%,transparent 48%),
-    linear-gradient(-72deg,transparent 58%,rgba(255,90,20,.34) 61%,rgba(255,210,140,.42) 62%,transparent 64%),
-    radial-gradient(72% 46% at 50% 100%,rgba(255,96,20,.44),transparent 78%),
-    linear-gradient(180deg,rgba(34,12,8,.72),rgba(8,3,2,.92));
+    linear-gradient(112deg,transparent 42%,rgba(255,120,30,.16) 45%,rgba(255,210,140,.24) 46%,transparent 47.5%),
+    linear-gradient(-72deg,transparent 58%,rgba(255,90,20,.14) 61%,rgba(255,200,130,.20) 62%,transparent 63.5%),
+    radial-gradient(72% 46% at 50% 100%,rgba(255,96,20,.34),transparent 78%),
+    linear-gradient(180deg,rgba(34,12,8,.70),rgba(14,5,3,.90));
 }
 
 /* ---- 상단 바 · 바퀴 · 독 ---- */
