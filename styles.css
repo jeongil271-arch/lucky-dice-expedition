@@ -1282,7 +1282,7 @@ h1,h2,h3,p{margin:0;}
 .cx-cell.char.locked img{filter:none;}
 .cx-cell.char .cx-nm{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:7.5px;font-weight:700;color:#4a2b6b;}
 .cx-cell.char.locked .cx-nm{color:#a99bc0;}
-.cx-cell.char .cx-lv{position:absolute;top:2px;left:3px;font-size:6.5px;font-weight:700;color:#7b4bb0;line-height:1.3;}
+.cx-cell.char .cx-lv{position:absolute;top:2px;left:3px;right:auto;bottom:auto;background:transparent;border:0;padding:0;font-size:6.5px;font-weight:700;color:#7b4bb0;line-height:1.3;border-radius:0;}
 .cx-cell.char.mythic{
   border:1.5px solid transparent;
   background:linear-gradient(180deg,#fffdfb,#f7ecff) padding-box,
