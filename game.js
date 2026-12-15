@@ -2711,7 +2711,7 @@ async function previewSkill(id) {
       const p = elPosPct(el);
       popFx(String(dmg), 'crit', p.x, p.y);
     }
-    await sleep(560);
+    await sleep(900);
   } catch (e) {
     /* 미리보기 중 탭을 옮겨도 게임 상태에는 영향이 없다 */
   } finally {
@@ -2877,8 +2877,8 @@ function init() {
   if (new URLSearchParams(location.search).has('debug')) {
     window.__LDE = {
       playMinigame, ultimateStrike, previewSkill, openLab, setLabTab, renderLab, renderCodex,
-      battle: () => runBattle(makeWave(false)),
-      bossBattle: () => runBattle(makeWave(true)),
+      battle: () => { setBusy(false); return runBattle(makeWave(false)).then(() => { setBusy(false); updateHud(); }); },
+      bossBattle: () => { setBusy(false); return runBattle(makeWave(true)).then(() => { setBusy(false); updateHud(); }); },
       state: () => ({ save, run, MG, battleActive, battleEnemies }),
       shards(n) { save.shards += n; saveGame(); renderLobby(); syncLab(); },
       allGear() {
