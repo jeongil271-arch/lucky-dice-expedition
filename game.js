@@ -29,6 +29,8 @@ const CHARS = [
     passive: '태엽 과부하 · 공격력 +12%' },
   { id: 'cactusdino', name: '뾰족콩', img: 'assets/cactusdino.png', cost: 120,
     passive: '다정한 방패 · 받는 피해 15% 감소' },
+  { id: 'cookiepup', name: '쿠키멍', img: 'assets/cookiepup.png', cost: 160,
+    passive: '바삭 달콤 간식 · 치명타 +8%, 보물·회복 칸 보너스 +25%' },
 ];
 
 const TILES = [
@@ -189,7 +191,7 @@ const FORGE_OPTIONS = [
 const EQ_COST = { common: 8, rare: 14, hero: 22, legend: 34 };
 const SK_COST = { common: 10, rare: 16, hero: 24, legend: 36 };
 
-/* ---- 도감 수집 보너스 (총 24 + 11 + 4 = 39종) ---- */
+/* ---- 도감 수집 보너스 (총 24 + 11 + 5 = 40종) ---- */
 const CODEX_TIERS = [
   { n: 5,  txt: '공격력 +2%',                 atk: 0.02 },
   { n: 10, txt: '최대 체력 +3%',               hp: 0.03 },
@@ -197,7 +199,7 @@ const CODEX_TIERS = [
   { n: 20, txt: '공격력 +3% · 치명타 +2%',      atk: 0.03, crit: 2 },
   { n: 26, txt: '최대 체력 +4%',               hp: 0.04 },
   { n: 32, txt: '별 조각 획득 +8%',             shard: 0.08 },
-  { n: 39, txt: '공격력 +5% · 체력 +5% · 별 조각 +10%', atk: 0.05, hp: 0.05, shard: 0.10 },
+  { n: 40, txt: '공격력 +5% · 체력 +5% · 별 조각 +10%', atk: 0.05, hp: 0.05, shard: 0.10 },
 ];
 const CODEX_MAX = EQUIPS.length + SKILLDEFS.length + CHARS.length;
 
@@ -430,6 +432,7 @@ function getStats() {
   if (ch.id === 'cloudpup') luck += 4;
   if (ch.id === 'acornsquirrel') atkMul *= 1.12;
   if (ch.id === 'dumplingcat') hpMul *= 1.15;
+  if (ch.id === 'cookiepup') crit += 8;
 
   if (run) {
     atkMul += run.buff.atk;
@@ -447,6 +450,7 @@ function getStats() {
     char: ch,
     dmgTaken: (ch.id === 'cactusdino' ? 0.85 : 1) * (1 - clamp(eb.red, 0, 0.5)),
     healOnWin: ch.id === 'dumplingcat' ? 0.08 : 0,
+    tileBonus: ch.id === 'cookiepup' ? 0.25 : 0,
     lifesteal: run ? run.buff.lifesteal : 0,
     shardMul: 1 + cb.shard,
   };
@@ -1044,8 +1048,11 @@ function gainGold(base) {
   return Math.round(base * st.goldMul);
 }
 function gainShards(n) {
-  save.shards += n;
-  return n;
+  // 도감 수집 보너스(별 조각 획득 +%)를 실제 획득량에 반영
+  const { shardMul } = getStats();
+  const got = Math.max(n, Math.round(n * (shardMul || 1)));
+  save.shards += got;
+  return got;
 }
 
 /* --------- 몬스터 웨이브 --------- */
@@ -1403,14 +1410,16 @@ function giveSkillPiece() {
 
 /* --------- 보물 --------- */
 async function openTreasure() {
-  const gold = gainGold(ri(20, 34) + run.chapter * 4);
+  const st = getStats();
+  const tb = 1 + (st.tileBonus || 0);
+  const gold = gainGold(Math.round((ri(20, 34) + run.chapter * 4) * tb));
   run.gold += gold;
-  const shards = gainShards(ri(3, 6));
+  const shards = gainShards(Math.round(ri(3, 6) * tb));
   updateHud();
   SFX.coin();
   popFx(`+${gold} 🪙`, 'gain', 40, 44);
   popFx(`+${shards} ⭐`, 'gain', 62, 52);
-  toast(`🎁 보물상자! 골드 ${won(gold)} · 별 조각 ${shards}`, 1500);
+  toast(`🎁 보물상자! 골드 ${won(gold)} · 별 조각 ${shards}${st.tileBonus ? ' · 🍪 간식 +25%' : ''}`, 1500);
   await sleep(650);
   const msg = giveLoot(false);
   toast(msg, 1800);
@@ -1422,12 +1431,12 @@ async function openTreasure() {
 async function campHeal() {
   const st = getStats();
   const gap = st.maxHp - run.hp;
-  const heal = Math.min(gap, Math.round(st.maxHp * 0.35));
+  const heal = Math.min(gap, Math.round(st.maxHp * 0.35 * (1 + (st.tileBonus || 0))));
   run.hp += heal;
   updateHud();
   SFX.heal();
   popFx(`+${heal}`, 'heal', 50, 40);
-  toast(`❤️ 회복 캠프! 체력 ${heal} 회복`, 1400);
+  toast(`❤️ 회복 캠프! 체력 ${heal} 회복${st.tileBonus ? ' · 🍪 간식 +25%' : ''}`, 1400);
   await sleep(700);
 }
 
