@@ -1,5 +1,6 @@
 /* =========================================================
-   럭키 주사위 탐험대 · 프로토타입
+   럭키 주사위 탐험대 · 프로토타입 v2
+   장비 뽑기·강화 / 스킬 뽑기·장착·자동 발동 / 다수 몬스터 웨이브
    순수 HTML/CSS/JS · localStorage 저장 · Web Audio 효과음
    ========================================================= */
 'use strict';
@@ -11,7 +12,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const won = (n) => n.toLocaleString('ko-KR');
+const won = (n) => Math.round(n).toLocaleString('ko-KR');
 
 /* ---------------- 데이터 ---------------- */
 const SAVE_KEY = 'lucky-dice-expedition-v1';
@@ -72,29 +73,69 @@ const BOSSES = {
   4: { n: '그림자 군주', e: '💀' },
 };
 
+/* 등급: 장비·스킬 공통 */
 const RARITY = {
-  common: { name: '일반', cls: 'common', w: 56 },
-  rare: { name: '희귀', cls: 'rare', w: 28 },
-  hero: { name: '영웅', cls: 'hero', w: 12 },
-  legend: { name: '전설', cls: 'legend', w: 4 },
+  common: { name: '일반', cls: 'common', w: 60 },
+  rare:   { name: '희귀', cls: 'rare',   w: 27 },
+  hero:   { name: '영웅', cls: 'hero',   w: 10 },
+  legend: { name: '전설', cls: 'legend', w: 3 },
 };
+const RORDER = { common: 0, rare: 1, hero: 2, legend: 3 };
+const rarityIdx = (r) => (RORDER[r] === undefined ? 0 : RORDER[r]) + 1;
+const RATE_TEXT = '일반 60% · 희귀 27% · 영웅 10% · 전설 3%';
 
-const SKILLS = [
-  { id: 's1', r: 'common', ico: '👊', name: '단단한 주먹', desc: '공격력 +10%', eff: { atk: 0.10 } },
-  { id: 's2', r: 'common', ico: '🧥', name: '튼튼한 가죽', desc: '최대 체력 +12%', eff: { hp: 0.12 } },
-  { id: 's3', r: 'common', ico: '👀', name: '날카로운 눈', desc: '치명타 +4%', eff: { crit: 4 } },
-  { id: 's4', r: 'common', ico: '🍀', name: '네잎클로버', desc: '행운 +3', eff: { luck: 3 } },
-  { id: 's5', r: 'common', ico: '🧪', name: '응급 물약', desc: '즉시 체력 30% 회복', eff: { heal: 0.30 } },
-  { id: 's6', r: 'rare', ico: '🗡️', name: '전사의 맹세', desc: '공격력 +18%, 체력 +8%', eff: { atk: 0.18, hp: 0.08 } },
-  { id: 's7', r: 'rare', ico: '🌟', name: '행운의 별', desc: '행운 +6', eff: { luck: 6 } },
-  { id: 's8', r: 'rare', ico: '🎯', name: '치명타 훈련', desc: '치명타 +7%', eff: { crit: 7 } },
-  { id: 's9', r: 'rare', ico: '💰', name: '금빛 손길', desc: '골드 획득 +25%', eff: { gold: 0.25 } },
-  { id: 's10', r: 'hero', ico: '🌪️', name: '폭풍의 일격', desc: '공격력 +30%', eff: { atk: 0.30 } },
-  { id: 's11', r: 'hero', ico: '💗', name: '불굴의 심장', desc: '최대 체력 +28%', eff: { hp: 0.28 } },
-  { id: 's12', r: 'hero', ico: '🦷', name: '흡혈 이빨', desc: '공격력 +10%, 입힌 피해의 15% 회복', eff: { atk: 0.10, lifesteal: 0.15 } },
-  { id: 's13', r: 'legend', ico: '🐲', name: '용의 심장', desc: '공격력 +45%, 체력 +20%', eff: { atk: 0.45, hp: 0.20 } },
-  { id: 's14', r: 'legend', ico: '🔮', name: '운명 개척자', desc: '행운 +10, 치명타 +8%', eff: { luck: 10, crit: 8 } },
-  { id: 's15', r: 'legend', ico: '🎲', name: '황금 주사위', desc: '골드 +50%, 행운 +6', eff: { gold: 0.50, luck: 6 } },
+/* ---- 장비 ---- */
+const EQ_MAX = 12;
+const EQ_SLOTS = [
+  { key: 'weapon', name: '무기', ico: '⚔️' },
+  { key: 'armor',  name: '갑옷', ico: '🛡️' },
+  { key: 'acc',    name: '장신구', ico: '💍' },
+];
+const EQUIPS = [
+  // 무기
+  { id: 'w1', slot: 'weapon', r: 'common', ico: '🗡️', name: '낡은 목검',    eff: { atk: 0.05 } },
+  { id: 'w2', slot: 'weapon', r: 'common', ico: '🏏', name: '녹슨 몽둥이', eff: { atk: 0.04, hp: 0.02 } },
+  { id: 'w3', slot: 'weapon', r: 'rare',   ico: '🔪', name: '잿불 대검',    eff: { atk: 0.10 } },
+  { id: 'w4', slot: 'weapon', r: 'rare',   ico: '🔱', name: '서리 창',      eff: { atk: 0.08, crit: 2 } },
+  { id: 'w5', slot: 'weapon', r: 'hero',   ico: '🪓', name: '뇌운 도끼',    eff: { atk: 0.16 } },
+  { id: 'w6', slot: 'weapon', r: 'hero',   ico: '⚔️', name: '월광 쌍검',    eff: { atk: 0.12, crit: 4 } },
+  { id: 'w7', slot: 'weapon', r: 'legend', ico: '🐲', name: '용의 이빨',    eff: { atk: 0.24, crit: 3 } },
+  { id: 'w8', slot: 'weapon', r: 'legend', ico: '🌠', name: '별을 베는 검', eff: { atk: 0.20, crit: 6, luck: 3 } },
+  // 갑옷
+  { id: 'a1', slot: 'armor', r: 'common', ico: '👕', name: '낡은 천옷',    eff: { hp: 0.06 } },
+  { id: 'a2', slot: 'armor', r: 'common', ico: '🧥', name: '가죽 조끼',    eff: { hp: 0.04, red: 0.02 } },
+  { id: 'a3', slot: 'armor', r: 'rare',   ico: '🦺', name: '사슬 갑옷',    eff: { hp: 0.11 } },
+  { id: 'a4', slot: 'armor', r: 'rare',   ico: '🥋', name: '수호의 로브',  eff: { hp: 0.08, red: 0.04 } },
+  { id: 'a5', slot: 'armor', r: 'hero',   ico: '🛡️', name: '성기사 판금',  eff: { hp: 0.17 } },
+  { id: 'a6', slot: 'armor', r: 'hero',   ico: '🧣', name: '냉기 망토',    eff: { hp: 0.13, red: 0.06 } },
+  { id: 'a7', slot: 'armor', r: 'legend', ico: '🐉', name: '용비늘 갑주',  eff: { hp: 0.27, red: 0.05 } },
+  { id: 'a8', slot: 'armor', r: 'legend', ico: '👘', name: '영원의 성의',  eff: { hp: 0.22, red: 0.08, atk: 0.04 } },
+  // 장신구
+  { id: 'c1', slot: 'acc', r: 'common', ico: '📿', name: '나무 구슬',    eff: { luck: 2 } },
+  { id: 'c2', slot: 'acc', r: 'common', ico: '💍', name: '구리 반지',    eff: { crit: 2 } },
+  { id: 'c3', slot: 'acc', r: 'rare',   ico: '🧧', name: '행운의 부적',  eff: { luck: 4 } },
+  { id: 'c4', slot: 'acc', r: 'rare',   ico: '🎯', name: '명사수의 눈',  eff: { crit: 5 } },
+  { id: 'c5', slot: 'acc', r: 'hero',   ico: '📀', name: '황금 목걸이',  eff: { gold: 0.20, luck: 4 } },
+  { id: 'c6', slot: 'acc', r: 'hero',   ico: '❤️‍🔥', name: '심장 박동석', eff: { crit: 7, atk: 0.05 } },
+  { id: 'c7', slot: 'acc', r: 'legend', ico: '🌈', name: '무지개 수정',  eff: { atk: 0.08, hp: 0.08, crit: 5, luck: 5 } },
+  { id: 'c8', slot: 'acc', r: 'legend', ico: '🎲', name: '황금 주사위',  eff: { gold: 0.35, luck: 6, crit: 4 } },
+];
+const EFF_LABEL = { atk: '공격력', hp: '체력', crit: '치명타', luck: '행운', gold: '골드', red: '피해 감소' };
+
+/* ---- 스킬 (전투 중 자동 발동) ---- */
+const SK_MAX = 10;
+const SKILLDEFS = [
+  { id: 'sk_heavy',  r: 'common', ico: '💥', name: '강타',        type: 'heavy',   dmg: 2.6, hits: 1, cd: 3, all: false, color: '#ffb347', desc: '한 적에게 강력한 일격' },
+  { id: 'sk_slash',  r: 'common', ico: '🌀', name: '회오리 베기', type: 'whirl',   dmg: 1.15, hits: 1, cd: 3, all: true,  color: '#9be7ff', desc: '모든 적을 한 번에 베어낸다' },
+  { id: 'sk_fire',   r: 'common', ico: '🔥', name: '불꽃 폭발',   type: 'fire',    dmg: 1.25, hits: 1, cd: 4, all: true,  color: '#ff7a3d', desc: '무대 전체를 불꽃으로 폭발시킨다' },
+  { id: 'sk_wave',   r: 'common', ico: '🌊', name: '파도 베기',   type: 'wave',    dmg: 1.35, hits: 1, cd: 4, all: true,  color: '#5bc8ff', desc: '파도가 모든 적을 덮친다' },
+  { id: 'sk_bolt',   r: 'rare',   ico: '⚡', name: '번개 연쇄',   type: 'bolt',    dmg: 1.5, hits: 1, cd: 4, all: true,  color: '#ffe066', desc: '번개가 적들을 연쇄로 태운다' },
+  { id: 'sk_ice',    r: 'rare',   ico: '❄️', name: '빙결 파동',   type: 'ice',     dmg: 1.4, hits: 1, cd: 4, all: true,  color: '#8fe3ff', desc: '모든 적을 얼려 1턴 행동 불가', freeze: true },
+  { id: 'sk_heal',   r: 'rare',   ico: '✨', name: '치유의 성수', type: 'heal',    dmg: 0.7, hits: 1, cd: 4, all: true,  color: '#8dffcf', desc: '체력을 회복하며 성광으로 공격', heal: 0.22 },
+  { id: 'sk_blade',  r: 'hero',   ico: '⚔️', name: '회전 검기',   type: 'blade',   dmg: 1.3, hits: 2, cd: 4, all: true,  color: '#c9a0ff', desc: '회전하는 검기가 모든 적을 두 번 관통' },
+  { id: 'sk_meteor', r: 'hero',   ico: '☄️', name: '유성 낙하',   type: 'meteor',  dmg: 3.6, hits: 1, cd: 5, all: true,  color: '#ff9a3d', desc: '유성이 떨어져 모든 적을 폭발시킨다' },
+  { id: 'sk_judge',  r: 'legend', ico: '🌟', name: '심판의 빛',   type: 'holy',    dmg: 1.5, hits: 3, cd: 5, all: true,  color: '#ffe27a', desc: '성광이 세 번 내리쬐어 모든 적을 정화' },
+  { id: 'sk_thunder',r: 'legend', ico: '🌩️', name: '천둥신의 분노', type: 'thunder', dmg: 4.2, hits: 1, cd: 5, all: true, color: '#aab6ff', desc: '폭풍이 모든 적을 덮쳐 기절시킨다', stun: true },
 ];
 
 const RELICS = [
@@ -124,16 +165,25 @@ const FORGE_OPTIONS = [
   { id: 'bold', ico: '🔥', name: '대담한 강화', desc: '공격력 +22%, 최대 체력 +16%', cost: 90, chance: 0.5, eff: { atk: 0.22, hp: 0.16 } },
 ];
 
+const EQ_COST = { common: 8, rare: 14, hero: 22, legend: 34 };
+const SK_COST = { common: 10, rare: 16, hero: 24, legend: 36 };
+
 /* ---------------- 상태 ---------------- */
 let save = null;
 let run = null;
 let busy = false;
+let enemyEls = [];
 
 function defaultSave() {
   return {
-    v: 1, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
+    v: 2, shards: 20, chars: ['cloudpup'], char: 'cloudpup',
     up: { atk: 0, hp: 0, crit: 0, luck: 0 },
-    relics: {}, best: 1, runs: 0, mute: false, adCount: 0, run: null,
+    relics: {},
+    eq: { w1: 1, a1: 1, c1: 1 },
+    equip: { weapon: 'w1', armor: 'a1', acc: 'c1' },
+    sk: { sk_heavy: 1 },
+    slots: ['sk_heavy'],
+    best: 1, runs: 0, mute: false, adCount: 0, run: null,
   };
 }
 
@@ -143,10 +193,32 @@ function loadGame() {
     if (!raw) return defaultSave();
     const s = JSON.parse(raw);
     const d = defaultSave();
-    const merged = { ...d, ...s, up: { ...d.up, ...(s.up || {}) }, relics: s.relics || {} };
-    if (!Array.isArray(merged.chars) || !merged.chars.length) merged.chars = ['cloudpup'];
-    if (!CHARS.some((c) => c.id === merged.char)) merged.char = 'cloudpup';
-    return merged;
+    const m = {
+      ...d, ...s,
+      up: { ...d.up, ...(s.up || {}) },
+      relics: s.relics || {},
+      eq: { ...d.eq, ...(s.eq || {}) },
+      equip: { ...d.equip, ...(s.equip || {}) },
+      sk: { ...d.sk, ...(s.sk || {}) },
+    };
+    if (!Array.isArray(m.chars) || !m.chars.length) m.chars = ['cloudpup'];
+    if (!CHARS.some((c) => c.id === m.char)) m.char = 'cloudpup';
+    // 예전(v1) 세이브: 수동 스킬 카드 목록이 남아 있으면 정리
+    if (!Array.isArray(m.slots)) m.slots = [...d.slots];
+    m.slots = m.slots.filter((id) => SKILLDEFS.some((x) => x.id === id)).slice(0, 4);
+    // 보유하지 않은 스킬/장비 정리
+    for (const id of Object.keys(m.sk)) if (!SKILLDEFS.some((x) => x.id === id)) delete m.sk[id];
+    for (const id of Object.keys(m.eq)) if (!EQUIPS.some((x) => x.id === id)) delete m.eq[id];
+    for (const sl of EQ_SLOTS) if (!EQUIPS.some((e) => e.id === m.equip[sl.key] && e.slot === sl.key)) m.equip[sl.key] = null;
+    if (s.run) {
+      const r = s.run;
+      delete r.skills;
+      r.buff = { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0, ...(r.buff || {}) };
+      r.skillCd = Array.isArray(r.skillCd) ? r.skillCd : [];
+      m.run = r;
+    }
+    m.v = 2;
+    return m;
   } catch (e) { return defaultSave(); }
 }
 
@@ -214,6 +286,21 @@ const SFX = {
   boss() { [110, 110, 146, 110].forEach((f, i) => this.tone(f, 0.2, 'sawtooth', 0.13, i * 0.16)); },
   roulette() { this.tone(1200, 0.03, 'square', 0.05); },
   ui() { this.tone(740, 0.04, 'triangle', 0.07); },
+  cast(type) {
+    if (type === 'bolt' || type === 'thunder') {
+      this.noise(0.2, 0.24); this.tone(1500, 0.1, 'sawtooth', 0.1); this.tone(680, 0.2, 'square', 0.08, 0.05);
+    } else if (type === 'meteor' || type === 'fire') {
+      this.noise(0.26, 0.26); this.tone(90, 0.3, 'sawtooth', 0.14); this.tone(240, 0.22, 'square', 0.07, 0.1);
+    } else if (type === 'ice') {
+      [1568, 2093, 2637].forEach((f, i) => this.tone(f, 0.12, 'sine', 0.09, i * 0.05));
+    } else if (type === 'heal') {
+      this.heal();
+    } else if (type === 'holy') {
+      [784, 1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.1, i * 0.06));
+    } else {
+      this.noise(0.12, 0.2); this.tone(900, 0.09, 'square', 0.1);
+    }
+  },
 };
 
 /* ---------------- 스탯 계산 ---------------- */
@@ -230,14 +317,37 @@ function relicBonus() {
   return b;
 }
 
+function equipBonus() {
+  const b = { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, red: 0 };
+  for (const sl of EQ_SLOTS) {
+    const id = save.equip[sl.key];
+    const it = EQUIPS.find((e) => e.id === id);
+    if (!it) continue;
+    const lv = save.eq[id] || 1;
+    const m = 1 + 0.25 * (lv - 1);
+    for (const k of Object.keys(it.eff)) b[k] = (b[k] || 0) + it.eff[k] * m;
+  }
+  return b;
+}
+
+function effText(it, lv) {
+  const m = 1 + 0.25 * (lv - 1);
+  return Object.keys(it.eff).map((k) => {
+    const v = it.eff[k] * m;
+    const txt = (k === 'crit' || k === 'luck') ? String(Math.round(v * 10) / 10) : Math.round(v * 100) + '%';
+    return `${EFF_LABEL[k]} +${txt}`;
+  }).join(' · ');
+}
+
 function getStats() {
   const rb = relicBonus();
+  const eb = equipBonus();
   const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
-  let atkMul = 1 + 0.06 * save.up.atk + rb.atk;
-  let hpMul = 1 + 0.06 * save.up.hp + rb.hp;
-  let crit = 10 + 2 * save.up.crit + rb.crit;
-  let luck = 2 * save.up.luck + rb.luck;
-  let goldMul = 1 + rb.gold;
+  let atkMul = 1 + 0.06 * save.up.atk + rb.atk + eb.atk;
+  let hpMul = 1 + 0.06 * save.up.hp + rb.hp + eb.hp;
+  let crit = 10 + 2 * save.up.crit + rb.crit + eb.crit;
+  let luck = 2 * save.up.luck + rb.luck + eb.luck;
+  let goldMul = 1 + rb.gold + eb.gold;
 
   if (ch.id === 'cloudpup') luck += 4;
   if (ch.id === 'acornsquirrel') atkMul *= 1.12;
@@ -257,7 +367,7 @@ function getStats() {
     luck,
     goldMul,
     char: ch,
-    dmgTaken: ch.id === 'cactusdino' ? 0.85 : 1,
+    dmgTaken: (ch.id === 'cactusdino' ? 0.85 : 1) * (1 - clamp(eb.red, 0, 0.5)),
     healOnWin: ch.id === 'dumplingcat' ? 0.08 : 0,
     lifesteal: run ? run.buff.lifesteal : 0,
   };
@@ -277,13 +387,19 @@ function toast(msg, ms = 1600) {
   toast._t = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-function shake(el) {
+function shake(el, power = 4) {
   if (!el) return;
   el.animate(
-    [{ transform: 'translate(0,0)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(4px,-2px)' }, { transform: 'translate(0,0)' }],
-    { duration: 220, easing: 'ease-out' }
+    [{ transform: 'translate(0,0)' },
+     { transform: `translate(${-power}px,${power * 0.5}px)` },
+     { transform: `translate(${power}px,${-power * 0.5}px)` },
+     { transform: 'translate(0,0)' }],
+    { duration: 240, easing: 'ease-out' }
   );
 }
+
+const showOverlay = (id) => $('#' + id).classList.add('show');
+const hideOverlay = (id) => $('#' + id).classList.remove('show');
 
 /* =========================================================
    게임 화면
@@ -306,7 +422,6 @@ function buildBoard() {
     el.type = 'button';
     el.className = `tile t-${tile.t}`;
     el.innerHTML = `<span class="t-num">${i === 0 ? '' : i}</span><span class="t-ico">${tile.ico}</span><span class="t-lb">${tile.lb}</span>`;
-    // 5×5 테두리를 시계방향으로 정확히 한 칸씩 도는 자리를 직접 지정
     el.style.gridRow = RING[i][0];
     el.style.gridColumn = RING[i][1];
     el.addEventListener('click', () => {
@@ -323,8 +438,8 @@ function buildBoard() {
 
 const TILE_INFO = {
   start: { title: '출발 · 보스', text: '한 바퀴를 돌면 보스가 기다려요' },
-  battle: { title: '전투', text: '몬스터와 싸워 스킬 카드를 얻어요' },
-  treasure: { title: '보물상자', text: '골드와 별 조각, 스킬 카드' },
+  battle: { title: '전투', text: '몬스터 무리와 싸워 전리품을 얻어요' },
+  treasure: { title: '보물상자', text: '골드와 별 조각, 장비 조각' },
   forge: { title: '대장간', text: '골드로 확률 강화 도전' },
   heal: { title: '회복 캠프', text: '체력을 크게 회복' },
   luck: { title: '행운 룰렛', text: '무엇이 나올까? 돌려 보세요' },
@@ -355,7 +470,7 @@ function updateHud() {
   $('#hudAtk').textContent = st.atk;
   $('#hudCrit').textContent = Math.round(critChance(st)) + '%';
   $('#hudLuck').textContent = Math.round(st.luck);
-  $('#hudSkills').textContent = run.skills.length;
+  $('#hudSkills').textContent = save.slots.length;
   const hp = clamp(run.hp, 0, st.maxHp);
   const pct = (hp / st.maxHp) * 100;
   const fill = $('#hpFill');
@@ -371,7 +486,7 @@ function updateHud() {
   const chNow = chapterInfo(run.chapter);
   $('#ltChapter').textContent = `${chNow.emoji} ${chNow.n} ${chNow.name}`;
   updateLapTrack();
-  renderSkillStrip();
+  updateSkillBar();
   updateArenaTip();
 }
 
@@ -385,22 +500,29 @@ function updateLapTrack() {
   $('#ltBoss').textContent = run.bossPending ? '보스가 기다려요!' : `보스까지 ${16 - run.pos}칸`;
 }
 
-let skillStripKey = '';
-function renderSkillStrip() {
-  const list = $('#rsList');
-  if (!list || !run) return;
-  const key = run.skills.join(',');
-  if (key === skillStripKey) return;
-  skillStripKey = key;
-  if (!run.skills.length) {
-    list.innerHTML = '<span class="rs-empty">아직 배운 스킬이 없어요</span>';
+/* --------- 스킬 바 --------- */
+function skillCd(def, lv) { return clamp(def.cd - Math.floor((lv - 1) / 3), 2, 9); }
+
+function updateSkillBar() {
+  const bar = $('#skillBar');
+  if (!bar) return;
+  if (!save.slots.length) {
+    bar.innerHTML = '<span class="rs-empty">로비에서 스킬을 뽑아 장착하세요</span>';
     return;
   }
-  list.innerHTML = run.skills.map((id) => {
-    const s = SKILLS.find((x) => x.id === id);
-    return s ? `<span class="skill-chip ${RARITY[s.r].cls}" title="${s.name}">${s.ico}</span>` : '';
+  bar.innerHTML = save.slots.map((id, i) => {
+    const def = SKILLDEFS.find((x) => x.id === id);
+    if (!def) return '';
+    const lv = save.sk[id] || 1;
+    const cd = run && run.skillCd ? (run.skillCd[i] || 0) : 0;
+    const max = skillCd(def, lv);
+    const ready = cd <= 0;
+    return `<div class="sk-slot ${RARITY[def.r].cls}${ready ? ' ready' : ''}" title="${def.name}">
+      <span class="sk-ico">${def.ico}</span>
+      <i class="sk-mask" style="height:${ready ? 0 : Math.round((cd / max) * 100)}%"></i>
+      ${ready ? '' : `<span class="sk-num">${cd}</span>`}
+    </div>`;
   }).join('');
-  list.scrollLeft = list.scrollWidth;
 }
 
 function updateArenaTip() {
@@ -425,30 +547,65 @@ function setBusy(v, label) {
   setMainBtn(v ? (label || '...') : '🎲 주사위 굴리기', v);
 }
 
-/* --------- 무대 --------- */
+/* =========================================================
+   무대 · 전투 연출
+   ========================================================= */
+const fxLayer = () => $('#fxLayer');
+
 function arenaIdle() {
   $('#enemyWrap').classList.add('hidden');
   $('#arenaCharWrap').classList.add('hidden');
   $('#arenaIdle').classList.remove('hidden');
+  enemyEls = [];
 }
 
-function arenaBattle(enemy) {
+function arenaBattle(list) {
   $('#arenaIdle').classList.add('hidden');
   $('#enemyWrap').classList.remove('hidden');
   $('#arenaCharWrap').classList.remove('hidden');
-  $('#enemyName').textContent = enemy.name;
-  $('#enemySprite').textContent = enemy.emoji;
-  $('#enemySprite').classList.toggle('boss', !!enemy.boss);
-  updateEnemyHp(enemy);
+  const boss = list.some((e) => e.boss);
+  const label = list.length === 1 ? (boss ? '보스' : '몬스터') : (boss ? `보스 + 졸개 ${list.length - 1}` : `몬스터 무리 · ${list.length}마리`);
+  $('#waveLabel').textContent = label;
+  renderEnemies(list);
 }
 
-function updateEnemyHp(enemy) {
-  const pct = clamp((enemy.hp / enemy.maxHp) * 100, 0, 100);
-  $('#enemyHpFill').style.width = pct + '%';
+function renderEnemies(list) {
+  const row = $('#enemyRow');
+  row.innerHTML = '';
+  enemyEls = [];
+  row.classList.toggle('many', list.length >= 4);
+  row.classList.toggle('pair', list.length === 2);
+  list.forEach((e, i) => {
+    const d = document.createElement('div');
+    d.className = 'enemy' + (e.boss ? ' boss' : '');
+    d.innerHTML = `<span class="e-spr">${e.emoji}</span>
+      <span class="e-hp"><i></i></span>
+      ${list.length <= 3 ? `<span class="e-name">${e.name}</span>` : ''}`;
+    row.appendChild(d);
+    enemyEls.push(d);
+    e.i = i;
+    updateEnemyHpEl(e);
+  });
+}
+
+function updateEnemyHpEl(e) {
+  const el = enemyEls[e.i];
+  if (!el) return;
+  const bar = el.querySelector('.e-hp i');
+  if (bar) bar.style.width = clamp((e.hp / e.maxHp) * 100, 0, 100) + '%';
+}
+
+function elPosPct(el) {
+  const a = $('#arena').getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  return {
+    x: clamp(((r.left + r.width / 2 - a.left) / a.width) * 100, 4, 96),
+    y: clamp(((r.top + r.height / 2 - a.top) / a.height) * 100, 4, 96),
+  };
 }
 
 function popFx(text, cls, x = 50, y = 32) {
-  const layer = $('#fxLayer');
+  const layer = fxLayer();
   const span = document.createElement('span');
   span.className = 'dmg ' + (cls || '');
   span.textContent = text;
@@ -458,19 +615,21 @@ function popFx(text, cls, x = 50, y = 32) {
   setTimeout(() => span.remove(), 850);
 }
 
-function critFx() {
-  const layer = $('#fxLayer');
+function critAt(x, y) {
+  const layer = fxLayer();
   const ring = document.createElement('span');
   ring.className = 'crit-ring';
+  ring.style.left = x + '%';
+  ring.style.top = y + '%';
   layer.appendChild(ring);
-  setTimeout(() => ring.remove(), 500);
+  setTimeout(() => ring.remove(), 520);
   for (let i = 0; i < 8; i++) {
     const s = document.createElement('span');
     s.className = 'spark';
     const ang = (Math.PI * 2 * i) / 8;
-    s.style.left = '50%'; s.style.top = '32%';
-    s.style.setProperty('--dx', Math.cos(ang) * 70 + 'px');
-    s.style.setProperty('--dy', Math.sin(ang) * 70 + 'px');
+    s.style.left = x + '%'; s.style.top = y + '%';
+    s.style.setProperty('--dx', Math.cos(ang) * 60 + 'px');
+    s.style.setProperty('--dy', Math.sin(ang) * 60 + 'px');
     s.style.background = i % 2 ? '#ffd23d' : '#ff9a3d';
     layer.appendChild(s);
     setTimeout(() => s.remove(), 600);
@@ -478,13 +637,204 @@ function critFx() {
 }
 
 function floatDice(face) {
-  const layer = $('#fxLayer');
+  const layer = fxLayer();
   layer.querySelectorAll('.dice-big').forEach((d) => d.remove());
   const d = document.createElement('div');
   d.className = 'dice-big';
   d.textContent = DICE_FACES[face];
   layer.appendChild(d);
   return d;
+}
+
+/* --------- 스킬 이펙트 --------- */
+function fxEl(cls, html) {
+  const d = document.createElement('div');
+  d.className = cls;
+  if (html) d.innerHTML = html;
+  fxLayer().appendChild(d);
+  return d;
+}
+
+function screenFlash(color) {
+  const f = fxEl('flash');
+  f.style.background = color;
+  setTimeout(() => f.remove(), 420);
+}
+
+function lightningFx(big) {
+  const arena = $('#arena');
+  const ar = arena.getBoundingClientRect();
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.classList.add('fx-bolt');
+  const charEl = $('#arenaChar');
+  const cr = charEl.getBoundingClientRect();
+  const sx = ((cr.left + cr.width / 2 - ar.left) / ar.width) * 100;
+  const sy = ((cr.top + cr.height * 0.35 - ar.top) / ar.height) * 100;
+  let any = false;
+  enemyEls.forEach((el) => {
+    if (!el || el.classList.contains('down')) return;
+    any = true;
+    const p = elPosPct(el);
+    for (const w of [big ? 5.4 : 4.0, 1.5]) {
+      const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      const pts = [`${sx.toFixed(1)},${sy.toFixed(1)}`];
+      for (let i = 1; i < 5; i++) {
+        const t = i / 5;
+        pts.push(`${(sx + (p.x - sx) * t + rand(-5, 5)).toFixed(1)},${(sy + (p.y - sy) * t + rand(-4, 4)).toFixed(1)}`);
+      }
+      pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+      pl.setAttribute('points', pts.join(' '));
+      pl.setAttribute('class', w > 2 ? 'bolt-glow' : 'bolt-core');
+      pl.style.strokeWidth = w;
+      svg.appendChild(pl);
+    }
+  });
+  if (!any) return;
+  fxLayer().appendChild(svg);
+  setTimeout(() => svg.remove(), 720);
+}
+
+function meteorFx() {
+  for (let i = 0; i < 3; i++) {
+    const m = fxEl('meteor', '☄️');
+    m.style.left = (26 + i * 18) + '%';
+    m.style.animationDelay = (i * 0.08) + 's';
+    setTimeout(() => m.remove(), 950);
+  }
+  setTimeout(() => {
+    for (let i = 0; i < 3; i++) {
+      const b = fxEl('boom');
+      b.style.left = (32 + i * 16) + '%';
+      b.style.top = (44 + rand(-8, 8)) + '%';
+      b.style.animationDelay = (i * 0.05) + 's';
+      setTimeout(() => b.remove(), 900);
+    }
+    shake($('#arena'), 8);
+    screenFlash('rgba(255,170,60,.32)');
+  }, 360);
+}
+
+function slashFx(times) {
+  for (let i = 0; i < times + 1; i++) {
+    const s = fxEl('slash');
+    s.style.animationDelay = (i * 0.14) + 's';
+    setTimeout(() => s.remove(), 950);
+  }
+}
+
+function fireFx() {
+  const b = fxEl('boom fire');
+  b.style.left = '50%'; b.style.top = '46%';
+  setTimeout(() => b.remove(), 900);
+  for (let i = 0; i < 10; i++) {
+    const e = fxEl('ember');
+    e.style.left = (50 + rand(-16, 16)) + '%';
+    e.style.top = (46 + rand(-6, 6)) + '%';
+    e.style.setProperty('--dx', rand(-44, 44) + 'px');
+    e.style.setProperty('--dy', rand(-56, -16) + 'px');
+    setTimeout(() => e.remove(), 900);
+  }
+  shake($('#arena'), 5);
+}
+
+function waveFx() {
+  for (let i = 0; i < 3; i++) {
+    const r = fxEl('wave-ring');
+    r.style.left = '50%'; r.style.top = '46%';
+    r.style.animationDelay = (i * 0.1) + 's';
+    setTimeout(() => r.remove(), 950);
+  }
+}
+
+function iceFx() {
+  const r = fxEl('ice-ring');
+  r.style.left = '50%'; r.style.top = '44%';
+  setTimeout(() => r.remove(), 900);
+  for (let i = 0; i < 8; i++) {
+    const s = fxEl('snow', '❄');
+    const ang = (Math.PI * 2 * i) / 8;
+    s.style.left = '50%'; s.style.top = '44%';
+    s.style.setProperty('--dx', Math.cos(ang) * 100 + 'px');
+    s.style.setProperty('--dy', Math.sin(ang) * 100 + 'px');
+    setTimeout(() => s.remove(), 950);
+  }
+  enemyEls.forEach((el) => {
+    if (!el || el.classList.contains('down')) return;
+    el.classList.add('frozen');
+    setTimeout(() => el.classList.remove('frozen'), 1200);
+  });
+}
+
+function healFx() {
+  const r = fxEl('heal-ring');
+  r.style.left = '50%'; r.style.top = '72%';
+  setTimeout(() => r.remove(), 900);
+  for (let i = 0; i < 6; i++) {
+    const p = fxEl('plus', '+');
+    p.style.left = (50 + rand(-18, 18)) + '%';
+    p.style.top = (70 + rand(-6, 6)) + '%';
+    p.style.animationDelay = (i * 0.07) + 's';
+    setTimeout(() => p.remove(), 950);
+  }
+}
+
+function holyFx() {
+  const rays = fxEl('holy-rays');
+  setTimeout(() => rays.remove(), 950);
+  screenFlash('rgba(255,245,200,.4)');
+  for (let i = 0; i < 10; i++) {
+    const s = fxEl('spark gold');
+    s.style.left = '50%'; s.style.top = '44%';
+    const ang = (Math.PI * 2 * i) / 10;
+    s.style.setProperty('--dx', Math.cos(ang) * 110 + 'px');
+    s.style.setProperty('--dy', Math.sin(ang) * 110 + 'px');
+    setTimeout(() => s.remove(), 900);
+  }
+}
+
+function heavyFx() {
+  const target = enemyEls.find((el) => el && !el.classList.contains('down'));
+  const p = target ? elPosPct(target) : { x: 50, y: 40 };
+  const star = fxEl('impact', '✦');
+  star.style.left = p.x + '%'; star.style.top = p.y + '%';
+  setTimeout(() => star.remove(), 700);
+  shake($('#arena'), 7);
+}
+
+function skillPopup(def, lv) {
+  const p = fxEl('sk-pop');
+  p.style.setProperty('--c', def.color);
+  p.innerHTML = `<span class="sp-ico">${def.ico}</span><span class="sp-name">${def.name}</span><span class="sp-lv">Lv.${lv}</span>`;
+  setTimeout(() => p.remove(), 1200);
+}
+
+async function castFx(def) {
+  switch (def.type) {
+    case 'bolt': lightningFx(false); screenFlash('rgba(255,245,180,.3)'); shake($('#arena'), 4); break;
+    case 'thunder': lightningFx(true); screenFlash('rgba(215,225,255,.55)'); shake($('#arena'), 10); break;
+    case 'meteor': meteorFx(); break;
+    case 'whirl': slashFx(1); break;
+    case 'blade': slashFx(2); break;
+    case 'fire': fireFx(); break;
+    case 'wave': waveFx(); break;
+    case 'ice': iceFx(); break;
+    case 'heal': healFx(); break;
+    case 'holy': holyFx(); break;
+    case 'heavy': heavyFx(); break;
+    default: break;
+  }
+  SFX.cast(def.type);
+  await sleep(def.type === 'meteor' ? 640 : def.type === 'holy' ? 520 : 400);
+}
+
+async function allClearBanner() {
+  const b = fxEl('allclear');
+  b.innerHTML = '<span class="ac-main">일소!</span><span class="ac-sub">ALL CLEAR</span>';
+  SFX.win();
+  await sleep(780);
+  b.remove();
 }
 
 /* =========================================================
@@ -495,7 +845,8 @@ function newRun() {
   run = {
     chapter: 1, lap: 0, pos: 0, hp: st.maxHp,
     gold: 40 + (save.char === 'cloudpup' ? 20 : 0),
-    skills: [], buff: { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0 },
+    buff: { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0 },
+    skillCd: save.slots.map(() => 0),
     rolls: 0, kills: 0, bossPending: false, started: Date.now(),
   };
   save.runs = (save.runs || 0) + 1;
@@ -509,6 +860,7 @@ function resumeRun() {
   run = save.run;
   if (!run) { newRun(); return; }
   run.bossPending = !!run.bossPending;
+  run.skillCd = save.slots.map(() => 0);
   arenaIdle();
   buildBoard();
   updateHud();
@@ -607,25 +959,47 @@ function gainShards(n) {
   return n;
 }
 
-/* --------- 전투 --------- */
-function makeEnemy(isBoss) {
+/* --------- 몬스터 웨이브 --------- */
+function makeWave(isBoss) {
   const tier = tierOf(run.chapter);
   const s = run.chapter - 1;
+  const hpScale = Math.pow(1.42, s);
+  const atkScale = Math.pow(1.32, s);
+  const list = [];
+
   if (isBoss) {
     const b = BOSSES[tier];
-    const hp = Math.round(115 * Math.pow(1.5, s));
-    return { name: b.n, emoji: b.e, hp, maxHp: hp, atk: 5.5 * Math.pow(1.34, s), boss: true };
+    const bh = Math.round(100 * Math.pow(1.5, s));
+    list.push({ name: b.n, emoji: b.e, hp: bh, maxHp: bh, atk: 5 * atkScale, boss: true, frozen: 0, stun: 0, dead: false });
+    const adds = ri(2, 3);
+    for (let i = 0; i < adds; i++) {
+      const m = pick(MONSTERS[tier]);
+      const hp = Math.max(8, Math.round(18 * hpScale));
+      list.push({ name: m.n, emoji: m.e, hp, maxHp: hp, atk: 1.9 * atkScale * rand(0.9, 1.1), boss: false, frozen: 0, stun: 0, dead: false });
+    }
+    return list;
   }
-  const m = pick(MONSTERS[tier]);
-  const hp = Math.round(40 * Math.pow(1.4, s) * rand(0.9, 1.12));
-  return { name: m.n, emoji: m.e, hp, maxHp: hp, atk: 4 * Math.pow(1.3, s) * rand(0.9, 1.1), boss: false };
+
+  const roll = Math.random();
+  const count = roll < 0.6 ? ri(3, 5) : roll < 0.85 ? 2 : 1;
+  const total = 40 * hpScale * rand(0.92, 1.1);
+  const per = total / count;
+  const atkEach = 4 * atkScale * (count === 1 ? 1 : count === 2 ? 0.62 : 0.42);
+  for (let i = 0; i < count; i++) {
+    const m = pick(MONSTERS[tier]);
+    const hp = Math.max(6, Math.round(per * rand(0.88, 1.14)));
+    list.push({ name: m.n, emoji: m.e, hp, maxHp: hp, atk: atkEach * rand(0.9, 1.1), boss: false, frozen: 0, stun: 0, dead: false });
+  }
+  return list;
 }
 
+const aliveOf = (list) => list.filter((e) => !e.dead);
+
 async function battleRegular() {
-  const enemy = makeEnemy(false);
-  toast(`⚔️ ${enemy.name} 출현!`, 1200);
-  const won_ = await runBattle(enemy);
-  if (!won_) return;
+  const wave = makeWave(false);
+  toast(wave.length > 1 ? `⚔️ 몬스터 ${wave.length}마리 출현!` : `⚔️ ${wave[0].name} 출현!`, 1200);
+  const win = await runBattle(wave);
+  if (!win) return;
   const st = getStats();
   run.kills++;
   const gold = gainGold(ri(10, 16) + run.chapter * 3);
@@ -634,8 +1008,13 @@ async function battleRegular() {
   popFx(`+${gold} 🪙`, 'gain', 36, 52);
   popFx(`+${shards} ⭐`, 'gain', 64, 58);
   updateHud();
-  await sleep(420);
-  await draftSkill('승리! 스킬 카드를 골라요');
+  await sleep(360);
+  if (Math.random() < 0.55) {
+    const msg = giveLoot(false);
+    toast(msg, 1900);
+    SFX.coin();
+    await sleep(500);
+  }
   if (st.healOnWin > 0) {
     const heal = Math.round(st.maxHp * st.healOnWin);
     run.hp = Math.min(st.maxHp, run.hp + heal);
@@ -646,8 +1025,8 @@ async function battleRegular() {
 
 async function bossPhase() {
   if (!run) return;
-  const enemy = makeEnemy(true);
-  toast(`👑 보스 등장! ${enemy.name}`, 1800);
+  const wave = makeWave(true);
+  toast(`👑 보스 등장! ${wave[0].name}`, 1800);
   SFX.boss();
   const b = $('#lapBadge');
   b.textContent = '보스 등장!';
@@ -656,16 +1035,16 @@ async function bossPhase() {
   await sleep(1000);
   b.classList.add('hidden');
 
-  const won_ = await runBattle(enemy);
-  if (!won_) return;
+  const win = await runBattle(wave);
+  if (!win) return;
 
-  const st = getStats();
   const gold = gainGold(ri(50, 70) + run.chapter * 10);
   run.gold += gold;
   const shards = gainShards(ri(14, 20));
   run.kills++;
   updateHud();
   SFX.win();
+  const skillMsg = giveSkillPiece();
 
   const cleared = run.chapter;
   run.chapter++;
@@ -683,52 +1062,41 @@ async function bossPhase() {
     ico: '🎉',
     title: `${cleared}장 돌파!`,
     sub: `${next.emoji} ${next.n} ${next.name}로 진출합니다`,
-    lines: [`+${won(gold)} 🪙`, `+${shards} ⭐`, '체력 완전 회복 ❤️'],
+    lines: [`+${won(gold)} 🪙`, `+${shards} ⭐`, skillMsg || '체력 완전 회복 ❤️'],
     btn: '다음 챕터로',
   });
 }
 
-async function runBattle(enemy) {
+function tickCds() {
+  if (!run || !run.skillCd) return;
+  run.skillCd = save.slots.map((_, i) => Math.max(0, (run.skillCd[i] || 0) - 1));
+}
+
+function readySkillIdx() {
+  if (!run || !run.skillCd) return -1;
+  for (let i = 0; i < save.slots.length; i++) if ((run.skillCd[i] || 0) <= 0) return i;
+  return -1;
+}
+
+async function runBattle(enemies) {
   setMainBtn('⚔️ 자동 전투 중', true);
-  arenaBattle(enemy);
+  arenaBattle(enemies);
+  run.skillCd = save.slots.map(() => 0);
+  updateSkillBar();
   await sleep(420);
 
   let guard = 0;
-  while (enemy.hp > 0 && run.hp > 0 && guard++ < 80) {
-    // 플레이어 공격
-    const st = getStats();
-    const isCrit = Math.random() * 100 < critChance(st);
-    let dmg = st.atk * rand(0.9, 1.12);
-    if (isCrit) dmg *= 2.1;
-    dmg = Math.max(1, Math.round(dmg));
-    enemy.hp = Math.max(0, enemy.hp - dmg);
+  while (aliveOf(enemies).length && run.hp > 0 && guard++ < 140) {
+    tickCds();
+    updateSkillBar();
+    const idx = readySkillIdx();
+    if (idx >= 0) await castSkillSlot(idx, enemies);
+    else await normalAttack(enemies);
 
-    const charWrap = $('#arenaCharWrap');
-    charWrap.classList.remove('attack'); void charWrap.offsetWidth; charWrap.classList.add('attack');
-    const spr = $('#enemySprite');
-    spr.classList.remove('hit'); void spr.offsetWidth; spr.classList.add('hit');
-    popFx((isCrit ? '치명타! ' : '') + dmg, isCrit ? 'crit' : '', 50 + rand(-8, 8), 30 + rand(-4, 4));
-    if (isCrit) critFx();
-    SFX.hit(isCrit);
-    updateEnemyHp(enemy);
-    if (st.lifesteal > 0 && dmg > 0) {
-      const heal = Math.max(1, Math.round(dmg * st.lifesteal));
-      run.hp = Math.min(st.maxHp, run.hp + heal);
-      popFx(`+${heal}`, 'heal', 50, 80);
-      updateHud();
-    }
-    if (enemy.hp <= 0) break;
-    await sleep(250);
-
-    // 적 공격
-    const dmgTaken = Math.max(1, Math.round(enemy.atk * rand(0.85, 1.15) * st.dmgTaken));
-    run.hp = Math.max(0, run.hp - dmgTaken);
-    charWrap.classList.remove('hurt'); void charWrap.offsetWidth; charWrap.classList.add('hurt');
-    popFx('-' + dmgTaken, 'hurt', 50, 74);
-    SFX.hurt();
-    shake($('#arena'));
+    if (!aliveOf(enemies).length) break;
+    await sleep(140);
+    await enemiesTurn(enemies);
     updateHud();
-    await sleep(470);
   }
 
   if (run.hp <= 0) {
@@ -739,8 +1107,119 @@ async function runBattle(enemy) {
   }
   arenaIdle();
   SFX.win();
-  await sleep(260);
+  await sleep(240);
   return true;
+}
+
+async function normalAttack(enemies) {
+  const st = getStats();
+  const target = enemies.find((e) => !e.dead);
+  if (!target) return;
+  const crit = Math.random() * 100 < critChance(st);
+  let dmg = st.atk * rand(0.9, 1.12);
+  if (crit) dmg *= 2.1;
+  dmg = Math.max(1, Math.round(dmg));
+  target.hp = Math.max(0, target.hp - dmg);
+
+  const charWrap = $('#arenaCharWrap');
+  charWrap.classList.remove('attack'); void charWrap.offsetWidth; charWrap.classList.add('attack');
+  applyDamageVisual(target, dmg, crit);
+  SFX.hit(crit);
+  if (target.hp <= 0) downEnemy(target);
+  if (st.lifesteal > 0 && dmg > 0) {
+    const heal = Math.max(1, Math.round(dmg * st.lifesteal));
+    run.hp = Math.min(st.maxHp, run.hp + heal);
+    popFx(`+${heal}`, 'heal', 50, 78);
+  }
+  updateHud();
+  await sleep(280);
+}
+
+function applyDamageVisual(e, dmg, crit) {
+  const el = enemyEls[e.i];
+  if (!el) return;
+  el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+  const p = elPosPct(el);
+  popFx((crit ? '치명타 ' : '') + dmg, crit ? 'crit' : '', p.x, p.y);
+  if (crit) critAt(p.x, p.y);
+  updateEnemyHpEl(e);
+}
+
+function downEnemy(e) {
+  e.dead = true;
+  const el = enemyEls[e.i];
+  if (el) el.classList.add('down');
+}
+
+async function castSkillSlot(slotIdx, enemies) {
+  const id = save.slots[slotIdx];
+  const def = SKILLDEFS.find((s) => s.id === id);
+  if (!def) { await normalAttack(enemies); return; }
+  const lv = save.sk[id] || 1;
+  const st = getStats();
+  run.skillCd[slotIdx] = skillCd(def, lv);
+  updateSkillBar();
+
+  skillPopup(def, lv);
+  await castFx(def);
+
+  const targets = def.all ? aliveOf(enemies) : aliveOf(enemies).slice(0, 1);
+  const hits = def.hits || 1;
+  const dmgMul = def.dmg * (1 + 0.12 * (lv - 1));
+
+  for (let h = 0; h < hits; h++) {
+    for (const e of targets) {
+      if (e.dead) continue;
+      const crit = Math.random() * 100 < critChance(st);
+      let dmg = st.atk * dmgMul * rand(0.95, 1.05) * (crit ? 2 : 1);
+      dmg = Math.max(1, Math.round(dmg));
+      e.hp = Math.max(0, e.hp - dmg);
+      applyDamageVisual(e, dmg, crit);
+      if (e.hp <= 0) downEnemy(e);
+    }
+    if (h < hits - 1) { SFX.hit(false); await sleep(170); }
+  }
+
+  if (def.freeze) targets.forEach((e) => { if (!e.dead) e.frozen = 1; });
+  if (def.stun) targets.forEach((e) => { if (!e.dead) e.stun = 1; });
+  if (def.heal) {
+    const heal = Math.round(st.maxHp * def.heal);
+    run.hp = Math.min(st.maxHp, run.hp + heal);
+    popFx(`+${heal}`, 'heal', 50, 74);
+  }
+  updateHud();
+  await sleep(180);
+  if (!aliveOf(enemies).length) await allClearBanner();
+}
+
+async function enemiesTurn(enemies) {
+  const st = getStats();
+  for (const e of enemies) {
+    if (e.dead) continue;
+    if (e.frozen > 0) {
+      e.frozen--;
+      const el = enemyEls[e.i];
+      if (el) { const p = elPosPct(el); popFx('❄', 'freeze', p.x, p.y); }
+      continue;
+    }
+    if (e.stun > 0) {
+      e.stun--;
+      const el = enemyEls[e.i];
+      if (el) { const p = elPosPct(el); popFx('💫', 'freeze', p.x, p.y); }
+      continue;
+    }
+    const dmg = Math.max(1, Math.round(e.atk * rand(0.85, 1.15) * st.dmgTaken));
+    run.hp = Math.max(0, run.hp - dmg);
+    const charWrap = $('#arenaCharWrap');
+    charWrap.classList.remove('hurt'); void charWrap.offsetWidth; charWrap.classList.add('hurt');
+    popFx('-' + dmg, 'hurt', 50 + rand(-6, 6), 76);
+    SFX.hurt();
+    shake($('#arena'));
+    updateHud();
+    if (run.hp <= 0) return;
+    await sleep(150);
+  }
+  await sleep(200);
 }
 
 async function onDefeat() {
@@ -759,6 +1238,61 @@ async function onDefeat() {
   });
 }
 
+/* --------- 전리품 --------- */
+function rollRarity(bonus = 0) {
+  const table = [
+    { r: 'legend', w: RARITY.legend.w + bonus * 1.2 },
+    { r: 'hero',   w: RARITY.hero.w + bonus * 3 },
+    { r: 'rare',   w: RARITY.rare.w + bonus * 4 },
+    { r: 'common', w: RARITY.common.w },
+  ];
+  const total = table.reduce((s, t) => s + t.w, 0);
+  let x = Math.random() * total;
+  for (const t of table) { x -= t.w; if (x <= 0) return t.r; }
+  return 'common';
+}
+
+function giveLoot(good) {
+  const r = rollRarity(good ? 1 : 0);
+  const it = pick(EQUIPS.filter((x) => x.r === r));
+  const cur = save.eq[it.id] || 0;
+  let msg;
+  if (cur === 0) {
+    save.eq[it.id] = 1;
+    msg = `🎁 전리품! <b>${it.name}</b> 획득 (NEW)`;
+  } else if (cur < EQ_MAX) {
+    save.eq[it.id] = cur + 1;
+    msg = `🎁 전리품! <b>${it.name}</b> 조각 · Lv.${cur + 1}`;
+  } else {
+    save.shards += 8;
+    msg = '🎁 만렙 장비 조각 → ⭐8';
+  }
+  saveGame();
+  renderLobby();
+  return msg;
+}
+
+function giveSkillPiece() {
+  const r = rollRarity(1);
+  const def = pick(SKILLDEFS.filter((s) => s.r === r));
+  const cur = save.sk[def.id] || 0;
+  let msg;
+  if (cur === 0) {
+    save.sk[def.id] = 1;
+    if (save.slots.length < 4) save.slots.push(def.id);
+    msg = `📜 ${def.name} 습득!`;
+  } else if (cur < SK_MAX) {
+    save.sk[def.id] = cur + 1;
+    msg = `📜 ${def.name} Lv.${cur + 1}`;
+  } else {
+    save.shards += 10;
+    msg = '📜 만렙 스킬 조각 → ⭐10';
+  }
+  saveGame();
+  renderLobby();
+  return msg;
+}
+
 /* --------- 보물 --------- */
 async function openTreasure() {
   const gold = gainGold(ri(20, 34) + run.chapter * 4);
@@ -769,8 +1303,11 @@ async function openTreasure() {
   popFx(`+${gold} 🪙`, 'gain', 40, 44);
   popFx(`+${shards} ⭐`, 'gain', 62, 52);
   toast(`🎁 보물상자! 골드 ${won(gold)} · 별 조각 ${shards}`, 1500);
-  await sleep(700);
-  await draftSkill('보물상자! 스킬 카드를 골라요');
+  await sleep(650);
+  const msg = giveLoot(false);
+  toast(msg, 1800);
+  SFX.coin();
+  await sleep(600);
 }
 
 /* --------- 회복 --------- */
@@ -788,10 +1325,10 @@ async function campHeal() {
 
 /* --------- 행운 룰렛 --------- */
 const ROULETTE = [
-  { ico: '🪙', w: 30, type: 'gold' },
+  { ico: '🪙', w: 28, type: 'gold' },
   { ico: '⭐', w: 24, type: 'shard' },
   { ico: '❤️', w: 18, type: 'heal' },
-  { ico: '⚔️', w: 16, type: 'skill' },
+  { ico: '🎒', w: 18, type: 'loot' },
   { ico: '🎉', w: 8, type: 'jackpot' },
   { ico: '❔', w: 4, type: 'nothing' },
 ];
@@ -804,7 +1341,7 @@ function rollRoulette() {
 
 async function luckRoulette() {
   $('#arenaIdle').classList.add('hidden');
-  const layer = $('#fxLayer');
+  const layer = fxLayer();
   const box = document.createElement('div');
   box.className = 'roulette';
   box.innerHTML = '<span class="rl-wheel">🍀</span><span class="rl-label">행운 룰렛!</span>';
@@ -836,8 +1373,10 @@ async function luckRoulette() {
     run.hp = Math.min(st.maxHp, run.hp + heal); updateHud();
     popFx(`+${heal}`, 'heal', 50, 40);
     toast(`❤️ 체력 ${heal} 회복!`);
-  } else if (res.type === 'skill') {
-    toast('⚔️ 스킬 카드 등장!');
+  } else if (res.type === 'loot') {
+    toast('🎒 전리품 발견!', 1200);
+    await sleep(300);
+    toast(giveLoot(true), 1900);
   } else if (res.type === 'jackpot') {
     const g = gainGold(ri(100, 140));
     run.gold += g; const s = gainShards(8); updateHud();
@@ -848,10 +1387,9 @@ async function luckRoulette() {
   } else {
     toast('❔ 꽝… 다음 기회에!');
   }
-  await sleep(700);
+  await sleep(650);
   box.remove();
   arenaIdle();
-  if (res.type === 'skill') await draftSkill('행운이 스킬 카드를 가져왔어요');
 }
 
 /* --------- 대장간 --------- */
@@ -883,14 +1421,14 @@ function openForge() {
           const oldRatio = run.hp / st.maxHp;
           run.hp = Math.round(st2.maxHp * oldRatio);
           SFX.heal();
-          toast(`⚒️ 강화 성공! 공격력·체력이 크게 올랐어요`, 1800);
+          toast('⚒️ 강화 성공! 공격력·체력이 크게 올랐어요', 1800);
         } else {
           SFX.lose();
           toast('💨 강화 실패… 골드만 사라졌어요', 1600);
         }
         updateHud();
         saveGame();
-        $('#forgeOverlay').classList.remove('show');
+        hideOverlay('forgeOverlay');
         resolve();
       });
       list.appendChild(btn);
@@ -900,106 +1438,12 @@ function openForge() {
     close.className = 'text-btn';
     close.id = 'forgeClose';
     close.textContent = '그냥 지나가기';
-    close.addEventListener('click', () => { $('#forgeOverlay').classList.remove('show'); resolve(); });
-    // 기존 닫기 버튼 교체
+    close.addEventListener('click', () => { hideOverlay('forgeOverlay'); resolve(); });
     const old = $('#forgeClose');
     old.replaceWith(close);
 
-    $('#forgeOverlay').classList.add('show');
+    showOverlay('forgeOverlay');
   });
-}
-
-/* --------- 스킬 드래프트 --------- */
-function rollRarity(luck = 0) {
-  const boost = clamp(luck * 0.6, 0, 14);
-  const table = [
-    { r: 'legend', w: RARITY.legend.w + boost * 0.35 },
-    { r: 'hero', w: RARITY.hero.w + boost * 0.65 },
-    { r: 'rare', w: RARITY.rare.w + boost * 0.5 },
-    { r: 'common', w: RARITY.common.w },
-  ];
-  const total = table.reduce((s, t) => s + t.w, 0);
-  let x = Math.random() * total;
-  for (const t of table) { x -= t.w; if (x <= 0) return t.r; }
-  return 'common';
-}
-
-function draftSkill(sub) {
-  return new Promise((resolve) => {
-    const st = getStats();
-    const cards = [];
-    const used = new Set();
-    const guarantee = true; // 매번 최소 1장은 희귀 이상
-    for (let i = 0; i < 3; i++) {
-      let r = rollRarity(st.luck);
-      if (guarantee && i === 0 && (r === 'common')) r = 'rare';
-      let pool = SKILLS.filter((s) => s.r === r && !used.has(s.id));
-      if (!pool.length) pool = SKILLS.filter((s) => !used.has(s.id));
-      if (!pool.length) break;
-      const s = pick(pool);
-      used.add(s.id);
-      cards.push(s);
-    }
-    // 순서: 낮은 등급 먼저
-    const order = { common: 0, rare: 1, hero: 2, legend: 3 };
-    cards.sort((a, b) => order[a.r] - order[b.r]);
-
-    $('#draftTitle').textContent = '스킬 카드를 선택!';
-    $('#draftSub').textContent = '3장 중 1장만 고를 수 있어요';
-    const wrap = $('#draftCards');
-    wrap.innerHTML = '';
-    cards.forEach((s) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'card ' + RARITY[s.r].cls;
-      btn.innerHTML = `<span class="rarity">${RARITY[s.r].name}</span>
-        <span class="c-ico">${s.ico}</span>
-        <span class="c-name">${s.name}</span>
-        <span class="c-desc">${s.desc}</span>`;
-      btn.addEventListener('click', () => {
-        applySkill(s);
-        $('#draftOverlay').classList.remove('show');
-        resolve(s);
-      });
-      wrap.appendChild(btn);
-    });
-
-    const skip = $('#draftSkip');
-    const skipHandler = () => {
-      run.gold += gainGold(20);
-      updateHud(); saveGame();
-      toast('카드를 건너뛰고 골드 +20');
-      $('#draftOverlay').classList.remove('show');
-      resolve(null);
-    };
-    skip.onclick = skipHandler;
-
-    $('#draftOverlay').classList.add('show');
-    if (cards.some((c) => c.r === 'legend')) SFX.legend();
-  });
-}
-
-function applySkill(s) {
-  const before = getStats().maxHp;
-  for (const k of Object.keys(s.eff)) {
-    if (k === 'heal') continue;
-    if (run.buff[k] === undefined) run.buff[k] = 0;
-    run.buff[k] += s.eff[k];
-  }
-  run.skills.push(s.id);
-  const st = getStats();
-  // 최대 체력이 늘어난 만큼 현재 체력도 함께 올려 준다
-  run.hp = run.hp + Math.max(0, st.maxHp - before);
-  if (s.eff.heal) {
-    const heal = Math.round(st.maxHp * s.eff.heal);
-    run.hp = Math.min(st.maxHp, run.hp + heal);
-    popFx(`+${heal}`, 'heal', 50, 60);
-  }
-  run.hp = clamp(run.hp, 1, st.maxHp);
-  updateHud();
-  saveGame();
-  SFX.heal();
-  toast(`${s.ico} <b>${s.name}</b> 획득!`, 1500);
 }
 
 /* --------- 결과 오버레이 --------- */
@@ -1013,13 +1457,323 @@ function showResult({ ico, title, sub, lines, btn }) {
     const b = $('#resultBtn');
     b.textContent = btn || '계속';
     const done = () => {
-      $('#resultOverlay').classList.remove('show');
+      hideOverlay('resultOverlay');
       b.removeEventListener('click', done);
       resolve();
     };
     b.addEventListener('click', done);
-    $('#resultOverlay').classList.add('show');
+    showOverlay('resultOverlay');
   });
+}
+
+/* =========================================================
+   장비 · 스킬 관리
+   ========================================================= */
+function eqCost(it, lv) { return Math.round((EQ_COST[it.r] || 10) * Math.pow(1.3, lv - 1)); }
+function skCost(def, lv) { return Math.round((SK_COST[def.r] || 10) * Math.pow(1.3, lv - 1)); }
+
+function equipItem(id) {
+  const it = EQUIPS.find((e) => e.id === id);
+  if (!it || !save.eq[id]) return;
+  const before = getStats().maxHp;
+  save.equip[it.slot] = id;
+  saveGame();
+  // 최대 체력이 줄어들면 현재 체력도 맞춰 준다
+  const st = getStats();
+  if (run && run.hp > st.maxHp) run.hp = st.maxHp;
+  renderGear(); renderLobby();
+  if (run) updateHud();
+  SFX.ui();
+  toast(`${it.ico} <b>${it.name}</b> 장착!<br><small>${effText(it, save.eq[id] || 1)}</small>`, 2000);
+  if (run && st.maxHp > before) { /* 체력 증가는 그대로 반영 */ }
+}
+
+function upgradeEquip(slotKey) {
+  const id = save.equip[slotKey];
+  const it = EQUIPS.find((e) => e.id === id);
+  if (!it) return;
+  const lv = save.eq[id] || 1;
+  if (lv >= EQ_MAX) { toast('이미 최대 강화 단계예요'); return; }
+  const cost = eqCost(it, lv);
+  if (save.shards < cost) { toast(`⭐ 별 조각이 ${cost - save.shards}개 부족해요`); SFX.lose(); return; }
+  save.shards -= cost;
+  save.eq[id] = lv + 1;
+  saveGame();
+  SFX.heal();
+  renderGear(); renderLobby();
+  if (run) updateHud();
+  toast(`⬆ <b>${it.name}</b> Lv.${lv + 1}<br><small>${effText(it, lv + 1)}</small>`, 2200);
+}
+
+function equipSkill(id) {
+  const def = SKILLDEFS.find((s) => s.id === id);
+  if (!def || !save.sk[id]) return;
+  if (save.slots.includes(id)) {
+    save.slots = save.slots.filter((x) => x !== id);
+    toast(`📜 ${def.name} 해제`);
+  } else if (save.slots.length < 4) {
+    save.slots.push(id);
+    toast(`📜 ${def.name} 장착! (${save.slots.length}/4)`);
+  } else {
+    save.slots[3] = id;
+    toast(`📜 ${def.name} 장착! (4번 칸 교체)`);
+  }
+  saveGame();
+  SFX.ui();
+  renderSkills(); renderLobby();
+  if (run) updateHud();
+}
+
+function upgradeSkill(id) {
+  const def = SKILLDEFS.find((s) => s.id === id);
+  if (!def) return;
+  const lv = save.sk[id] || 1;
+  if (lv >= SK_MAX) { toast('이미 최대 레벨이에요'); return; }
+  const cost = skCost(def, lv);
+  if (save.shards < cost) { toast(`⭐ 별 조각이 ${cost - save.shards}개 부족해요`); SFX.lose(); return; }
+  save.shards -= cost;
+  save.sk[id] = lv + 1;
+  saveGame();
+  SFX.heal();
+  renderSkills(); renderLobby();
+  if (run) { updateSkillBar(); }
+  toast(`⬆ <b>${def.name}</b> Lv.${lv + 1}<br><small>${skillDesc(def, lv + 1)}</small>`, 2200);
+}
+
+function skillDesc(def, lv) {
+  const mul = Math.round(def.dmg * 100 * (1 + 0.12 * (lv - 1)));
+  const hits = def.hits && def.hits > 1 ? ` ×${def.hits}` : '';
+  const scope = def.all ? '모든 적' : '한 적';
+  const extras = [];
+  if (def.freeze) extras.push('1턴 빙결');
+  if (def.stun) extras.push('1턴 기절');
+  if (def.heal) extras.push(`체력 ${Math.round(def.heal * 100)}% 회복`);
+  return `${scope} ${mul}%${hits} · 쿨 ${skillCd(def, lv)}턴${extras.length ? ' · ' + extras.join(' · ') : ''}`;
+}
+
+/* --------- 장비 오버레이 --------- */
+function renderGear() {
+  const wrap = $('#eqSlots');
+  wrap.innerHTML = '';
+  EQ_SLOTS.forEach((sl) => {
+    const id = save.equip[sl.key];
+    const it = EQUIPS.find((e) => e.id === id);
+    const lv = it ? (save.eq[id] || 1) : 0;
+    const row = document.createElement('div');
+    row.className = 'eq-row' + (it ? ' r' + rarityIdx(it.r) : ' empty');
+    if (it) {
+      row.innerHTML = `<span class="eq-slot">${sl.ico}</span>
+        <span class="eq-main"><b>${it.ico} ${it.name}</b><small>${effText(it, lv)}</small></span>
+        <span class="eq-lv">Lv.${lv}</span>
+        ${lv < EQ_MAX ? `<button class="eq-up" data-slot="${sl.key}">⬆ ${eqCost(it, lv)}⭐</button>` : '<span class="eq-max">MAX</span>'}`;
+      const up = row.querySelector('.eq-up');
+      if (up) up.onclick = (ev) => { ev.stopPropagation(); upgradeEquip(sl.key); };
+    } else {
+      row.innerHTML = `<span class="eq-slot">${sl.ico}</span>
+        <span class="eq-main"><b>${sl.name} 비어 있음</b><small>아래에서 장비를 골라 장착하세요</small></span>`;
+    }
+    wrap.appendChild(row);
+  });
+
+  const ids = Object.keys(save.eq).sort((a, b) => {
+    const ia = EQUIPS.find((e) => e.id === a), ib = EQUIPS.find((e) => e.id === b);
+    return (rarityIdx(ib.r) - rarityIdx(ia.r)) || (ib.r === ia.r ? (save.eq[b] || 1) - (save.eq[a] || 1) : 0);
+  });
+  const inv = $('#eqInv');
+  inv.innerHTML = '';
+  ids.forEach((id) => {
+    const it = EQUIPS.find((e) => e.id === id);
+    if (!it) return;
+    const lv = save.eq[id] || 1;
+    const equipped = save.equip[it.slot] === id;
+    const cell = document.createElement('div');
+    cell.className = 'inv-cell r' + rarityIdx(it.r) + (equipped ? ' equipped' : '');
+    cell.innerHTML = `<span class="iv-ico">${it.ico}</span><span class="iv-lv">${lv}</span>
+      ${equipped ? '<span class="iv-eq">장착</span>' : ''}`;
+    cell.title = `${it.name} Lv.${lv} · ${effText(it, lv)}`;
+    cell.onclick = () => equipItem(id);
+    inv.appendChild(cell);
+  });
+  if (!ids.length) inv.innerHTML = '<span class="inv-empty">아직 장비가 없어요. 뽑기로 모아 보세요!</span>';
+
+  $('#gearSub').textContent = `보유 ${ids.length}/${EQUIPS.length}종 · 슬롯 3칸`;
+}
+
+/* --------- 스킬 오버레이 --------- */
+function renderSkills() {
+  const wrap = $('#skSlots');
+  wrap.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const id = save.slots[i];
+    const def = id ? SKILLDEFS.find((s) => s.id === id) : null;
+    const cell = document.createElement('div');
+    if (def) {
+      const lv = save.sk[id] || 1;
+      cell.className = 'sk-slot-card r' + rarityIdx(def.r);
+      cell.innerHTML = `<span class="ss-ico">${def.ico}</span>
+        <span class="ss-name">${def.name}</span>
+        <span class="ss-lv">Lv.${lv}</span>
+        <button class="ss-x" aria-label="해제">✕</button>
+        ${lv < SK_MAX ? `<button class="ss-up">⬆${skCost(def, lv)}</button>` : ''}`;
+      const x = cell.querySelector('.ss-x');
+      if (x) x.onclick = (ev) => { ev.stopPropagation(); equipSkill(id); };
+      const up = cell.querySelector('.ss-up');
+      if (up) up.onclick = (ev) => { ev.stopPropagation(); upgradeSkill(id); };
+      cell.onclick = () => toast(`${def.ico} <b>${def.name}</b> Lv.${lv}<br><small>${skillDesc(def, lv)}</small>`, 2200);
+    } else {
+      cell.className = 'sk-slot-card empty';
+      cell.innerHTML = '<span class="ss-ico">＋</span><span class="ss-name">빈 칸</span>';
+    }
+    wrap.appendChild(cell);
+  }
+
+  const ids = Object.keys(save.sk).sort((a, b) => {
+    const da = SKILLDEFS.find((s) => s.id === a), db = SKILLDEFS.find((s) => s.id === b);
+    return (rarityIdx(db.r) - rarityIdx(da.r)) || ((save.sk[b] || 1) - (save.sk[a] || 1));
+  });
+  const inv = $('#skInv');
+  inv.innerHTML = '';
+  ids.forEach((id) => {
+    const def = SKILLDEFS.find((s) => s.id === id);
+    if (!def) return;
+    const lv = save.sk[id] || 1;
+    const equipped = save.slots.includes(id);
+    const cell = document.createElement('div');
+    cell.className = 'inv-cell r' + rarityIdx(def.r) + (equipped ? ' equipped' : '');
+    cell.innerHTML = `<span class="iv-ico">${def.ico}</span><span class="iv-lv">${lv}</span>
+      ${equipped ? '<span class="iv-eq">장착</span>' : ''}`;
+    cell.title = `${def.name} Lv.${lv} · ${skillDesc(def, lv)}`;
+    cell.onclick = () => equipSkill(id);
+    inv.appendChild(cell);
+  });
+  if (!ids.length) inv.innerHTML = '<span class="inv-empty">아직 스킬이 없어요. 뽑기로 모아 보세요!</span>';
+
+  $('#skHint').textContent = save.slots.length >= 4
+    ? '스킬을 탭하면 4번 칸과 교체됩니다 · ✕로 해제 · ⬆로 강화'
+    : '스킬을 탭해 장착 · 장착 칸의 ✕로 해제 · ⬆로 강화';
+}
+
+/* =========================================================
+   뽑기
+   ========================================================= */
+function drawEquips(times) {
+  const out = [];
+  for (let i = 0; i < times; i++) {
+    const r = rollRarity(0);
+    const it = pick(EQUIPS.filter((x) => x.r === r));
+    const cur = save.eq[it.id] || 0;
+    if (cur === 0) {
+      save.eq[it.id] = 1;
+      out.push({ ico: it.ico, name: it.name, r: it.r, lv: 1, isNew: true, note: '' });
+    } else if (cur < EQ_MAX) {
+      save.eq[it.id] = cur + 1;
+      out.push({ ico: it.ico, name: it.name, r: it.r, lv: cur + 1, isNew: false, note: '강화' });
+    } else {
+      save.shards += 8;
+      out.push({ ico: it.ico, name: it.name, r: it.r, lv: EQ_MAX, isNew: false, note: '+⭐8' });
+    }
+  }
+  return out;
+}
+
+function drawSkills(times) {
+  const out = [];
+  for (let i = 0; i < times; i++) {
+    const r = rollRarity(0);
+    const def = pick(SKILLDEFS.filter((x) => x.r === r));
+    const cur = save.sk[def.id] || 0;
+    if (cur === 0) {
+      save.sk[def.id] = 1;
+      if (save.slots.length < 4) save.slots.push(def.id);
+      out.push({ ico: def.ico, name: def.name, r: def.r, lv: 1, isNew: true, note: save.slots.includes(def.id) ? '장착' : '' });
+    } else if (cur < SK_MAX) {
+      save.sk[def.id] = cur + 1;
+      out.push({ ico: def.ico, name: def.name, r: def.r, lv: cur + 1, isNew: false, note: '강화' });
+    } else {
+      save.shards += 10;
+      out.push({ ico: def.ico, name: def.name, r: def.r, lv: SK_MAX, isNew: false, note: '+⭐10' });
+    }
+  }
+  return out;
+}
+
+async function doDraw(kind, times) {
+  SFX.init();
+  const cost = times === 1 ? 12 : 55;
+  if (save.shards < cost) { toast(`⭐ 별 조각이 ${cost - save.shards}개 부족해요`); SFX.lose(); return; }
+  save.shards -= cost;
+  const res = kind === 'eq' ? drawEquips(times) : drawSkills(times);
+  saveGame();
+  renderLobby(); renderGear(); renderSkills();
+  if (run) updateHud();
+  await showGacha(res, `${kind === 'eq' ? '장비' : '스킬'} ${times}회 뽑기`);
+  renderLobby(); renderGear(); renderSkills();
+}
+
+function showGacha(entries, title) {
+  return new Promise((resolve) => {
+    $('#gachaTitle').textContent = title || '뽑기 결과';
+    const legendCnt = entries.filter((r) => r.r === 'legend').length;
+    const heroCnt = entries.filter((r) => r.r === 'hero').length;
+    $('#gachaSub').textContent = legendCnt ? '✨ 전설 등장!' : heroCnt ? '영웅 획득!' : '새로운 전리품을 얻었어요';
+    const grid = $('#gachaGrid');
+    grid.innerHTML = '';
+    grid.style.gridTemplateColumns = `repeat(${Math.min(entries.length, 5)}, 1fr)`;
+    grid.style.maxWidth = entries.length === 1 ? '108px' : '';
+    grid.style.margin = entries.length === 1 ? '0 auto' : '';
+    entries.forEach((res, i) => {
+      const el = document.createElement('div');
+      el.className = 'gacha-cell r' + rarityIdx(res.r);
+      el.style.animationDelay = i * 90 + 'ms';
+      el.innerHTML = `<span class="g-ico">${res.ico}</span>
+        <span class="g-nm">${res.name}</span>
+        ${res.isNew ? '<span class="newtag">NEW</span>' : ''}
+        ${res.note ? `<span class="g-lv">${res.note}</span>` : ''}`;
+      grid.appendChild(el);
+    });
+    if (legendCnt) SFX.legend(); else if (heroCnt) SFX.win(); else SFX.coin();
+    const btn = $('#gachaClose');
+    const done = () => {
+      hideOverlay('gachaOverlay');
+      btn.removeEventListener('click', done);
+      resolve();
+    };
+    btn.addEventListener('click', done);
+    showOverlay('gachaOverlay');
+  });
+}
+
+/* --------- 유물 뽑기 --------- */
+function relicRarity() {
+  const table = [
+    { r: 'legend', w: 3 },
+    { r: 'hero', w: 10 },
+    { r: 'rare', w: 27 },
+    { r: 'common', w: 60 },
+  ];
+  const total = table.reduce((s, t) => s + t.w, 0);
+  let x = Math.random() * total;
+  for (const t of table) { x -= t.w; if (x <= 0) return t.r; }
+  return 'common';
+}
+
+function drawRelics(times) {
+  const results = [];
+  for (let i = 0; i < times; i++) {
+    const r = relicRarity();
+    const pool = RELICS.filter((x) => x.r === r);
+    const relic = pick(pool);
+    const cur = save.relics[relic.id] || 0;
+    if (cur >= 5) {
+      const refund = { common: 4, rare: 8, hero: 15, legend: 30 }[r];
+      save.shards += refund;
+      results.push({ ico: relic.ico, name: relic.name, r, lv: 5, isNew: false, note: `+⭐${refund}` });
+    } else {
+      save.relics[relic.id] = cur + 1;
+      results.push({ ico: relic.ico, name: relic.name, r, lv: cur + 1, isNew: cur === 0, note: cur ? '강화' : '' });
+    }
+  }
+  return results;
 }
 
 /* =========================================================
@@ -1065,6 +1819,19 @@ function renderLobby() {
 
   const cur = CHARS.find((c) => c.id === save.char) || CHARS[0];
   $('#charPassive').innerHTML = `<b>${cur.name}</b> · ${cur.passive}`;
+
+  // 장비·스킬 미리보기
+  $('#gearMini').innerHTML = EQ_SLOTS.map((sl) => {
+    const it = EQUIPS.find((e) => e.id === save.equip[sl.key]);
+    return `<span class="gm r${it ? rarityIdx(it.r) : 0}">${it ? it.ico : '·'}</span>`;
+  }).join('');
+  $('#gearMiniSub').textContent = `보유 ${Object.keys(save.eq).length}종 · 강화로 성장`;
+  $('#skillMini').innerHTML = Array.from({ length: 4 }).map((_, i) => {
+    const id = save.slots[i];
+    const def = id ? SKILLDEFS.find((s) => s.id === id) : null;
+    return `<span class="gm r${def ? rarityIdx(def.r) : 0}">${def ? def.ico : '·'}</span>`;
+  }).join('');
+  $('#skillMiniSub').textContent = `장착 ${save.slots.length}/4 · 보유 ${Object.keys(save.sk).length}종`;
 
   // 영구 성장
   UPGRADES.forEach((u) => {
@@ -1120,6 +1887,10 @@ function renderLobby() {
 
   $('#draw1').disabled = save.shards < 10;
   $('#draw5').disabled = save.shards < 45;
+  $('#eqDraw1').disabled = save.shards < 12;
+  $('#eqDraw5').disabled = save.shards < 55;
+  $('#skDraw1').disabled = save.shards < 12;
+  $('#skDraw5').disabled = save.shards < 55;
 
   const startBtn = $('#startBtn');
   if (save.run) {
@@ -1132,78 +1903,9 @@ function renderLobby() {
   }
 }
 
-function rarityIdx(r) { return { common: 1, rare: 2, hero: 3, legend: 4 }[r] || 1; }
-
 function upCost(key, lv) {
   const base = key === 'crit' || key === 'luck' ? 10 : 8;
   return Math.round(base * Math.pow(1.42, lv));
-}
-
-/* --------- 유물 뽑기 --------- */
-function relicRarity() {
-  const table = [
-    { r: 'legend', w: 3 },
-    { r: 'hero', w: 10 },
-    { r: 'rare', w: 27 },
-    { r: 'common', w: 60 },
-  ];
-  const total = table.reduce((s, t) => s + t.w, 0);
-  let x = Math.random() * total;
-  for (const t of table) { x -= t.w; if (x <= 0) return t.r; }
-  return 'common';
-}
-
-function drawRelics(times) {
-  const results = [];
-  for (let i = 0; i < times; i++) {
-    const r = relicRarity();
-    const pool = RELICS.filter((x) => x.r === r);
-    const relic = pick(pool);
-    const cur = save.relics[relic.id] || 0;
-    if (cur >= 5) {
-      // 만렙 중복 → 별 조각 환급
-      const refund = { common: 4, rare: 8, hero: 15, legend: 30 }[r];
-      save.shards += refund;
-      results.push({ relic, dup: true, lv: 5, refund });
-    } else {
-      save.relics[relic.id] = cur + 1;
-      results.push({ relic, dup: cur > 0, lv: cur + 1, refund: 0 });
-    }
-  }
-  return results;
-}
-
-function showGacha(results, title) {
-  return new Promise((resolve) => {
-    $('#gachaTitle').textContent = title || '유물 뽑기 결과';
-    const legendCnt = results.filter((r) => r.relic.r === 'legend').length;
-    const heroCnt = results.filter((r) => r.relic.r === 'hero').length;
-    $('#gachaSub').textContent = legendCnt ? '✨ 전설 유물 등장!' : heroCnt ? '영웅 유물 획득!' : '유물을 획득했어요';
-    const grid = $('#gachaGrid');
-    grid.innerHTML = '';
-    grid.style.gridTemplateColumns = `repeat(${Math.min(results.length, 5)}, 1fr)`;
-    grid.style.maxWidth = results.length === 1 ? '108px' : '';
-    grid.style.margin = results.length === 1 ? '0 auto' : '';
-    results.forEach((res, i) => {
-      const el = document.createElement('div');
-      el.className = 'gacha-cell r' + rarityIdx(res.relic.r);
-      el.style.animationDelay = i * 90 + 'ms';
-      el.innerHTML = `<span class="g-ico">${res.relic.ico}</span>
-        <span class="g-nm">${res.relic.name}</span>
-        ${res.dup ? '' : '<span class="newtag">NEW</span>'}
-        ${res.lv > 1 ? `<span class="g-lv">Lv.${res.lv}</span>` : ''}`;
-      grid.appendChild(el);
-    });
-    if (legendCnt) SFX.legend(); else if (heroCnt) SFX.win(); else SFX.coin();
-    const btn = $('#gachaClose');
-    const done = () => {
-      $('#gachaOverlay').classList.remove('show');
-      btn.removeEventListener('click', done);
-      resolve();
-    };
-    btn.addEventListener('click', done);
-    $('#gachaOverlay').classList.add('show');
-  });
 }
 
 /* --------- 광고 자리 --------- */
@@ -1336,15 +2038,41 @@ function bindStatic() {
     renderLobby();
   });
 
+  // 장비·스킬 열기
+  const openGear = () => {
+    if (busy) { toast('전투 중에는 열 수 없어요'); return; }
+    SFX.init(); SFX.ui();
+    renderGear();
+    showOverlay('gearOverlay');
+  };
+  const openSkill = () => {
+    if (busy) { toast('전투 중에는 열 수 없어요'); return; }
+    SFX.init(); SFX.ui();
+    renderSkills();
+    showOverlay('skillOverlay');
+  };
+  $('#openGear').addEventListener('click', openGear);
+  $('#openSkill').addEventListener('click', openSkill);
+  $('#gearBtn').addEventListener('click', openGear);
+  $('#skillBtn').addEventListener('click', openSkill);
+  $('#gearClose').addEventListener('click', () => { hideOverlay('gearOverlay'); renderLobby(); });
+  $('#skillClose').addEventListener('click', () => { hideOverlay('skillOverlay'); renderLobby(); });
+
+  $('#eqDraw1').addEventListener('click', () => doDraw('eq', 1));
+  $('#eqDraw5').addEventListener('click', () => doDraw('eq', 5));
+  $('#skDraw1').addEventListener('click', () => doDraw('sk', 1));
+  $('#skDraw5').addEventListener('click', () => doDraw('sk', 5));
+
   $('#adBtn').addEventListener('click', openAdSlot);
 
   $('#hudSkills').parentElement.addEventListener('click', () => {
     if (!run) return;
-    const names = run.skills.map((id) => {
-      const s = SKILLS.find((x) => x.id === id);
+    if (!save.slots.length) { toast('아직 장착한 스킬이 없어요', 1600); return; }
+    const names = save.slots.map((id) => {
+      const s = SKILLDEFS.find((x) => x.id === id);
       return s ? `${s.ico}${s.name}` : '';
     }).filter(Boolean);
-    toast(names.length ? `📜 ${names.join(' · ')}` : '아직 배운 스킬이 없어요', 2600);
+    toast(`📜 ${names.join(' · ')}`, 2600);
   });
 
   // 창 크기 변화 시 토큰 재배치
@@ -1365,8 +2093,8 @@ function init() {
   save = loadGame();
   if (save.run) {
     run = save.run;
-    // 이전 세션에서 전투 중이었으면 안전하게 무대로 복귀
     run.bossPending = false;
+    run.skillCd = save.slots.map(() => 0);
   } else {
     run = null;
   }

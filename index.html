@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#1b1233" />
-<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 스킬을 뽑고, 보스를 잡아 다음 챕터로! 아기자기한 모바일 캐주얼 RPG 프로토타입." />
+<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 장비와 스킬을 뽑아 강화하며 몬스터 무리를 쓸어잡는 모바일 캐주얼 RPG 프로토타입." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -27,7 +27,7 @@
         <span class="logo-dice">🎲</span>
         <div class="logo-text">
           <h1>럭키 주사위 탐험대</h1>
-          <p id="lobbySub">16칸 보드를 달려 보스를 잡아라!</p>
+          <p id="lobbySub">장비를 뽑고 스킬을 모아 몬스터 무리를 쓸어라!</p>
         </div>
       </div>
       <div class="lobby-res">
@@ -41,6 +41,22 @@
         <div class="panel-title"><h2>탐험대원 선택</h2><span class="hint">해금하면 영구 보유</span></div>
         <div class="char-row" id="charRow"></div>
         <div class="passive" id="charPassive"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><h2>장비 · 스킬</h2><span class="hint">뽑기로 모으고 강화</span></div>
+        <button class="gear-open" id="openGear">
+          <span class="go-ico">🎒</span>
+          <span class="go-main"><b>장비</b><small id="gearMiniSub">무기 · 갑옷 · 장신구</small></span>
+          <span class="go-mini" id="gearMini"></span>
+          <span class="go-arrow">›</span>
+        </button>
+        <button class="gear-open" id="openSkill">
+          <span class="go-ico">📜</span>
+          <span class="go-main"><b>스킬</b><small id="skillMiniSub">자동 발동 스킬 4칸</small></span>
+          <span class="go-mini" id="skillMini"></span>
+          <span class="go-arrow">›</span>
+        </button>
       </div>
 
       <div class="panel">
@@ -115,9 +131,8 @@
         <div class="arena" id="arena">
           <div class="arena-sky"></div>
           <div class="enemy-wrap hidden" id="enemyWrap">
-            <div class="enemy-name" id="enemyName">몬스터</div>
-            <div class="enemy-hp"><i id="enemyHpFill"></i></div>
-            <div class="enemy-sprite" id="enemySprite">🟢</div>
+            <div class="wave-label" id="waveLabel">몬스터</div>
+            <div class="enemy-row" id="enemyRow"></div>
           </div>
           <div class="arena-idle" id="arenaIdle">
             <img id="idleChar" src="assets/cloudpup.png" alt="" />
@@ -134,8 +149,9 @@
     </main>
 
     <div class="run-strip">
-      <span class="rs-tag">📜 스킬</span>
-      <div class="rs-list" id="rsList"><span class="rs-empty">아직 배운 스킬이 없어요</span></div>
+      <button class="rs-btn" id="gearBtn" aria-label="장비">🎒</button>
+      <button class="rs-btn" id="skillBtn" aria-label="스킬">📜</button>
+      <div class="skill-bar" id="skillBar"></div>
     </div>
 
     <footer class="dock">
@@ -154,14 +170,39 @@
   </section>
 
   <!-- ===================== OVERLAYS ===================== -->
-  <div class="overlay" id="draftOverlay">
-    <div class="ov-card">
+  <div class="overlay" id="gearOverlay">
+    <div class="ov-card wide">
       <div class="ov-head">
-        <h2 id="draftTitle">스킬 카드를 선택!</h2>
-        <p id="draftSub">1장만 고를 수 있어요</p>
+        <h2>🎒 장비</h2>
+        <p id="gearSub">모은 장비를 장착하고 강화하세요</p>
       </div>
-      <div class="cards" id="draftCards"></div>
-      <button class="text-btn" id="draftSkip">건너뛰기 (+🪙20)</button>
+      <div class="eq-slots" id="eqSlots"></div>
+      <div class="gacha-btns">
+        <button class="btn half" id="eqDraw1"><span>장비 1회</span><em>⭐ 12</em></button>
+        <button class="btn half gold" id="eqDraw5"><span>장비 5회</span><em>⭐ 55</em></button>
+      </div>
+      <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
+      <div class="inv-grid" id="eqInv"></div>
+      <p class="inv-hint" id="eqHint">보유 장비를 탭하면 바로 장착됩니다 · 중복 획득은 자동 강화</p>
+      <button class="text-btn" id="gearClose">닫기</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="skillOverlay">
+    <div class="ov-card wide">
+      <div class="ov-head">
+        <h2>📜 스킬</h2>
+        <p>장착한 스킬은 전투에서 쿨타임마다 자동 발동!</p>
+      </div>
+      <div class="sk-slots" id="skSlots"></div>
+      <div class="gacha-btns">
+        <button class="btn half" id="skDraw1"><span>스킬 1회</span><em>⭐ 12</em></button>
+        <button class="btn half gold" id="skDraw5"><span>스킬 5회</span><em>⭐ 55</em></button>
+      </div>
+      <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
+      <div class="inv-grid" id="skInv"></div>
+      <p class="inv-hint" id="skHint">스킬을 탭해 장착 · 장착 칸의 ✕로 해제 · ⬆로 강화</p>
+      <button class="text-btn" id="skillClose">닫기</button>
     </div>
   </div>
 
@@ -190,7 +231,7 @@
   <div class="overlay" id="gachaOverlay">
     <div class="ov-card wide">
       <div class="ov-head">
-        <h2 id="gachaTitle">유물 뽑기 결과</h2>
+        <h2 id="gachaTitle">뽑기 결과</h2>
         <p id="gachaSub"></p>
       </div>
       <div class="gacha-grid" id="gachaGrid"></div>
