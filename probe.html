@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>검수용 뷰포트 프로브 (임시)</title>
+<style>
+  body{margin:0;background:#1b1233;color:#eee;font:12px/1.4 -apple-system,system-ui,sans-serif;display:flex;gap:14px;padding:10px;}
+  .col{display:flex;flex-direction:column;gap:6px;}
+  .cap{font-weight:700;color:#ffd75e;}
+  iframe{border:1px solid #6655aa;background:#000;display:block;}
+  #log{position:fixed;right:8px;bottom:8px;width:520px;max-height:220px;overflow:auto;background:rgba(0,0,0,.75);color:#9fe;font:11px/1.35 monospace;padding:6px;border-radius:8px;white-space:pre-wrap;z-index:99;}
+</style>
+</head>
+<body>
+<div class="col">
+  <div class="cap">390 × 844</div>
+  <iframe id="f390" src="index.html?debug&probe=390" width="390" height="844"></iframe>
+</div>
+<div class="col">
+  <div class="cap">360 × 660</div>
+  <iframe id="f360" src="index.html?debug&probe=360" width="360" height="660"></iframe>
+</div>
+<div id="log">probe ready</div>
+<script>
+const LOG = [];
+function log(s){ LOG.push(s); const el=document.getElementById('log'); el.textContent = LOG.join('\n'); }
+window.addEventListener('error', (e) => log('TOP error: ' + e.message));
+
+function metrics(fr){
+  const w = fr.contentWindow, d = fr.contentDocument;
+  if (!d) return { err: 'no document' };
+  const app = d.getElementById('app');
+  const dock = d.querySelector('.dock');
+  const foot = d.querySelector('.lobby-foot');
+  const ar = app ? app.getBoundingClientRect() : null;
+  const dr = dock ? dock.getBoundingClientRect() : (foot ? foot.getBoundingClientRect() : null);
+  const cards = d.querySelectorAll('#charRow .char-card').length;
+  const hiddenCards = d.querySelectorAll('#charRowHidden .char-card').length;
+  const codexCh = d.querySelectorAll('#codexCh .cx-cell').length;
+  const resources = (w.performance ? w.performance.getEntriesByType('resource') : []);
+  const bad = resources.filter((r) => r.responseStatus && r.responseStatus >= 400).map((r) => r.name.split('/').pop() + ':' + r.responseStatus);
+  return {
+    appH: ar ? Math.round(ar.height) : null,
+    appW: ar ? Math.round(ar.width) : null,
+    bottomGap: (ar && dr) ? Math.round(ar.bottom - dr.bottom) : null,
+    charCards: cards,
+    hiddenCards,
+    codexCh,
+    hScroll: d.documentElement.scrollWidth > w.innerWidth,
+    errors: w.__PROBE_ERRORS || [],
+    badResources: bad,
+    hasDebug: !!w.__LDE,
+  };
+}
+
+function watch(fr){
+  const w = fr.contentWindow;
+  w.__PROBE_ERRORS = w.__PROBE_ERRORS || [];
+  w.addEventListener('error', (e) => { w.__PROBE_ERRORS.push(String(e.message)); log('IFRAME error: ' + e.message); });
+  w.addEventListener('unhandledrejection', (e) => { w.__PROBE_ERRORS.push('rejection: ' + e.reason); log('IFRAME rejection: ' + e.reason); });
+  fr.addEventListener('load', () => { try { watch(fr); } catch (e) {} });
+}
+
+['f390','f360'].forEach((id) => {
+  const fr = document.getElementById(id);
+  watch(fr);
+  fr.addEventListener('load', () => {
+    setTimeout(() => log(id + ' ' + JSON.stringify(metrics(fr))), 400);
+  });
+});
+
+window.__probe = {
+  m: (id) => metrics(document.getElementById(id)),
+  all: () => ({ f390: metrics(document.getElementById('f390')), f360: metrics(document.getElementById('f360')) }),
+  log: () => LOG,
+};
+</script>
+</body>
+</html>
