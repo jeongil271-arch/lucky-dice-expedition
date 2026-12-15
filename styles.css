@@ -457,10 +457,10 @@ h1,h2,h3,p{margin:0;}
 .fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
 .dmg{
   position:absolute;font-family:"Jua",sans-serif;
-  font-size:19px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 8px rgba(0,0,0,.4);
+  font-size:17px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 8px rgba(0,0,0,.4);
   animation:dmgPop .8s ease-out forwards;white-space:nowrap;transform:translate(-50%,-50%);
 }
-.dmg.crit{font-size:27px;color:#ffdd4d;text-shadow:0 2px 0 #a35b00,0 0 14px rgba(255,200,0,.9);}
+.dmg.crit{font-size:24px;color:#ffdd4d;text-shadow:0 2px 0 #a35b00,0 0 14px rgba(255,200,0,.9);}
 .dmg.heal{color:#8dffcf;text-shadow:0 2px 0 #0b5b3d;}
 .dmg.hurt{color:#ff8f9c;}
 .dmg.gain{color:#ffe27a;font-size:16px;}
@@ -692,16 +692,18 @@ h1,h2,h3,p{margin:0;}
 .ember{position:absolute;width:6px;height:6px;border-radius:2px;pointer-events:none;background:#ffbe3d;box-shadow:0 0 8px #ff8a00;animation:emberFly .8s ease-out forwards;}
 @keyframes emberFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
 .slash{
-  position:absolute;left:50%;top:46%;width:180px;height:180px;margin:-90px 0 0 -90px;
+  position:absolute;left:50%;top:48%;width:150px;height:150px;margin:-75px 0 0 -75px;
   border-radius:50%;pointer-events:none;
-  background:conic-gradient(from 0deg,transparent 0 52%,rgba(205,230,255,.95) 64%,transparent 74%,rgba(175,150,255,.9) 86%,transparent 96%);
-  filter:drop-shadow(0 0 8px #9be7ff);
-  animation:slashSpin .5s linear forwards;
+  border:5px solid rgba(150,220,255,.16);
+  border-top-color:rgba(228,246,255,.95);
+  border-right-color:rgba(188,162,255,.9);
+  box-shadow:0 0 18px rgba(140,220,255,.85),inset 0 0 22px rgba(140,220,255,.5);
+  animation:slashSpin .52s cubic-bezier(.3,.6,.5,1) forwards;
 }
 @keyframes slashSpin{
-  0%{transform:rotate(0deg) scale(.55);opacity:0}
-  20%{opacity:1}
-  100%{transform:rotate(210deg) scale(1.15);opacity:0}
+  0%{transform:rotate(-40deg) scale(.55);opacity:0}
+  18%{opacity:1}
+  100%{transform:rotate(230deg) scale(1.25);opacity:0}
 }
 .wave-ring{
   position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;pointer-events:none;
