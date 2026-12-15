@@ -2928,6 +2928,7 @@ function init() {
       battle: () => { setBusy(false); return runBattle(makeWave(false)).then(() => { setBusy(false); updateHud(); }); },
       bossBattle: () => { setBusy(false); return runBattle(makeWave(true)).then(() => { setBusy(false); updateHud(); }); },
       state: () => ({ save, run, MG, battleActive, battleEnemies }),
+      allClear: () => allClearBanner(),
       setChapter(n) {
         if (!run) newRun();
         run.chapter = clamp(Math.round(n) || 1, 1, 99);
