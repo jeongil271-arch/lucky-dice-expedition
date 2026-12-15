@@ -382,29 +382,29 @@ h1,h2,h3,p{margin:0;}
 }
 
 .enemy-wrap{
-  position:absolute;top:6px;left:0;right:0;
-  display:flex;flex-direction:column;align-items:center;gap:2px;
+  position:absolute;top:16%;left:0;right:0;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
   animation:enemyIn .32s cubic-bezier(.2,1.6,.5,1);
 }
 @keyframes enemyIn{from{transform:translateY(-24px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 .wave-label{
-  font-size:9.5px;color:#ffd7e6;font-weight:700;white-space:nowrap;
-  background:rgba(20,12,40,.45);border-radius:999px;padding:1px 8px;
+  font-size:10px;color:#ffd7e6;font-weight:700;white-space:nowrap;
+  background:rgba(20,12,40,.5);border-radius:999px;padding:1px 9px;
   border:1px solid rgba(255,255,255,.13);
 }
-.enemy-row{display:flex;justify-content:center;align-items:flex-end;gap:4px;width:100%;padding:0 6px;}
+.enemy-row{display:flex;justify-content:center;align-items:flex-end;gap:8px;width:100%;padding:0 10px;}
 .enemy{
-  flex:1 1 0;max-width:54px;min-width:0;
+  flex:1 1 0;max-width:58px;min-width:0;
   display:flex;flex-direction:column;align-items:center;gap:2px;
   transition:opacity .32s ease, filter .3s ease, transform .3s ease;
 }
 .enemy .e-spr{
-  font-size:30px;line-height:1;
+  font-size:36px;line-height:1;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));
   animation:idleBob 1.9s ease-in-out infinite;
 }
 .enemy.boss .e-spr{
-  font-size:44px;
+  font-size:52px;
   filter:drop-shadow(0 0 10px rgba(255,110,140,.55)) drop-shadow(0 4px 6px rgba(0,0,0,.5));
 }
 .enemy .e-hp{
@@ -423,9 +423,9 @@ h1,h2,h3,p{margin:0;}
 .enemy.down{opacity:.25;filter:grayscale(1) brightness(.7);transform:translateY(6px) scale(.88);}
 .enemy.down .e-spr{animation:none;}
 .enemy.frozen .e-spr{filter:hue-rotate(160deg) brightness(1.45) drop-shadow(0 0 10px #8fe3ff);}
-.enemy-row.many .e-spr{font-size:24px;}
-.enemy-row.many .enemy.boss .e-spr{font-size:36px;}
-.enemy-row.pair .e-spr{font-size:38px;}
+.enemy-row.many .e-spr{font-size:30px;}
+.enemy-row.many .enemy.boss .e-spr{font-size:42px;}
+.enemy-row.pair .e-spr{font-size:44px;}
 .arena-char{
   position:absolute;bottom:4px;left:50%;transform:translateX(-50%);
   animation:charIn .3s ease;
@@ -746,15 +746,15 @@ h1,h2,h3,p{margin:0;}
   100%{transform:translate(-50%,-50%) scale(.9);opacity:0}
 }
 .sk-pop{
-  position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);
-  display:flex;align-items:center;gap:5px;padding:4px 11px 5px;border-radius:999px;
+  position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;gap:6px;padding:5px 13px 6px;border-radius:999px;
   background:rgba(12,8,26,.85);border:2px solid var(--c,#fff);
   box-shadow:0 0 18px var(--c,#fff);pointer-events:none;white-space:nowrap;
   animation:skPop 1.15s ease-out forwards;
 }
-.sk-pop .sp-ico{font-size:16px;line-height:1;}
-.sk-pop .sp-name{font-size:12.5px;font-weight:700;color:#fff;text-shadow:0 0 8px var(--c,#fff);}
-.sk-pop .sp-lv{font-size:9px;font-weight:700;color:var(--c,#fff);}
+.sk-pop .sp-ico{font-size:17px;line-height:1;}
+.sk-pop .sp-name{font-size:14px;font-weight:700;color:#fff;text-shadow:0 0 8px var(--c,#fff);}
+.sk-pop .sp-lv{font-size:9.5px;font-weight:700;color:var(--c,#fff);}
 @keyframes skPop{
   0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}
   18%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}
@@ -988,10 +988,10 @@ h1,h2,h3,p{margin:0;}
   .tile .t-lb{font-size:8.5px;margin-top:2px;}
   .arena-idle img{width:84px;height:84px;}
   .arena-char img{width:56px;height:56px;}
-  .enemy .e-spr{font-size:26px;}
-  .enemy.boss .e-spr{font-size:36px;}
-  .enemy-row.many .e-spr{font-size:21px;}
-  .enemy-row.pair .e-spr{font-size:32px;}
+  .enemy .e-spr{font-size:30px;}
+  .enemy.boss .e-spr{font-size:42px;}
+  .enemy-row.many .e-spr{font-size:25px;}
+  .enemy-row.pair .e-spr{font-size:36px;}
   .arena-tip{font-size:10px;}
 }
 @media (max-height:660px){
@@ -1003,9 +1003,9 @@ h1,h2,h3,p{margin:0;}
   .tile .t-ico{font-size:16px;height:19px;}
   .arena-idle img{width:70px;height:70px;}
   .arena-char img{width:48px;height:48px;}
-  .enemy .e-spr{font-size:23px;}
-  .enemy.boss .e-spr{font-size:32px;}
-  .enemy-row.many .e-spr{font-size:19px;}
+  .enemy .e-spr{font-size:26px;}
+  .enemy.boss .e-spr{font-size:36px;}
+  .enemy-row.many .e-spr{font-size:22px;}
   .enemy .e-name{display:none;}
 }
 @media (max-height:620px){
