@@ -634,9 +634,10 @@ h1,h2,h3,p{margin:0;}
 }
 .inv-hint{font-size:9.5px;color:#8a6fa8;text-align:center;line-height:1.3;}
 .rate-line{font-size:9.5px;color:#9b86b8;text-align:center;margin-top:-3px;}
+.lab-body .rate-line{color:#5b3a7a;opacity:.72;margin-top:-5px;}
 
 /* 스킬 슬롯 카드 */
-.sk-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.sk-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 1px 10px;}
 .sk-slot-card{
   position:relative;border-radius:14px;padding:6px 3px 5px;min-height:74px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
@@ -1045,6 +1046,12 @@ h1,h2,h3,p{margin:0;}
 @keyframes auraPulse{0%,100%{transform:scale(.94);opacity:.8}50%{transform:scale(1.08);opacity:1}}
 @keyframes auraFlame{0%,100%{transform:scale(.97) translateY(1px);opacity:.85}50%{transform:scale(1.06) translateY(-2px);opacity:1}}
 @keyframes ringSpin{to{transform:rotate(360deg)}}
+/* 무대에서는 등급 배지가 아래 안내문과 겹치지 않도록 자리를 비워 둔다 */
+.arena-idle .fig-slot{padding-bottom:11px;}
+.arena-idle .cf-badge{bottom:-6%;}
+.arena-char .cf-badge{bottom:-6%;}
+.arena-char .fig-slot{padding-bottom:5px;}
+
 .token.glow.t3{filter:drop-shadow(0 0 7px rgba(175,115,255,.95)) drop-shadow(0 4px 5px rgba(0,0,0,.55));}
 .token.glow.t4{filter:drop-shadow(0 0 9px rgba(255,205,70,1)) drop-shadow(0 4px 5px rgba(0,0,0,.55));}
 .inv-cell.sel{box-shadow:0 0 0 2.5px #ffd23d,0 0 14px rgba(255,200,60,.65);}
@@ -1083,12 +1090,15 @@ h1,h2,h3,p{margin:0;}
 }
 .lab-sec-title span{font-size:9.5px;font-weight:400;color:#8a6fa8;text-align:right;}
 .hero-card{
-  display:flex;gap:8px;align-items:center;
+  display:flex;gap:10px;align-items:center;
   background:linear-gradient(180deg,rgba(38,22,64,.95),rgba(18,11,36,.97));
   border-radius:20px;padding:9px 10px;border:1.5px solid rgba(255,255,255,.16);
   box-shadow:0 8px 20px rgba(50,20,90,.28);
 }
-.hero-fig{--s:100px;}
+.hero-fig{--s:96px;padding:6px 0;}
+.hero-fig .cf-gear{width:26%;height:26%;font-size:calc(var(--s,96px) * .14);}
+.hero-fig .cf-gear.gc{right:0;top:-8%;}
+.hero-fig .cf-crown{top:-14%;}
 .hero-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
 .hero-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .hero-line b{font-family:"Jua",sans-serif;font-size:14px;color:#fff;}
@@ -1195,7 +1205,7 @@ h1,h2,h3,p{margin:0;}
 .cx-cell.r3{border-color:#b47bff;background:linear-gradient(180deg,#fdf6ff,#f1e4ff);box-shadow:0 0 8px rgba(170,110,255,.3);}
 .cx-cell.r4{border-color:#ffb01f;background:linear-gradient(180deg,#fffdf0,#ffedb8);box-shadow:0 0 12px rgba(255,180,20,.5);}
 .cx-cell.locked{background:rgba(255,255,255,.42);border-color:#c9bdd8;box-shadow:none;}
-.cx-cell.locked .cx-ico{opacity:.26;filter:grayscale(1);font-size:12px;}
+.cx-cell.locked .cx-ico{opacity:.42;filter:grayscale(1);font-size:13px;color:#8a7aa6;}
 .cx-ico{font-size:19px;line-height:1;}
 .cx-lv{
   position:absolute;right:-2px;bottom:-3px;font-size:8px;font-weight:700;

@@ -2202,6 +2202,7 @@ function restoreBattleBtn() {
 }
 
 function playMinigame(forceType) {
+  if (MG) return Promise.resolve(false);
   return new Promise((resolve) => {
     const type = forceType && MG_INFO[forceType] ? forceType : pick(MG_KEYS);
     const info = MG_INFO[type];
