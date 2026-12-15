@@ -1561,8 +1561,8 @@ h1,h2,h3,p{margin:0;}
 #game[data-theme="dragon"] .arena{
   border-color:rgba(230,120,50,.42);
   background-image:
-    linear-gradient(112deg,transparent 42%,rgba(255,120,30,.16) 45%,rgba(255,210,140,.24) 46%,transparent 47.5%),
-    linear-gradient(-72deg,transparent 58%,rgba(255,90,20,.14) 61%,rgba(255,200,130,.20) 62%,transparent 63.5%),
+    linear-gradient(112deg,transparent 42%,rgba(255,120,30,.13) 45%,rgba(255,190,120,.14) 46%,transparent 47.5%),
+    linear-gradient(-72deg,transparent 58%,rgba(255,90,20,.11) 61%,rgba(255,180,110,.12) 62%,transparent 63.5%),
     radial-gradient(72% 46% at 50% 100%,rgba(255,96,20,.34),transparent 78%),
     linear-gradient(180deg,rgba(34,12,8,.70),rgba(14,5,3,.90));
 }
@@ -1670,7 +1670,7 @@ h1,h2,h3,p{margin:0;}
 .w-dragon{background:linear-gradient(165deg,#f07a34,#8a2408 62%,#401004);}
 
 /* ---- 장비실 테마 ---- */
-#lab{position:relative;overflow:hidden;}
+#lab{overflow:hidden;}
 #lab .theme-veil{
   z-index:0;background:radial-gradient(120% 55% at 50% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%);
 }
