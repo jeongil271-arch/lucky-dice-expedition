@@ -2252,7 +2252,7 @@ h1,h2,h3,p{margin:0;}
 .exp-row.walk + .exp-ground{animation-duration:.9s;}
 
 .exp-char{
-  position:absolute;left:15%;bottom:12%;--s:84px;z-index:4;
+  position:absolute;left:15%;bottom:11%;--s:96px;z-index:4;
   filter:drop-shadow(0 8px 10px rgba(0,0,0,.55));
 }
 .exp-stage .exp-char .cf-img{animation:expCharBob 1.5s ease-in-out infinite;}
@@ -2267,11 +2267,11 @@ h1,h2,h3,p{margin:0;}
   display:flex;align-items:flex-end;gap:6px;max-width:62%;
 }
 .exp-row .enemy{
-  flex:0 0 auto;width:42px;min-width:0;max-width:none;
+  flex:0 0 auto;width:46px;min-width:0;max-width:none;
   animation:expFoeIn .42s cubic-bezier(.2,1.5,.5,1) both;
 }
 @keyframes expFoeIn{from{opacity:0;transform:translateX(42px) scale(.7)}to{opacity:1;transform:none}}
-.exp-row .enemy .e-spr{width:36px;height:36px;font-size:0;}
+.exp-row .enemy .e-spr{width:40px;height:40px;font-size:0;}
 .exp-row .enemy .e-spr svg{width:100%;height:100%;}
 .exp-row .enemy .e-hp{height:5px;}
 .exp-row.walk{opacity:0;transition:opacity .2s ease;}
@@ -2315,7 +2315,8 @@ h1,h2,h3,p{margin:0;}
 .exp-hpline{display:flex;align-items:center;gap:6px;}
 .exp-hpline .hp-ico{font-size:12px;}
 
-.exp-skills{display:flex;align-items:center;gap:5px;min-height:34px;overflow-x:auto;scrollbar-width:none;}
+.exp-skills{display:flex;align-items:center;gap:6px;min-height:34px;overflow-x:auto;scrollbar-width:none;}
+.exp-skills .sk-slot{background:rgba(18,12,34,.72);box-shadow:0 2px 6px rgba(0,0,0,.5);}
 .exp-skills::-webkit-scrollbar{display:none;}
 .exp-sk-empty{font-size:9.5px;color:rgba(255,255,255,.5);line-height:1.2;}
 
@@ -2346,9 +2347,9 @@ h1,h2,h3,p{margin:0;}
 /* 짧은 화면(≤740px)에서 원정 필드 압축 */
 @media (max-height:740px){
   .exp-stage{min-height:150px;}
-  .exp-char{--s:72px;bottom:10%;}
-  .exp-row .enemy{width:38px;}
-  .exp-row .enemy .e-spr{width:32px;height:32px;}
+  .exp-char{--s:78px;bottom:9%;}
+  .exp-row .enemy{width:40px;}
+  .exp-row .enemy .e-spr{width:34px;height:34px;}
   .exp-map{gap:7px;}
   .exp-region{padding:6px 9px;}
   .exp-region .er-ico{width:32px;height:32px;font-size:17px;}

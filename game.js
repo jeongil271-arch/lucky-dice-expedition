@@ -4637,7 +4637,8 @@ async function expEnterField() {
   const settle = expSettleOffline();
   expSyncHud();
   if (settle.ms >= 60000) {
-    toast(`⏳ 자리를 비운 동안 <b>+${won(settle.gold)} 🪙 · +${won(Math.floor(settle.shards))} ⭐</b> 쌓였어요${settle.capped ? '<br><small>최대 8시간까지만 쌓입니다</small>' : ''}`, 3000);
+    const shTxt = settle.shards >= 10 ? won(Math.floor(settle.shards)) : settle.shards.toFixed(1);
+    toast(`⏳ 자리를 비운 동안 <b>+${won(settle.gold)} 🪙 · +${shTxt} ⭐</b> 쌓였어요${settle.capped ? '<br><small>최대 8시간까지만 쌓입니다</small>' : ''}`, 3000);
   }
   renderExpEntry();
   expStop = true;
