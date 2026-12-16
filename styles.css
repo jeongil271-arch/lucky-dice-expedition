@@ -1486,10 +1486,10 @@ h1,h2,h3,p{margin:0;}
 
 /* 12) 미니 스도쿠 */
 .mg-sudoku-wrap{display:flex;justify-content:center;}
-.mg-sudoku{display:grid;gap:3px;width:min(100%,136px);padding:4px;background:rgba(0,0,0,.35);border-radius:12px;border:1px solid rgba(255,255,255,.16);}
+.mg-sudoku{display:grid;gap:3px;width:min(100%,184px);padding:5px;background:rgba(0,0,0,.35);border-radius:12px;border:1px solid rgba(255,255,255,.16);}
 .mg-sudoku.sd-n6{width:min(100%,184px);gap:2px;}
 .sd-cell{
-  aspect-ratio:1;border-radius:6px;font-size:15px;font-weight:700;line-height:1;
+  aspect-ratio:1;border-radius:6px;font-size:19px;font-weight:700;line-height:1;
   display:flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.08);color:#ffe9a8;
 }
@@ -1556,7 +1556,7 @@ h1,h2,h3,p{margin:0;}
   .pr-card{font-size:18px;}
   .sq-cell{font-size:17px;}  .ml-hole{font-size:20px;}
   .sm-pad{border-radius:13px;}
-  .mg-sudoku{width:min(100%,124px);}
+  .mg-sudoku{width:min(100%,164px);}
   .mg-sudoku.sd-n6{width:min(100%,168px);}
   .sd-num{width:32px;height:32px;font-size:15px;}
   .od-cell{font-size:19px;}
