@@ -1507,7 +1507,8 @@ function renderBuffBadge() {
   if (!act && !pend) { b.classList.add('hidden'); return; }
   b.classList.remove('hidden');
   b.classList.toggle('pending', !act);
-  b.innerHTML = act ? '🔥 광폭 +50%' : '🔥 광폭 대기';
+  b.innerHTML = act ? '🔥 +50%' : '🔥 대기';
+  b.title = act ? '광폭 물약 · 이번 전투 공격력 +50%' : '광폭 물약 · 다음 전투에서 공격력 +50%';
 }
 
 /* 획득 — 보물·행운·상점 공통. 토스트에 쓰는 문구를 돌려준다 */
