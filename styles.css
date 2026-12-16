@@ -2154,7 +2154,7 @@ h1,h2,h3,p{margin:0;}
 .exp-sec b{font-family:"Jua",sans-serif;font-size:13px;color:#ffe9a8;}
 .exp-sec small{font-size:9.5px;color:rgba(255,255,255,.6);}
 
-.exp-chars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.exp-chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;}
 .exp-ch{
   position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;
   padding:4px 2px 5px;border-radius:14px;
@@ -2192,6 +2192,14 @@ h1,h2,h3,p{margin:0;}
 .exp-summary .es-rate b{color:#ffe9a8;}
 .exp-summary .es-warn{font-size:9.5px;color:#ffb3a0;line-height:1.3;}
 
+.exp-tips{
+  margin-top:auto;display:flex;flex-direction:column;gap:4px;
+  padding:9px 11px;border-radius:16px;
+  background:rgba(0,0,0,.26);border:1px dashed rgba(255,255,255,.18);
+  font-size:9.5px;color:rgba(255,255,255,.72);line-height:1.3;
+}
+.exp-tips b{color:#ffe9a8;font-weight:700;}
+
 /* ---- 2) 필드 ---- */
 .exp-field{
   flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;
@@ -2223,6 +2231,10 @@ h1,h2,h3,p{margin:0;}
   animation:expSkyDrift 22s ease-in-out infinite alternate;
 }
 @keyframes expSkyDrift{from{transform:scale(1.04) translateX(-2%)}to{transform:scale(1.1) translateX(2%)}}
+#expedition[data-theme="forest"] .exp-sky{background-image:url("assets/bg_forest.jpg");}
+#expedition[data-theme="castle"] .exp-sky{background-image:url("assets/bg_castle.jpg");}
+#expedition[data-theme="starlight"] .exp-sky{background-image:url("assets/bg_starlight.jpg");}
+#expedition[data-theme="dragon"] .exp-sky{background-image:url("assets/bg_dragon.jpg");}
 .exp-stage::after{
   content:"";position:absolute;left:0;right:0;top:0;height:38%;pointer-events:none;
   background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0));
@@ -2230,13 +2242,13 @@ h1,h2,h3,p{margin:0;}
 .exp-ground{
   position:absolute;left:0;right:0;bottom:0;height:46%;
   background-image:
-    repeating-linear-gradient(96deg,rgba(255,255,255,.07) 0 22px,rgba(0,0,0,.10) 22px 44px),
-    linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.6));
-  background-size:88px 100%,100% 100%;
+    linear-gradient(180deg,rgba(6,5,14,.05),rgba(6,5,14,.72)),
+    repeating-linear-gradient(97deg,rgba(255,255,255,.045) 0 16px,rgba(0,0,0,.05) 16px 32px);
+  background-size:100% 100%,64px 100%;
   animation:expGround 1.9s linear infinite;
   pointer-events:none;
 }
-@keyframes expGround{from{background-position:0 0,0 0}to{background-position:-88px 0,0 0}}
+@keyframes expGround{from{background-position:0 0,0 0}to{background-position:0 0,-64px 0}}
 .exp-row.walk + .exp-ground{animation-duration:.9s;}
 
 .exp-char{
@@ -2340,7 +2352,6 @@ h1,h2,h3,p{margin:0;}
   .exp-map{gap:7px;}
   .exp-region{padding:6px 9px;}
   .exp-region .er-ico{width:32px;height:32px;font-size:17px;}
-  .exp-chars{grid-template-columns:repeat(6,1fr);}
 }
 @media (max-height:620px){
   .exp-tip{display:none;}
