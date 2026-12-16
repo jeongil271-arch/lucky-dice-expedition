@@ -51,6 +51,7 @@ const SOLVER_SRC = `
   };
   window.__v7run = async (type, ch) => {
     if (__LDE.state().MG) { await waitFor(() => !__LDE.state().MG, 3000); }
+    if (!document.getElementById('game').classList.contains('active')) { __LDE.enterRun(); await sleep(180); }
     __LDE.setChapter(ch);
     await sleep(60);
     const p = __LDE.playMinigame(type);
@@ -111,15 +112,38 @@ async function runFrame(f, tag, chapters) {
   return out;
 }
 
-(async () => {
-  const f390 = document.getElementById('f390');
-  const f360 = document.getElementById('f360');
-  const [a, b] = await Promise.all([runFrame(f390, '390x844', [1, 5]), runFrame(f360, '360x660', [1, 5])]);
-  const all = { done: true, frames: [a, b] };
-  window.__PROBE_RESULT = all;
-  document.getElementById('json').textContent = JSON.stringify(all);
-  log('PROBE_DONE');
-})();
+const QS = new URLSearchParams(location.search);
+if (QS.has('shot')) {
+  const shotType = QS.get('shot');
+  const shotCh = +(QS.get('ch') || 1);
+  document.querySelector('.row').innerHTML = '<div class="col"><div class="cap">390 × 844</div><iframe id="fshot" src="index.html?debug" width="390" height="844"></iframe></div>';
+  document.getElementById('log').textContent = 'shot mode: ' + shotType + ' ch' + shotCh;
+  (async () => {
+    const f = document.getElementById('fshot');
+    if (!(await waitReady(f))) { log('shot not ready'); return; }
+    const w = f.contentWindow;
+    w.__LDE.enterRun();
+    await sleep(200);
+    w.__LDE.setChapter(shotCh);
+    await sleep(120);
+    const p = w.__LDE.playMinigame(shotType);
+    for (let i = 0; i < 200; i++) { if (w.__LDE.state().MG) break; await sleep(20); }
+    const mg = w.__LDE.state().MG;
+    if (mg && mg.timer) mg.timer.running = false;   // 스크린샷 동안 타이머 정지
+    if (QS.has('waitphase')) await sleep(1800);
+    log('SHOT_READY ' + shotType + ' ch' + shotCh + ' badge=' + (w.document.querySelector('#mgTier') || {}).textContent);
+  })();
+} else {
+  (async () => {
+    const f390 = document.getElementById('f390');
+    const f360 = document.getElementById('f360');
+    const [a, b] = await Promise.all([runFrame(f390, '390x844', [1, 5]), runFrame(f360, '360x660', [1, 5])]);
+    const all = { done: true, frames: [a, b] };
+    window.__PROBE_RESULT = all;
+    document.getElementById('json').textContent = JSON.stringify(all);
+    log('PROBE_DONE');
+  })();
+}
 </script>
 </body>
 </html>
