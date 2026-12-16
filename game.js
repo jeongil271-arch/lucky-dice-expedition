@@ -4165,7 +4165,7 @@ function renderExpMap() {
       <span class="er-main">
         <b>${r.n}구역 · ${r.name}</b>
         <small>권장 전투력 ${won(r.power)} · 보상 ×${r.mult}</small>
-        <small class="er-hint">${u.ok ? r.desc : '🔒 ' + u.txt}</small>
+        <small class="er-hint ${u.ok ? 'er-desc' : 'er-lock'}">${u.ok ? r.desc : '🔒 ' + u.txt}</small>
       </span>
       <span class="er-mult">×${r.mult}</span>
     </button>`;
@@ -4689,7 +4689,7 @@ function expClaim() {
   expSyncHud();
   expSyncTop();
   renderExpEntry();
-  toast(`🎁 전리품 수령! <b>+${won(gold)} 🪙 · +${won(shards)} ⭐</b>${toRun ? '' : '<br><small>골드는 보드 탐험을 시작하면 지급됩니다</small>'}`, 2600);
+  toast(`🎁 전리품 수령! <b>+${won(gold)} 🪙 · +${won(shards)} ⭐</b>${toRun ? '' : '<br><small>골드는 보드 탐험을 시작하면 지급됩니다</small>'}`, 3400);
   return { gold, shards };
 }
 

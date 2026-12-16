@@ -2346,6 +2346,9 @@ h1,h2,h3,p{margin:0;}
 
 /* 짧은 화면(≤740px)에서 원정 필드 압축 */
 @media (max-height:740px){
+  /* 짧은 화면: 구역 설명 한 줄을 접어 4구역 카드와 대원·요약이 스크롤 없이 들어오게 한다 */
+  .exp-region .er-desc{display:none;}
+  .exp-tips{display:none;}
   .exp-stage{min-height:150px;}
   .exp-char{--s:78px;bottom:9%;}
   .exp-row .enemy{width:40px;}
