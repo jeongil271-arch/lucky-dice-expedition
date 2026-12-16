@@ -1008,7 +1008,7 @@ h1,h2,h3,p{margin:0;}
 }
 .toast.show{opacity:1;transform:translate(-50%,0);}
 
-/* ================= v3: 캐릭터 외형 (장비 등급 → 오라·장식·배지) ================= */
+/* ================= v3: 캐릭터 외형 (장비 등급 → 오라·장식) ================= */
 .fig-slot{display:flex;align-items:center;justify-content:center;}
 .char-fig{
   position:relative;width:var(--s,96px);height:var(--s,96px);
@@ -1054,15 +1054,6 @@ h1,h2,h3,p{margin:0;}
   font-size:calc(var(--s,96px) * .2);line-height:1;
   filter:drop-shadow(0 0 7px rgba(255,215,80,.95));
 }
-.cf-badge{
-  position:absolute;bottom:-9%;left:50%;transform:translateX(-50%);z-index:7;
-  font-size:calc(var(--s,96px) * .1);font-weight:700;color:#fff;white-space:nowrap;
-  background:rgba(58,40,88,.92);border:1px solid rgba(255,255,255,.4);
-  border-radius:999px;padding:0 5px;line-height:1.5;
-}
-.cf-badge.r2{background:#2f7fd0}
-.cf-badge.r3{background:#7b3fd6}
-.cf-badge.r4{background:linear-gradient(90deg,#ff9a00,#ffd23d);color:#5b3a00}
 .char-fig.t1 .cf-halo{opacity:.5;background:radial-gradient(circle,rgba(255,255,255,.6),rgba(255,255,255,0) 65%)}
 .char-fig.t2 .cf-halo{opacity:.95;background:radial-gradient(circle,rgba(110,190,255,.62),rgba(90,180,255,0) 66%);animation:auraPulse 2.6s ease-in-out infinite}
 .char-fig.t2 .cf-ring{opacity:.85;border-color:rgba(120,200,255,.7);box-shadow:0 0 12px rgba(90,180,255,.75)}
@@ -1083,10 +1074,8 @@ h1,h2,h3,p{margin:0;}
 @keyframes auraPulse{0%,100%{transform:scale(.94);opacity:.8}50%{transform:scale(1.08);opacity:1}}
 @keyframes auraFlame{0%,100%{transform:scale(.97) translateY(1px);opacity:.85}50%{transform:scale(1.06) translateY(-2px);opacity:1}}
 @keyframes ringSpin{to{transform:rotate(360deg)}}
-/* 무대에서는 등급 배지가 아래 안내문과 겹치지 않도록 자리를 비워 둔다 */
+/* 무대 캐릭터가 아래 안내문에 너무 붙지 않도록 살짝 여백을 둔다 */
 .arena-idle .fig-slot{padding-bottom:11px;}
-.arena-idle .cf-badge{bottom:-6%;}
-.arena-char .cf-badge{bottom:-6%;}
 .arena-char .fig-slot{padding-bottom:5px;}
 
 .token.glow.t3{filter:drop-shadow(0 0 7px rgba(175,115,255,.95)) drop-shadow(0 4px 5px rgba(0,0,0,.55));}

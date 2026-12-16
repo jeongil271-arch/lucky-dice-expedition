@@ -2570,7 +2570,7 @@ function openAdSlot() {
 }
 
 /* =========================================================
-   캐릭터 외형 — 장착 장비 등급에 따른 오라·장식·배지
+   캐릭터 외형 — 장착 장비 등급에 따른 오라·장식
    ========================================================= */
 const RAR_NAME = ['미착용', '일반', '희귀', '영웅', '전설'];
 
@@ -2602,7 +2602,6 @@ function figHTML(extraCls) {
     ${gears.map(([k, it]) => (it ? `<span class="cf-gear ${k} r${rarityIdx(it.r)}" title="${it.name}">${it.ico}</span>` : '')).join('')}
     ${look.top === 4 ? '<span class="cf-crown">👑</span>' : ''}
     ${isHidden ? '<span class="cf-mythic">히든 신수</span>' : ''}
-    <span class="cf-badge r${look.top}">${RAR_NAME[look.top]}</span>
   </div>`;
 }
 
