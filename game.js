@@ -3678,7 +3678,7 @@ function mgPipeTileHTML(i) {
   if (!b) return `<div class="pp-cell empty" data-i="${i}"></div>`;
   const isStart = i === 0, isGoal = i === p.N * p.N - 1;
   const arms = (b & 1 ? '<i class="pp-arm n"></i>' : '') + (b & 2 ? '<i class="pp-arm e"></i>' : '') + (b & 4 ? '<i class="pp-arm s"></i>' : '') + (b & 8 ? '<i class="pp-arm w"></i>' : '');
-  return `<button type="button" class="pp-cell tile pp-n${p.N}${isStart ? ' start' : ''}${isGoal ? ' goal' : ''}" data-i="${i}" data-bits="${b}"><span class="pp-core"></span>${arms}${isStart ? '<b class="pp-mark">💧</b>' : isGoal ? '<b class="pp-mark">🏁</b>' : ''}</button>`;
+  return `<button type="button" class="pp-cell pp-tile pp-n${p.N}${isStart ? ' start' : ''}${isGoal ? ' goal' : ''}" data-i="${i}" data-bits="${b}"><span class="pp-core"></span>${arms}${isStart ? '<b class="pp-mark">💧</b>' : isGoal ? '<b class="pp-mark">🏁</b>' : ''}</button>`;
 }
 function mgPipeTap(i) {
   if (!MG || MG.done || !MG.pipe) return;
@@ -3731,7 +3731,7 @@ function mgBuildPipe() {
   $('#mgBody').innerHTML = `<div class="mg-pipe" id="mgPipe" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${w}px)">${bits.map((_, i) => mgPipeTileHTML(i)).join('')}</div>
     <div class="mg-note" id="mgNote">파이프를 탭해 90° 회전! 💧 → 🏁 길을 이으세요 (${picks.length}칸 회전)</div>`;
   $('#mgPipe').addEventListener('click', (e) => {
-    const b = e.target.closest ? e.target.closest('.pp-cell.tile') : null;
+    const b = e.target.closest ? e.target.closest('.pp-cell.pp-tile') : null;
     if (b) mgPipeTap(+b.dataset.i);
   });
 }
