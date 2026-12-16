@@ -56,6 +56,7 @@ const SOLVER_SRC = `
     await sleep(60);
     const p = __LDE.playMinigame(type);
     await waitFor(() => !!__LDE.state().MG);
+    await sleep(450);   // mgIn 등장 애니메이션(0.24s) 종료 후 실제 안착 위치 측정
     const mg = __LDE.state().MG;
     const r = (s) => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom), l: Math.round(b.left), r: Math.round(b.right), h: Math.round(b.height) }; };
     const out = { type, ch, tier: mg.tier, badge: document.querySelector('#mgTier') ? document.querySelector('#mgTier').textContent : null, limit: mg.limit, title: document.querySelector('#mgTitle') ? document.querySelector('#mgTitle').textContent.trim() : null };
