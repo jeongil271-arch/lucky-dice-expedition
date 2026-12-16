@@ -296,7 +296,7 @@ function defaultSave() {
     best: 1, runs: 0, mute: false, adCount: 0, run: null,
     mgPlays: 0, mgWins: 0, ults: 0,
     /* v8: 🗺️ 원정 — 진행 중인 원정(active) · 누적 처치 · 구역별 처치 · 보관 골드 */
-    exp: { active: null, kills: 0, regionKills: {}, bestRegion: 1, bankGold: 0 },
+    exp: { active: null, kills: 0, regionKills: {}, bestRegion: 1, lastRegion: 1, bankGold: 0 },
   };
 }
 
@@ -359,6 +359,7 @@ function loadGame() {
     m.exp.kills = Math.max(0, Math.round(m.exp.kills || 0));
     m.exp.bankGold = Math.max(0, Math.round(m.exp.bankGold || 0));
     m.exp.bestRegion = clamp(Math.round(m.exp.bestRegion || 1), 1, 4);
+    m.exp.lastRegion = clamp(Math.round(m.exp.lastRegion || 1), 1, 4);
     const rk = {};
     for (const r of EXP_REGIONS) rk[r.n] = Math.max(0, Math.round(m.exp.regionKills[r.n] || 0));
     m.exp.regionKills = rk;
@@ -4251,14 +4252,24 @@ function expOpenMap() {
   $('#expGoBtn').classList.remove('hidden');
   $('#expActions').classList.add('hidden');
   const a = expData().active;
-  expPickRegion = a ? a.region : clamp(Math.round(save.best || 1), 1, 4);
+  expPickRegion = a ? a.region : clamp(Math.round(expData().lastRegion || 1), 1, 4);
   if (!expUnlockReq(expPickRegion).ok) expPickRegion = 1;
   expPickChar = save.char;
+  expSyncTop();
   expApplyTheme(expRegion(expPickRegion));
   renderExpMap();
 }
 
+/* 원정 화면 상단 재화 표시 (지도·필드 공통) */
+function expSyncTop() {
+  const s = $('#expShards');
+  if (s) s.textContent = won(save.shards);
+  const g = $('#expGoldTop');
+  if (g) g.textContent = won(run ? run.gold : (expData().bankGold || 0));
+}
+
 function expSyncHud() {
+  expSyncTop();
   const a = expData().active;
   if (!a) return;
   const st = expStats(a.char);
@@ -4647,6 +4658,7 @@ function expStart() {
     kills: 0, gold: 0, shards: 0, hp: st.maxHp,
   };
   d.bestRegion = Math.max(d.bestRegion || 1, region.n);
+  d.lastRegion = region.n;
   saveGame();
   SFX.coin();
   expEnterField();
@@ -4674,6 +4686,7 @@ function expClaim() {
   popFx(`+${shards} ⭐`, 'gain', 66, 36);
   updateHudGoldBits();
   expSyncHud();
+  expSyncTop();
   renderExpEntry();
   toast(`🎁 전리품 수령! <b>+${won(gold)} 🪙 · +${won(shards)} ⭐</b>${toRun ? '' : '<br><small>골드는 보드 탐험을 시작하면 지급됩니다</small>'}`, 2600);
   return { gold, shards };
