@@ -2692,15 +2692,7 @@ function mgShow(info, limit, tier) {
   // 실제 화면 좌표를 재서 맞춰야 짧은 화면에서도 소모품 줄을 가리지 않는다.
   p.className = 'mg-panel';
   p.style.animation = 'none';
-  const dockTop = dock ? dock.getBoundingClientRect().top : null;
-  const stripTop = strip && strip.offsetHeight ? strip.getBoundingClientRect().top : null;
-  const top = Math.min(dockTop === null ? Infinity : dockTop, stripTop === null ? Infinity : stripTop);
-  if (Number.isFinite(top)) {
-    // 지금 위치와 목표 위치의 차이만큼만 bottom을 보정한다(컨테이너 좌표계가 달라도 맞는다)
-    const curBottom = parseFloat(getComputedStyle(p).bottom) || 0;
-    const curEdge = p.getBoundingClientRect().bottom;
-    p.style.bottom = Math.max(0, Math.round(curBottom + (curEdge - (top - 6)))) + 'px';
-  }
+  mgFitPanel();
   p.style.animation = '';
   $('#mgTitle').innerHTML = `${info.ico} ${info.name}`;
   const tb = $('#mgTier');
@@ -2711,6 +2703,25 @@ function mgShow(info, limit, tier) {
   bar.style.width = '100%';
   $('#mgBody').innerHTML = `<div class="mg-note">${info.hints[tier - 1]}</div>`;
   setMainBtn('🎯 미니게임! 성공하면 필살기', true);
+  mgFitPanel();
+}
+
+/* 미니게임 패널을 주사위 버튼·소모품 줄 바로 위에 맞춘다.
+   화면(또는 컨테이너) 좌표 차이만큼만 bottom을 보정해 어떤 화면 높이에서도 겹치지 않게 한다. */
+function mgFitPanel() {
+  const p = $('#mgPanel');
+  if (!p || p.classList.contains('hidden')) return;
+  const dock = $('#game').querySelector('.dock');
+  const strip = $('#itemStrip');
+  const top = Math.min(
+    dock ? dock.getBoundingClientRect().top : Infinity,
+    strip && strip.offsetHeight ? strip.getBoundingClientRect().top : Infinity
+  );
+  if (!Number.isFinite(top)) return;
+  const cur = parseFloat(getComputedStyle(p).bottom) || 0;
+  const edge = p.getBoundingClientRect().bottom;
+  const diff = Math.round(edge - (top - 6));
+  if (Math.abs(diff) > 1) p.style.bottom = Math.max(0, Math.round(cur + diff)) + 'px';
 }
 
 /* 미니게임 전용 타이머 — 시범 재생 중에는 일시정지할 수 있다 */
@@ -2832,6 +2843,8 @@ function playMinigame(forceType) {
       case 'tetris': mgBuildTetris(); break;
       case 'pipe': mgBuildPipe(); break;
     }
+    mgFitPanel();                       // 내용이 붙은 뒤 한 번 더(짧은 화면에서 컨테이너가 흔들리는 경우 보정)
+    requestAnimationFrame(mgFitPanel);
   });
 }
 
