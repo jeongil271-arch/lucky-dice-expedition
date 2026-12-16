@@ -2688,10 +2688,16 @@ function mgShow(info, limit, tier) {
   const p = $('#mgPanel');
   const dock = $('#game').querySelector('.dock');
   const strip = $('#itemStrip');
-  // 독(주사위 버튼) + 소모품 줄 위에 띄운다 — 미니게임 중에도 소모품을 쓸 수 있게
-  const base = (dock ? dock.offsetHeight : 140) + (strip ? strip.offsetHeight : 0);
-  p.style.bottom = (base + 6) + 'px';
+  // 독(주사위 버튼)·소모품 줄 바로 위에 붙인다 — 미니게임 중에도 소모품을 쓸 수 있게
+  // 실제 화면 좌표를 재서 맞춰야 짧은 화면에서도 소모품 줄을 가리지 않는다.
   p.className = 'mg-panel';
+  p.style.animation = 'none';
+  p.style.bottom = '0px';
+  const baseBottom = p.getBoundingClientRect().bottom;
+  const dockTop = dock ? dock.getBoundingClientRect().top : baseBottom;
+  const stripTop = strip && strip.offsetHeight ? strip.getBoundingClientRect().top : dockTop;
+  p.style.bottom = Math.max(0, Math.round(baseBottom - Math.min(dockTop, stripTop) + 6)) + 'px';
+  p.style.animation = '';
   $('#mgTitle').innerHTML = `${info.ico} ${info.name}`;
   const tb = $('#mgTier');
   if (tb) { tb.textContent = `난이도 ${tier}단계`; tb.className = 'mg-tier t' + tier; }
