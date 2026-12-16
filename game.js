@@ -3035,7 +3035,19 @@ function mgBuildPairs() {
   });
 }
 
-/* ---- 4) 🔢 순서대로 누르기 — tier1 1~4 / tier2 1~6 / tier3 1~9 ---- */
+/* ---- 4) 🔢 순서대로 누르기 — tier1 1~4 / tier2 1~6 / tier3 1~9
+   표기 3종(숫자·영어·한글)을 매 판 랜덤으로 고르고, 높은 단계는 한 판 안에서 혼용한다. ---- */
+const MG_SEQ_WORDS = {
+  en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
+  ko: ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'],
+};
+const MG_SEQ_TYPES = ['num', 'en', 'ko'];
+const MG_SEQ_TYPE_NAME = { num: '숫자', en: '영어', ko: '한글' };
+function mgSeqLabel(v, type) {
+  if (type === 'en') return MG_SEQ_WORDS.en[v - 1];
+  if (type === 'ko') return MG_SEQ_WORDS.ko[v - 1];
+  return String(v);
+}
 function mgSeqTap(v, btn) {
   if (!MG || MG.done || !MG.seq) return;
   const s = MG.seq;
@@ -3045,20 +3057,40 @@ function mgSeqTap(v, btn) {
     SFX.mgGood();
     s.next++;
     if (s.next > s.n) { mgNote('완료!'); mgSettle(true); return; }
-    mgNote(`다음 숫자: ${s.next} (${s.next - 1}/${s.n})`);
+    mgNote(mgSeqProgress(s));
   } else {
     SFX.mgBad();
     mgBadFlash(btn);
   }
 }
+function mgSeqProgress(s) {
+  return `${s.mixed ? '표기가 섞여 있어요! ' : ''}1부터 순서대로 (${s.next - 1}/${s.n})`;
+}
 function mgBuildSeq() {
   const tier = MG.tier;
   const n = tier === 1 ? 4 : tier === 2 ? 6 : 9;
   const cols = n === 4 ? 2 : 3;
+  /* 표기 타입 — 1단계: 한 가지 / 2단계: 기본 + 2칸 혼용 / 3단계: 전부 혼용 */
+  const base = pick(MG_SEQ_TYPES);
+  const others = MG_SEQ_TYPES.filter((t) => t !== base);
+  const types = Array(n).fill(base);
+  if (tier >= 2) {
+    const mix = tier === 3 ? n : Math.max(2, Math.round(n / 3));
+    mgShuffle(Array.from({ length: n }, (_, i) => i)).slice(0, mix).forEach((i) => {
+      types[i] = tier === 3 ? pick(MG_SEQ_TYPES) : pick(others);
+    });
+    if (new Set(types).size === 1) types[0] = others[0]; // 3단계에서 우연히 한 표기만 나오면 혼용 보장
+  }
   const nums = mgShuffle(Array.from({ length: n }, (_, i) => i + 1));
-  MG.seq = { n, next: 1 };
-  $('#mgBody').innerHTML = `<div class="mg-seq" id="mgSeq" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${n === 4 ? 148 : 174}px)">${nums.map((v) => `<button type="button" class="sq-cell" data-v="${v}">${v}</button>`).join('')}</div>
-    <div class="mg-note" id="mgNote">흩어진 숫자를 1부터 순서대로 누르세요! 다음: 1</div>`;
+  MG.seq = { n, next: 1, types, mixed: new Set(types).size > 1 };
+  const cells = nums.map((v) => {
+    const type = types[v - 1];
+    const label = mgSeqLabel(v, type);
+    const w = label.length >= 5 ? 5 : label.length >= 3 ? 3 : 2;
+    return `<button type="button" class="sq-cell sq-w${w}" data-v="${v}" data-t="${type}" aria-label="${label} (${v})">${label}</button>`;
+  });
+  $('#mgBody').innerHTML = `<div class="mg-seq" id="mgSeq" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${n === 4 ? 156 : 196}px)">${cells.join('')}</div>
+    <div class="mg-note" id="mgNote">${MG.seq.mixed ? '표기가 섞여 있어요! ' : `${MG_SEQ_TYPE_NAME[base]} 표기! `}1부터 순서대로 누르세요.</div>`;
   $('#mgSeq').querySelectorAll('.sq-cell').forEach((b) => b.addEventListener('click', () => mgSeqTap(+b.dataset.v, b)));
 }
 
@@ -3222,7 +3254,23 @@ function mgBuildSimon() {
   mgSimonDemo();
 }
 
-/* ---- 8) 🔍 숨은 다른 그림 찾기 — tier1 3×3 / tier2 4×4 / tier3 5×4 ---- */
+/* ---- 8) 🔍 숨은 다른 그림 찾기 — tier1 3×3 / tier2 4×4 / tier3 5×4
+   모든 쌍은 '언뜻 보면 같은' 비슷한 그림. 위 단계일수록 차이가 미세하다. ---- */
+const MG_ODD_SETS = {
+  1: [ // 1단계 — 같은 계열이라 헷갈리지만 색·모양 차이가 보이는 쌍
+    ['🐶', '🐱'], ['🐻', '🐼'], ['🌸', '🌺'], ['🍓', '🍒'],
+    ['🍇', '🫐'], ['🍊', '🍋'], ['🐸', '🐢'], ['🌙', '⭐'],
+  ],
+  2: [ // 2단계 — 색·세부만 살짝 다른 쌍
+    ['😊', '☺️'], ['😐', '😑'], ['🍎', '🍅'], ['🐝', '🐞'],
+    ['🌧️', '⛈️'], ['♠️', '♣️'], ['🐱', '😺'], ['❤️', '🧡'],
+    ['⭐', '🌟'], ['🌕', '🌖'], ['大', '太'], ['士', '土'],
+  ],
+  3: [ // 3단계 — 한 획·한 시간 차이
+    ['😀', '😃'], ['🕐', '🕑'], ['🔒', '🔓'], ['☘️', '🍀'],
+    ['王', '玉'], ['日', '目'], ['大', '太'], ['士', '土'],
+  ],
+};
 function mgOddTap(i, btn) {
   if (!MG || MG.done || !MG.odd) return;
   if (i === MG.odd.target) {
@@ -3239,19 +3287,20 @@ function mgBuildOdd() {
   const cols = tier === 1 ? 3 : tier === 2 ? 4 : 5;
   const rows = tier === 1 ? 3 : 4;
   const total = cols * rows;
-  const sets = [['🍎', '🍏'], ['🍊', '🍋'], ['🐶', '🐱'], ['🌙', '⭐'], ['🍓', '🍒'], ['🐻', '🐼'], ['🍇', '🫐'], ['🌸', '🌺'], ['🐸', '🐢'], ['⚽', '🏀']];
+  const sets = MG_ODD_SETS[tier] || MG_ODD_SETS[1];
   const [base, other] = pick(sets);
   const target = ri(0, total - 1);
-  MG.odd = { target, cols };
+  MG.odd = { target, cols, base, other, tier };
   const cells = [];
   for (let i = 0; i < total; i++) cells.push(`<button type="button" class="od-cell" data-i="${i}" data-odd="${i === target ? 1 : 0}">${i === target ? other : base}</button>`);
   $('#mgBody').innerHTML = `<div class="mg-odd od-c${cols}" id="mgOdd" style="grid-template-columns:repeat(${cols},1fr)">${cells.join('')}</div>
-    <div class="mg-note" id="mgNote">같은 그림 속 다른 그림 1개를 찾으세요!</div>`;
+    <div class="mg-note" id="mgNote">아주 비슷한 그림 사이에 다른 그림 1개! 잘 찾아보세요.</div>`;
   $('#mgOdd').querySelectorAll('.od-cell').forEach((b) => b.addEventListener('click', () => mgOddTap(+b.dataset.i, b)));
 }
 
 /* ---- 9) 🧭 화살표 방향 누르기 — tier1 4개 / tier2 6개 / tier3 8개 ---- */
 const MG_ARROW_ICO = { up: '↑', down: '↓', left: '←', right: '→' };
+const MG_ARROW_LABEL = { up: '위', down: '아래', left: '왼쪽', right: '오른쪽' };
 function mgArrowTap(d, btn) {
   if (!MG || MG.done || !MG.arrow) return;
   const a = MG.arrow;
@@ -3276,7 +3325,7 @@ function mgBuildArrow() {
   const seq = Array.from({ length: n }, () => pick(dirs));
   MG.arrow = { seq, idx: 0 };
   $('#mgBody').innerHTML = `<div class="mg-arrows" id="mgArrows">${seq.map((d, i) => `<span class="ar-chip${i === 0 ? ' cur' : ''}" data-i="${i}">${MG_ARROW_ICO[d]}</span>`).join('')}</div>
-    <div class="mg-dpad" id="mgDpad">${['up', 'left', 'down', 'right'].map((d) => `<button type="button" class="ar-btn" data-d="${d}">${MG_ARROW_ICO[d]}</button>`).join('')}</div>
+    <div class="mg-dpad" id="mgDpad">${['up', 'left', 'down', 'right'].map((d) => `<button type="button" class="ar-btn" data-d="${d}" aria-label="${MG_ARROW_LABEL[d]} 화살표">${MG_ARROW_ICO[d]}</button>`).join('')}</div>
     <div class="mg-note" id="mgNote">표시된 화살표를 순서대로 방향 버튼으로 누르세요! 0/${n}</div>`;
   $('#mgDpad').querySelectorAll('.ar-btn').forEach((b) => b.addEventListener('click', () => mgArrowTap(b.dataset.d, b)));
 }
