@@ -1,9 +1,10 @@
 /* =========================================================
-   럭키 주사위 탐험대 · 프로토타입 v6
+   럭키 주사위 탐험대 · 프로토타입 v7
    v2: 장비 뽑기·강화 / 스킬 뽑기·장착·자동 발동 / 다수 몬스터 웨이브
-   v3: 전투 중 랜덤 미니게임 4종 → 필살기(ULTIMATE) /
+   v3: 전투 중 랜덤 미니게임 → 필살기(ULTIMATE) /
        장비실 전용 화면(장비·스킬·도감 탭) / 스킬 이펙트 미리보기 /
        수집 도감 영구 보너스 / 장비 등급에 따른 캐릭터 오라·장식 변화
+   v7: 전투 미니게임 14종 전면 개편 · 스테이지별 3단계 난이도
    순수 HTML/CSS/JS · localStorage 저장 · Web Audio 효과음
    ========================================================= */
 'use strict';
@@ -251,14 +252,30 @@ const CODEX_TIERS = [
 ];
 const CODEX_MAX = EQUIPS.length + SKILLDEFS.length + CHARS.length;
 
-/* ---- 전투 중 랜덤 미니게임 ---- */
+/* ---- 전투 중 랜덤 미니게임 (v7: 14종 · 스테이지 3단계 난이도) ---- */
 const MG_INFO = {
-  maze:   { ico: '🧩', name: '미로 길찾기',   hint: '시작 → 도착까지 칸을 이어 탭!',  limit: 8.0 },
-  mine:   { ico: '💣', name: '미니 지뢰찾기', hint: '지뢰를 피해 안전 칸 3개 열기',   limit: 7.5 },
-  rhythm: { ico: '🎵', name: '박자 맞추기',   hint: '황금 구간 2회 또는 퍼펙트 1회',   limit: 6.5 },
-  math:   { ico: '➗', name: '사칙연산 퀴즈', hint: '정답을 고르면 필살기!',          limit: 6.5 },
+  mine:   { ico: '💣', name: '미니 지뢰찾기',      hints: ['3×3 · 지뢰 2개 · 안전 3칸', '3×3 · 지뢰 3개 · 안전 3칸', '4×4 · 지뢰 4개 · 안전 4칸'], limits: [8, 8, 9] },
+  math:   { ico: '➗', name: '사칙연산 퀴즈',      hints: ['한 자리 덧셈·뺄셈', '두 자리·곱셈', '3항 복합 식·나눗셈'], limits: [7, 7.5, 8] },
+  pairs:  { ico: '🃏', name: '카드 짝 맞추기',     hints: ['4장 · 2쌍', '6장 · 3쌍', '8장 · 4쌍'], limits: [8, 9, 10] },
+  seq:    { ico: '🔢', name: '순서대로 누르기',    hints: ['1~4 순서대로', '1~6 순서대로', '1~9 순서대로'], limits: [7, 8, 9.5] },
+  color:  { ico: '🎨', name: '다른 색 칸 찾기',    hints: ['2×2 · 다른 색 1칸', '3×3 · 다른 색 1칸', '4×4 · 미세한 색 차이'], limits: [7, 7.5, 8] },
+  mole:   { ico: '🔨', name: '몬스터 두더지 잡기', hints: ['몬스터 3마리 잡기', '몬스터 5마리 잡기', '몬스터 7마리 + 💣 폭탄 주의'], limits: [7.5, 8.5, 9.5] },
+  simon:  { ico: '💡', name: '반짝이 순서 기억',   hints: ['3칸 순서 기억', '4칸 순서 기억', '5칸 순서 기억'], limits: [8, 9, 10] },
+  odd:    { ico: '🔍', name: '숨은 다른 그림 찾기', hints: ['3×3 · 다른 그림 1개', '4×4 · 다른 그림 1개', '5×4 · 다른 그림 1개'], limits: [7, 7.5, 8.5] },
+  arrow:  { ico: '🧭', name: '화살표 방향 누르기', hints: ['화살표 4개 순서대로', '화살표 6개 순서대로', '화살표 8개 순서대로'], limits: [7.5, 8.5, 9.5] },
+  luck3:  { ico: '🎴', name: '운빨 3카드 뽑기',    hints: ['3장 중 성공 2 · 꽝 1', '3장 중 성공 2 · 꽝 1', '4장 중 성공 2 · 꽝 2'], limits: [5, 5, 5] },
+  beat:   { ico: '🥁', name: '리듬 박자 따라 치기', hints: ['4박 리듬 · 기회 2번', '5박 리듬 · 기회 2번', '6박 리듬 · 기회 2번'], limits: [10, 11, 12] },
+  sudoku: { ico: '🧩', name: '미니 스도쿠',        hints: ['4×4 · 힌트 넉넉', '4×4 · 힌트 8~9개', '6×6 · 2×3 블록'], limits: [8.5, 9, 10] },
+  tetris: { ico: '🧱', name: '테트리스 빈칸 채우기', hints: ['빈칸에 맞는 조각 3개 중 선택', '빈칸에 맞는 조각 4개 중 선택', '비슷한 회전 조각 4개 중 선택'], limits: [8, 8.5, 9.5] },
+  pipe:   { ico: '〰️', name: '파이프 길 잇기',     hints: ['3×3 · 1~2칸 회전', '3×3 · 2~3칸 회전', '4×4 · 3~4칸 회전'], limits: [8.5, 9.5, 11] },
 };
-const MG_KEYS = ['maze', 'mine', 'rhythm', 'math'];
+const MG_KEYS = ['mine', 'math', 'pairs', 'seq', 'color', 'mole', 'simon', 'odd', 'arrow', 'luck3', 'beat', 'sudoku', 'tetris', 'pipe'];
+/* 1~2장 = 1단계(쉬움) · 3~4장 = 2단계(보통) · 5장 이상 = 3단계(어려움) */
+function mgTierOfChapter(ch) {
+  const c = Math.max(1, Math.round(ch) || 1);
+  return c <= 2 ? 1 : c <= 4 ? 2 : 3;
+}
+function mgTierNow() { return mgTierOfChapter(run ? (run.chapter || 1) : 1); }
 
 /* ---------------- 상태 ---------------- */
 let save = null;
@@ -2630,7 +2647,7 @@ let MG = null;
 let battleActive = false;
 let battleEnemies = null;
 
-function mgShow(info, limit) {
+function mgShow(info, limit, tier) {
   const p = $('#mgPanel');
   const dock = $('#game').querySelector('.dock');
   const strip = $('#itemStrip');
@@ -2639,34 +2656,67 @@ function mgShow(info, limit) {
   p.style.bottom = (base + 6) + 'px';
   p.className = 'mg-panel';
   $('#mgTitle').innerHTML = `${info.ico} ${info.name}`;
-  $('#mgTime').textContent = (limit || info.limit).toFixed(1) + 's';
+  const tb = $('#mgTier');
+  if (tb) { tb.textContent = `난이도 ${tier}단계`; tb.className = 'mg-tier t' + tier; }
+  $('#mgTime').textContent = (limit || info.limits[tier - 1]).toFixed(1) + 's';
   const bar = $('#mgBar');
   bar.className = '';
   bar.style.width = '100%';
-  $('#mgBody').innerHTML = `<div class="mg-note">${info.hint}</div>`;
+  $('#mgBody').innerHTML = `<div class="mg-note">${info.hints[tier - 1]}</div>`;
   setMainBtn('🎯 미니게임! 성공하면 필살기', true);
 }
 
+/* 미니게임 전용 타이머 — 시범 재생 중에는 일시정지할 수 있다 */
 function mgTimer(limit, onOut) {
-  const t0 = performance.now();
+  MG.timer = { limit, remain: limit * 1000, last: performance.now(), running: true, onOut };
   const loop = () => {
-    if (!MG || MG.done) return;
-    const left = Math.max(0, limit - (performance.now() - t0) / 1000);
+    if (!MG || MG.done || !MG.timer) return;
+    const t = MG.timer;
+    const now = performance.now();
+    if (t.running) t.remain = Math.max(0, t.remain - (now - t.last));
+    t.last = now;
+    const left = t.remain / 1000;
     $('#mgTime').textContent = left.toFixed(1) + 's';
     const bar = $('#mgBar');
-    bar.style.width = (left / limit) * 100 + '%';
+    bar.style.width = (t.remain / (t.limit * 1000)) * 100 + '%';
     bar.classList.toggle('low', left < 2.2);
-    if (left <= 0) { onOut(); return; }
+    if (t.remain <= 0) { t.running = false; t.onOut(); return; }
     MG.raf = requestAnimationFrame(loop);
   };
   MG.raf = requestAnimationFrame(loop);
+}
+function mgTimerSet(running) {
+  if (!MG || !MG.timer) return;
+  MG.timer.last = performance.now();
+  MG.timer.running = running;
+}
+
+/* mgSettle·mgForceClose 때 함께 지워질 setTimeout 등록 */
+function mgLater(fn, ms) {
+  if (!MG) return 0;
+  const id = setTimeout(() => {
+    if (!MG || MG.done) return;
+    fn();
+  }, ms);
+  MG.timeouts.push(id);
+  return id;
+}
+function mgCancel(id) {
+  if (!id) return;
+  clearTimeout(id);
+  if (MG && MG.timeouts) MG.timeouts = MG.timeouts.filter((x) => x !== id);
+}
+function mgClearTimers() {
+  if (!MG) return;
+  (MG.timeouts || []).forEach(clearTimeout);
+  MG.timeouts = [];
 }
 
 function mgSettle(win, msg) {
   if (!MG || MG.done) return;
   MG.done = true;
   cancelAnimationFrame(MG.raf);
-  if (MG.rhythmLoop) cancelAnimationFrame(MG.rhythmLoop);
+  mgClearTimers();
   const p = $('#mgPanel');
   p.classList.add(win ? 'win' : 'lose');
   $('#mgBody').innerHTML = `<div class="mg-flash ${win ? 'win' : 'lose'}">${win ? '성공! 필살기 발동!' : (msg || '실패…')}</div>`;
@@ -2691,7 +2741,7 @@ function mgForceClose() {
   const res = MG.resolve;
   MG.done = true;
   cancelAnimationFrame(MG.raf);
-  if (MG.rhythmLoop) cancelAnimationFrame(MG.rhythmLoop);
+  mgClearTimers();
   MG = null;
   const p = $('#mgPanel');
   $('#mgBody').innerHTML = '';
@@ -2712,130 +2762,68 @@ function playMinigame(forceType) {
   return new Promise((resolve) => {
     const type = forceType && MG_INFO[forceType] ? forceType : pick(MG_KEYS);
     const info = MG_INFO[type];
-    // 말차개굴 패시브: 미니게임 제한시간 +1.5초
-    const limit = info.limit + (getStats().mgBonus || 0);
-    MG = { type, done: false, raf: 0, resolve, limit };
-    mgShow(info, limit);
+    const tier = mgTierNow();
+    // 말차개굴 패시브: 미니게임 제한시간 +1.5초 (14종 모두 적용)
+    const limit = info.limits[tier - 1] + (getStats().mgBonus || 0);
+    MG = { type, tier, done: false, raf: 0, resolve, limit, timeouts: [], timer: null };
+    mgShow(info, limit, tier);
     mgTimer(limit, () => mgSettle(false, '⏱ 시간 초과!'));
-    if (type === 'maze') mgBuildMaze();
-    else if (type === 'mine') mgBuildMine();
-    else if (type === 'rhythm') mgBuildRhythm();
-    else mgBuildMath();
     SFX.mgStart();
+    switch (type) {
+      case 'mine': mgBuildMine(); break;
+      case 'math': mgBuildMath(); break;
+      case 'pairs': mgBuildPairs(); break;
+      case 'seq': mgBuildSeq(); break;
+      case 'color': mgBuildColor(); break;
+      case 'mole': mgBuildMole(); break;
+      case 'simon': mgBuildSimon(); break;
+      case 'odd': mgBuildOdd(); break;
+      case 'arrow': mgBuildArrow(); break;
+      case 'luck3': mgBuildLuck3(); break;
+      case 'beat': mgBuildBeat(); break;
+      case 'sudoku': mgBuildSudoku(); break;
+      case 'tetris': mgBuildTetris(); break;
+      case 'pipe': mgBuildPipe(); break;
+    }
   });
 }
 
-/* ---- 1) 미로 길찾기 ---- */
-function mgNeighbors(r, c, N) {
-  return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]
-    .filter(([y, x]) => y >= 0 && y < N && x >= 0 && x < N);
+function mgNote(text) {
+  const el = $('#mgNote');
+  if (el) el.textContent = text;
 }
-
-function mgBfs(open, N) {
-  const seen = Array.from({ length: N }, () => Array(N).fill(false));
-  const q = [[0, 0]];
-  seen[0][0] = true;
-  while (q.length) {
-    const [r, c] = q.shift();
-    if (r === N - 1 && c === N - 1) return true;
-    for (const [y, x] of mgNeighbors(r, c, N)) {
-      if (!open[y][x] || seen[y][x]) continue;
-      seen[y][x] = true;
-      q.push([y, x]);
-    }
+function mgShuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  return false;
+  return arr;
+}
+function mgBadFlash(el) {
+  if (!el) return;
+  el.classList.remove('bad');
+  void el.offsetWidth;
+  el.classList.add('bad');
 }
 
-function mgBuildMaze() {
-  const N = 5;
-  let open = [];
-  let ok = false;
-  let tries = 0;
-  while (!ok && tries++ < 80) {
-    open = [];
-    for (let r = 0; r < N; r++) {
-      const row = [];
-      for (let c = 0; c < N; c++) row.push(Math.random() > 0.32);
-      open.push(row);
-    }
-    open[0][0] = true;
-    open[N - 1][N - 1] = true;
-    ok = mgBfs(open, N);
-  }
-  MG.maze = { N, open, trail: [[0, 0]] };
-  $('#mgBody').innerHTML = `<div class="mg-maze" id="mgMaze"></div>`;
-  const grid = $('#mgMaze');
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'mz-cell' + (open[r][c] ? '' : ' wall')
-        + (r === 0 && c === 0 ? ' start' : '')
-        + (r === N - 1 && c === N - 1 ? ' goal' : '');
-      b.textContent = (r === 0 && c === 0) ? '🚩' : (r === N - 1 && c === N - 1) ? '🏁' : (open[r][c] ? '' : '🧱');
-      b.dataset.r = r;
-      b.dataset.c = c;
-      b.addEventListener('click', () => mgMazeTap(r, c));
-      grid.appendChild(b);
-    }
-  }
-  mgMazePaint();
-}
-
-function mgMazePaint() {
-  const m = MG && MG.maze;
-  const grid = $('#mgMaze');
-  if (!m || !grid) return;
-  const cur = m.trail[m.trail.length - 1];
-  Array.from(grid.children).forEach((el) => {
-    const r = +el.dataset.r;
-    const c = +el.dataset.c;
-    const on = m.trail.some(([y, x]) => y === r && x === c);
-    el.classList.toggle('trail', on);
-    el.classList.toggle('cur', on && cur[0] === r && cur[1] === c);
-  });
-}
-
-function mgMazeNudge(r, c) {
-  const el = $(`#mgMaze .mz-cell[data-r="${r}"][data-c="${c}"]`);
-  if (el) { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); }
-  SFX.mgBad();
-}
-
-function mgMazeTap(r, c) {
-  if (!MG || MG.done || !MG.maze) return;
-  const m = MG.maze;
-  const last = m.trail[m.trail.length - 1];
-  if (r === last[0] && c === last[1]) return;
-  const adjacent = Math.abs(r - last[0]) + Math.abs(c - last[1]) === 1;
-  if (!m.open[r][c] || !adjacent || m.trail.some(([y, x]) => y === r && x === c)) {
-    mgMazeNudge(r, c);
-    return;
-  }
-  m.trail.push([r, c]);
-  SFX.mgGood();
-  mgMazePaint();
-  if (r === m.N - 1 && c === m.N - 1) mgSettle(true);
-}
-
-/* ---- 2) 미니 지뢰찾기 ---- */
+/* ---- 1) 💣 미니 지뢰찾기 — tier1 3×3(지뢰2·안전3) / tier2 3×3(지뢰3·안전3) / tier3 4×4(지뢰4·안전4) ---- */
 function mgMineCount(i) {
-  const r = Math.floor(i / 3);
-  const c = i % 3;
+  const m = MG.mine;
+  const N = m.N;
+  const r = Math.floor(i / N);
+  const c = i % N;
   let n = 0;
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       if (!dr && !dc) continue;
       const y = r + dr;
       const x = c + dc;
-      if (y < 0 || y > 2 || x < 0 || x > 2) continue;
-      if (MG.mine.mines.includes(y * 3 + x)) n++;
+      if (y < 0 || y >= N || x < 0 || x >= N) continue;
+      if (m.mines.includes(y * N + x)) n++;
     }
   }
   return n;
 }
-
 function mgMineReveal(i, hint) {
   const el = $(`#mgMine .mn-cell[data-i="${i}"]`);
   if (!el) return;
@@ -2845,20 +2833,20 @@ function mgMineReveal(i, hint) {
   el.textContent = String(n);
   el.classList.add('n' + n);
 }
-
 function mgBuildMine() {
-  const mines = [];
-  while (mines.length < 2) {
-    const i = ri(0, 8);
-    if (!mines.includes(i)) mines.push(i);
-  }
-  const safe = [];
-  for (let i = 0; i < 9; i++) if (!mines.includes(i)) safe.push(i);
+  const tier = MG.tier;
+  const N = tier === 3 ? 4 : 3;
+  const mineN = tier === 1 ? 2 : tier === 2 ? 3 : 4;
+  const need = tier === 1 ? 3 : tier === 2 ? 3 : 4;
+  const idxs = mgShuffle(Array.from({ length: N * N }, (_, i) => i));
+  const mines = idxs.slice(0, mineN);
+  const safe = idxs.slice(mineN);
   const hint = pick(safe);
-  MG.mine = { mines, safe, hint, opened: new Set(), need: 3 };
-  $('#mgBody').innerHTML = `<div class="mg-mine" id="mgMine"></div><div class="mg-note" id="mgNote">안전 0/3 · 지뢰 2개</div>`;
+  MG.mine = { N, mines, safe, hint, opened: new Set(), need };
+  $('#mgBody').innerHTML = `<div class="mg-mine" id="mgMine" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${N === 4 ? 176 : 150}px)"></div>
+    <div class="mg-note" id="mgNote">안전 0/${need} · 지뢰 ${mineN}개${N === 4 ? '' : ''}</div>`;
   const grid = $('#mgMine');
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < N * N; i++) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mn-cell';
@@ -2868,7 +2856,6 @@ function mgBuildMine() {
   }
   mgMineReveal(hint, true);
 }
-
 function mgMineTap(i) {
   if (!MG || MG.done || !MG.mine) return;
   const m = MG.mine;
@@ -2886,69 +2873,48 @@ function mgMineTap(i) {
   m.opened.add(i);
   mgMineReveal(i, false);
   SFX.mgGood();
-  const note = $('#mgNote');
   if (m.opened.size >= m.need) { mgSettle(true); return; }
-  if (note) note.textContent = `안전 ${m.opened.size}/${m.need} · ${m.need - m.opened.size}개 더!`;
+  mgNote(`안전 ${m.opened.size}/${m.need} · ${m.need - m.opened.size}개 더!`);
 }
 
-/* ---- 3) 박자 맞추기 ---- */
-function mgBuildRhythm() {
-  MG.rhythm = { hits: 0, miss: 0, pos: 0, phase: Math.random() * Math.PI * 2 };
-  $('#mgBody').innerHTML = `<div class="mg-track">
-      <span class="mz-gold"></span><span class="mz-perfect"></span>
-      <span class="mz-cursor" id="mzCursor" style="left:0%"></span>
-    </div>
-    <button class="mg-tap" id="mgTap" type="button">TAP!</button>
-    <div class="mg-note" id="mgNote">황금 구간 2회 또는 퍼펙트 1회</div>`;
-  $('#mgTap').addEventListener('click', mgRhythmTap);
-  const loop = () => {
-    if (!MG || MG.done || !MG.rhythm) return;
-    const t = performance.now() / 1000;
-    const p = (Math.sin(t * 4.4 + MG.rhythm.phase) + 1) / 2;
-    MG.rhythm.pos = p * 100;
-    const cur = $('#mzCursor');
-    if (cur) cur.style.left = MG.rhythm.pos + '%';
-    MG.rhythmLoop = requestAnimationFrame(loop);
-  };
-  loop();
-}
-
-function mgRhythmTap() {
-  if (!MG || MG.done || !MG.rhythm) return;
-  const r = MG.rhythm;
-  const note = $('#mgNote');
-  if (r.pos >= 46 && r.pos <= 54) { SFX.mgGood(); mgSettle(true); return; }
-  if (r.pos >= 34 && r.pos <= 66) {
-    r.hits++;
-    SFX.mgGood();
-    if (note) note.textContent = `좋아요! ${r.hits}/2`;
-    if (r.hits >= 2) mgSettle(true);
-    return;
+/* ---- 2) ➗ 사칙연산 퀴즈 — tier1 한 자리 덧·뺄셈 / tier2 두 자리·곱셈 / tier3 3항 복합 식·나눗셈 ---- */
+function mgMathProblem(tier) {
+  if (tier === 1) {
+    if (Math.random() < 0.5) {
+      const a = ri(1, 9), b = ri(1, 9);
+      return { text: `${a} + ${b}`, ans: a + b };
+    }
+    const a = ri(2, 9), b = ri(1, a - 1);
+    return { text: `${a} − ${b}`, ans: a - b };
   }
-  r.miss++;
-  SFX.mgBad();
-  if (note) note.textContent = `빗나감 ${r.miss}/3`;
-  const cur = $('#mzCursor');
-  if (cur) { cur.classList.remove('miss'); void cur.offsetWidth; cur.classList.add('miss'); }
-  if (r.miss >= 3) mgSettle(false, '아쉬워요! 리듬을 놓쳤어요');
+  if (tier === 2) {
+    const k = ri(0, 2);
+    if (k === 0) { const a = ri(10, 49), b = ri(10, 39); return { text: `${a} + ${b}`, ans: a + b }; }
+    if (k === 1) { const a = ri(25, 99), b = ri(10, 24); return { text: `${a} − ${b}`, ans: a - b }; }
+    const a = ri(2, 9), b = ri(2, 9);
+    return { text: `${a} × ${b}`, ans: a * b };
+  }
+  const k = ri(0, 4);
+  if (k === 0) { const a = ri(2, 9), b = ri(2, 9), c = ri(1, 20); return { text: `${a} × ${b} + ${c}`, ans: a * b + c }; }
+  if (k === 1) { const a = ri(2, 9), b = ri(2, 9); const c = ri(1, Math.max(1, Math.min(19, a * b - 1))); return { text: `${a} × ${b} − ${c}`, ans: a * b - c }; }
+  if (k === 2) { const a = ri(25, 50), b = ri(15, 40); const c = ri(1, Math.min(30, a + b - 1)); return { text: `${a} + ${b} − ${c}`, ans: a + b - c }; }
+  if (k === 3) { const c = ri(2, 6), q = ri(2, 9), d = ri(1, 20); return { text: `${c * q} ÷ ${c} + ${d}`, ans: q + d }; }
+  const c = ri(2, 5), q = ri(2, 7), d = ri(2, 6);
+  return { text: `${c * q} ÷ ${c} × ${d}`, ans: q * d };
 }
-
-/* ---- 4) 사칙연산 스피드 퀴즈 ---- */
 function mgBuildMath() {
-  const ops = ['+', '-', '×'];
-  const op = pick(ops);
-  let a; let b; let ans;
-  if (op === '+') { a = ri(11, 49); b = ri(6, 39); ans = a + b; }
-  else if (op === '-') { a = ri(30, 89); b = ri(5, 28); ans = a - b; }
-  else { a = ri(3, 9); b = ri(3, 9); ans = a * b; }
-  const opts = new Set([ans]);
-  while (opts.size < 4) {
-    const d = ans + ri(-9, 9);
-    if (d > 0 && d !== ans) opts.add(d);
+  const p = mgMathProblem(MG.tier);
+  const opts = new Set([p.ans]);
+  let guard = 0;
+  while (opts.size < 4 && guard++ < 80) {
+    const delta = ri(1, 9) * (Math.random() < 0.5 ? -1 : 1) + (Math.random() < 0.3 ? ri(1, 6) * 10 : 0);
+    const d = p.ans + delta;
+    if (d > 0 && d !== p.ans) opts.add(d);
   }
-  const list = Array.from(opts).sort(() => Math.random() - 0.5);
-  MG.math = { ans };
-  $('#mgBody').innerHTML = `<div class="mg-q">${a} ${op} ${b} = ?</div>
+  while (opts.size < 4) opts.add(p.ans + opts.size * 3 + 1);
+  const list = mgShuffle(Array.from(opts));
+  MG.math = { ans: p.ans };
+  $('#mgBody').innerHTML = `<div class="mg-q">${p.text} = ?</div>
     <div class="mg-opts" id="mgOpts">${list.map((v) => `<button type="button" class="mq-opt" data-v="${v}">${v}</button>`).join('')}</div>
     <div class="mg-note" id="mgNote">정답을 고르면 필살기!</div>`;
   $('#mgOpts').querySelectorAll('.mq-opt').forEach((btn) => {
@@ -2962,10 +2928,811 @@ function mgBuildMath() {
         btn.classList.add('wrong');
         btn.disabled = true;
         SFX.mgBad();
-        const note = $('#mgNote');
-        if (note) note.textContent = '다시! 남은 보기에서 고르세요';
+        mgNote('다시! 남은 보기에서 고르세요');
       }
     });
+  });
+}
+
+/* ---- 3) 🃏 카드 짝 맞추기 — tier1 4장2쌍 / tier2 6장3쌍 / tier3 8장4쌍 ---- */
+function mgPairsFace(i) {
+  const p = MG && MG.pairs;
+  const el = $(`#mgPairs .pr-card[data-i="${i}"]`);
+  if (!p || !el) return;
+  el.classList.add('open');
+  el.textContent = p.deck[i].e;
+}
+function mgPairsTap(i) {
+  if (!MG || MG.done || !MG.pairs) return;
+  const p = MG.pairs;
+  if (p.lock || p.matched.has(i)) return;
+  const el = $(`#mgPairs .pr-card[data-i="${i}"]`);
+  if (!el || el.classList.contains('open')) return;
+  mgPairsFace(i);
+  SFX.mgGood();
+  if (p.first < 0) { p.first = i; return; }
+  const a = p.first;
+  const b = i;
+  p.first = -1;
+  if (p.deck[a].pi === p.deck[b].pi) {
+    p.matched.add(a);
+    p.matched.add(b);
+    [a, b].forEach((x) => { const e = $(`#mgPairs .pr-card[data-i="${x}"]`); if (e) e.classList.add('matched'); });
+    const need = p.deck.length / 2;
+    mgNote(`짝 발견! ${p.matched.size / 2}/${need}쌍`);
+    if (p.matched.size >= p.deck.length) mgSettle(true);
+  } else {
+    p.lock = true;
+    SFX.mgBad();
+    mgLater(() => {
+      if (!MG || !MG.pairs) return;
+      [a, b].forEach((x) => {
+        const e = $(`#mgPairs .pr-card[data-i="${x}"]`);
+        if (e) { e.classList.remove('open'); e.textContent = '?'; }
+      });
+      MG.pairs.lock = false;
+    }, 460);
+  }
+}
+function mgBuildPairs() {
+  const tier = MG.tier;
+  const pairsN = tier === 1 ? 2 : tier === 2 ? 3 : 4;
+  const total = pairsN * 2;
+  const pool = mgShuffle(['🍎', '🍇', '🍓', '🍋', '🍑', '🥝', '🍒', '🍊']).slice(0, pairsN);
+  const deck = [];
+  pool.forEach((e, pi) => { deck.push({ e, pi }); deck.push({ e, pi }); });
+  mgShuffle(deck);
+  const cols = total === 4 ? 2 : total === 6 ? 3 : 4;
+  MG.pairs = { deck, first: -1, lock: false, matched: new Set() };
+  $('#mgBody').innerHTML = `<div class="mg-pairs" id="mgPairs" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${total === 4 ? 196 : 208}px)"></div>
+    <div class="mg-note" id="mgNote">같은 그림 카드 2장을 찾으세요 · 0/${pairsN}쌍</div>`;
+  const grid = $('#mgPairs');
+  deck.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pr-card';
+    b.dataset.i = i;
+    b.textContent = '?';
+    b.addEventListener('click', () => mgPairsTap(i));
+    grid.appendChild(b);
+  });
+}
+
+/* ---- 4) 🔢 순서대로 누르기 — tier1 1~4 / tier2 1~6 / tier3 1~9 ---- */
+function mgSeqTap(v, btn) {
+  if (!MG || MG.done || !MG.seq) return;
+  const s = MG.seq;
+  if (v === s.next) {
+    btn.classList.add('done');
+    btn.disabled = true;
+    SFX.mgGood();
+    s.next++;
+    if (s.next > s.n) { mgNote('완료!'); mgSettle(true); return; }
+    mgNote(`다음 숫자: ${s.next} (${s.next - 1}/${s.n})`);
+  } else {
+    SFX.mgBad();
+    mgBadFlash(btn);
+  }
+}
+function mgBuildSeq() {
+  const tier = MG.tier;
+  const n = tier === 1 ? 4 : tier === 2 ? 6 : 9;
+  const cols = n === 4 ? 2 : 3;
+  const nums = mgShuffle(Array.from({ length: n }, (_, i) => i + 1));
+  MG.seq = { n, next: 1 };
+  $('#mgBody').innerHTML = `<div class="mg-seq" id="mgSeq" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${n === 4 ? 148 : 174}px)">${nums.map((v) => `<button type="button" class="sq-cell" data-v="${v}">${v}</button>`).join('')}</div>
+    <div class="mg-note" id="mgNote">흩어진 숫자를 1부터 순서대로 누르세요! 다음: 1</div>`;
+  $('#mgSeq').querySelectorAll('.sq-cell').forEach((b) => b.addEventListener('click', () => mgSeqTap(+b.dataset.v, b)));
+}
+
+/* ---- 5) 🎨 다른 색 칸 찾기 — tier1 2×2 / tier2 3×3 / tier3 4×4(색 차이 감소) ---- */
+function mgColorTap(i, btn) {
+  if (!MG || MG.done || !MG.color) return;
+  if (i === MG.color.target) {
+    SFX.mgGood();
+    btn.classList.add('right');
+    mgSettle(true);
+  } else {
+    SFX.mgBad();
+    mgBadFlash(btn);
+  }
+}
+function mgBuildColor() {
+  const tier = MG.tier;
+  const N = tier === 1 ? 2 : tier === 2 ? 3 : 4;
+  const diff = tier === 1 ? 17 : tier === 2 ? 10 : 5.5;
+  const h = ri(0, 359), sat = ri(62, 84), l = ri(46, 62);
+  const l2 = clamp(l + (Math.random() < 0.5 ? diff : -diff), 26, 82);
+  const target = ri(0, N * N - 1);
+  MG.color = { N, target };
+  const w = N === 2 ? 132 : N === 3 ? 156 : 168;
+  const cells = [];
+  for (let i = 0; i < N * N; i++) {
+    const bg = `hsl(${h} ${sat}% ${i === target ? l2 : l}%)`;
+    cells.push(`<button type="button" class="cl-cell" data-i="${i}" data-target="${i === target ? 1 : 0}" style="background:${bg}"></button>`);
+  }
+  $('#mgBody').innerHTML = `<div class="mg-color" id="mgColor" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${w}px)">${cells.join('')}</div>
+    <div class="mg-note" id="mgNote">다른 색 1칸을 찾아 누르세요!</div>`;
+  $('#mgColor').querySelectorAll('.cl-cell').forEach((b) => b.addEventListener('click', () => mgColorTap(+b.dataset.i, b)));
+}
+
+/* ---- 6) 🔨 몬스터 두더지 잡기 — tier1 3마리 / tier2 5마리 / tier3 7마리 + 💣 폭탄 ---- */
+function mgMoleNext() {
+  if (!MG || MG.done || !MG.mole) return;
+  const m = MG.mole;
+  if (m.caught >= m.need) return;
+  if (!m.queue.length) m.queue.push('mole');
+  const kind = m.queue.shift();
+  let h = ri(0, 8);
+  let guard = 0;
+  while (h === m.lastHole && guard++ < 12) h = ri(0, 8);
+  m.lastHole = h;
+  const el = $(`#mgMole .ml-hole[data-h="${h}"]`);
+  if (!el) return;
+  m.active = { h, kind };
+  el.className = 'ml-hole up ' + kind;
+  el.dataset.kind = kind;
+  el.textContent = kind === 'mole' ? '👾' : '💣';
+  m.timerId = mgLater(() => {
+    if (!MG || !MG.mole || !MG.mole.active || MG.mole.active.h !== h) return;
+    const cur = $(`#mgMole .ml-hole[data-h="${h}"]`);
+    if (cur) { cur.className = 'ml-hole'; cur.textContent = ''; delete cur.dataset.kind; }
+    if (kind === 'mole') m.queue.push('mole');   // 놓친 몬스터는 다시 기회
+    m.active = null;
+    m.timerId = mgLater(mgMoleNext, 110);
+  }, m.upTime);
+}
+function mgMoleTap(h) {
+  if (!MG || MG.done || !MG.mole) return;
+  const m = MG.mole;
+  const el = $(`#mgMole .ml-hole[data-h="${h}"]`);
+  if (!el || !el.classList.contains('up')) return;
+  const kind = el.dataset.kind;
+  if (kind === 'bomb') {
+    SFX.mgBad();
+    shake($('#mgPanel'), 6);
+    mgSettle(false, '💥 폭탄을 눌렀어요!');
+    return;
+  }
+  m.caught++;
+  mgCancel(m.timerId);
+  m.active = null;
+  SFX.mgGood();
+  el.className = 'ml-hole caught';
+  el.textContent = '💥';
+  delete el.dataset.kind;
+  mgNote(`몬스터 ${m.caught}/${m.need} 잡기${m.bombs ? ' · 💣는 누르면 실패!' : ''}`);
+  if (m.caught >= m.need) { mgSettle(true); return; }
+  mgLater(() => {
+    if (!MG || !MG.mole) return;
+    el.className = 'ml-hole';
+    el.textContent = '';
+  }, 200);
+  m.timerId = mgLater(mgMoleNext, 230);
+}
+function mgBuildMole() {
+  const tier = MG.tier;
+  const need = tier === 1 ? 3 : tier === 2 ? 5 : 7;
+  const bombs = tier === 3;
+  const upTime = tier === 1 ? 780 : tier === 2 ? 720 : 640;
+  const queue = [];
+  for (let i = 0; i < need; i++) queue.push('mole');
+  if (bombs) { for (let i = 0; i < 4; i++) queue.push('bomb'); }
+  mgShuffle(queue);
+  if (queue[0] === 'bomb') { const mi = queue.indexOf('mole'); if (mi > 0) { [queue[0], queue[mi]] = [queue[mi], queue[0]]; } }
+  MG.mole = { need, caught: 0, bombs, upTime, queue, active: null, lastHole: -1, timerId: 0 };
+  $('#mgBody').innerHTML = `<div class="mg-mole" id="mgMole">${Array.from({ length: 9 }, (_, i) => `<button type="button" class="ml-hole" data-h="${i}"></button>`).join('')}</div>
+    <div class="mg-note" id="mgNote">몬스터 0/${need} 잡기${bombs ? ' · 💣는 누르면 실패!' : ''}</div>`;
+  $('#mgMole').querySelectorAll('.ml-hole').forEach((el) => el.addEventListener('click', () => mgMoleTap(+el.dataset.h)));
+  mgMoleNext();
+}
+
+/* ---- 7) 💡 반짝이 순서 기억 — tier1 3칸 / tier2 4칸 / tier3 5칸 (시범 중 타이머 일시정지) ---- */
+function mgSimonDemo() {
+  const s = MG && MG.simon;
+  if (!s) return;
+  s.phase = 'demo';
+  mgTimerSet(false);
+  $('#mgSimon').querySelectorAll('.sm-pad').forEach((el) => el.classList.remove('lit', 'bad'));
+  mgNote(`잘 보고 기억하세요… (${s.seq.length}칸)`);
+  const step = 470;
+  s.seq.forEach((p, i) => {
+    mgLater(() => {
+      const el = $(`#mgSimon .sm-pad[data-p="${p}"]`);
+      if (el) { el.classList.add('lit'); SFX.tone(440 + p * 130, 0.14, 'triangle', 0.12); }
+      mgLater(() => { if (el) el.classList.remove('lit'); }, 270);
+    }, 350 + i * step);
+  });
+  mgLater(() => {
+    if (!MG || !MG.simon) return;
+    MG.simon.phase = 'input';
+    MG.simon.idx = 0;
+    mgTimerSet(true);
+    mgNote(`순서대로 눌러 보세요! 0/${MG.simon.seq.length}`);
+  }, 350 + s.seq.length * step + 250);
+}
+function mgSimonTap(p) {
+  if (!MG || MG.done || !MG.simon) return;
+  const s = MG.simon;
+  if (s.phase !== 'input') return;
+  const el = $(`#mgSimon .sm-pad[data-p="${p}"]`);
+  if (p === s.seq[s.idx]) {
+    SFX.mgGood();
+    if (el) {
+      el.classList.add('lit');
+      mgLater(() => { if (el) el.classList.remove('lit'); }, 170);
+    }
+    s.idx++;
+    mgNote(`순서대로 눌러 보세요! ${s.idx}/${s.seq.length}`);
+    if (s.idx >= s.seq.length) mgSettle(true);
+  } else {
+    SFX.mgBad();
+    mgBadFlash(el);
+    mgSettle(false, '🙈 순서가 달라요!');
+  }
+}
+function mgBuildSimon() {
+  const tier = MG.tier;
+  const len = tier === 1 ? 3 : tier === 2 ? 4 : 5;
+  const pads = ['#ff5d7a', '#ffd23d', '#57e39b', '#5aa9ff'];
+  const seq = Array.from({ length: len }, () => ri(0, 3));
+  if (len > 1 && seq.every((v) => v === seq[0])) seq[0] = (seq[0] + 1) % 4;
+  MG.simon = { seq, pads, phase: 'demo', idx: 0 };
+  $('#mgBody').innerHTML = `<div class="mg-simon" id="mgSimon">${pads.map((c, i) => `<button type="button" class="sm-pad" data-p="${i}" style="--pad:${c}"></button>`).join('')}</div>
+    <div class="mg-note" id="mgNote">잘 보고 기억하세요… (${len}칸)</div>`;
+  $('#mgSimon').querySelectorAll('.sm-pad').forEach((el) => el.addEventListener('click', () => mgSimonTap(+el.dataset.p)));
+  mgTimerSet(false);
+  mgSimonDemo();
+}
+
+/* ---- 8) 🔍 숨은 다른 그림 찾기 — tier1 3×3 / tier2 4×4 / tier3 5×4 ---- */
+function mgOddTap(i, btn) {
+  if (!MG || MG.done || !MG.odd) return;
+  if (i === MG.odd.target) {
+    SFX.mgGood();
+    btn.classList.add('right');
+    mgSettle(true);
+  } else {
+    SFX.mgBad();
+    mgBadFlash(btn);
+  }
+}
+function mgBuildOdd() {
+  const tier = MG.tier;
+  const cols = tier === 1 ? 3 : tier === 2 ? 4 : 5;
+  const rows = tier === 1 ? 3 : 4;
+  const total = cols * rows;
+  const sets = [['🍎', '🍏'], ['🍊', '🍋'], ['🐶', '🐱'], ['🌙', '⭐'], ['🍓', '🍒'], ['🐻', '🐼'], ['🍇', '🫐'], ['🌸', '🌺'], ['🐸', '🐢'], ['⚽', '🏀']];
+  const [base, other] = pick(sets);
+  const target = ri(0, total - 1);
+  MG.odd = { target, cols };
+  const cells = [];
+  for (let i = 0; i < total; i++) cells.push(`<button type="button" class="od-cell" data-i="${i}" data-odd="${i === target ? 1 : 0}">${i === target ? other : base}</button>`);
+  $('#mgBody').innerHTML = `<div class="mg-odd od-c${cols}" id="mgOdd" style="grid-template-columns:repeat(${cols},1fr)">${cells.join('')}</div>
+    <div class="mg-note" id="mgNote">같은 그림 속 다른 그림 1개를 찾으세요!</div>`;
+  $('#mgOdd').querySelectorAll('.od-cell').forEach((b) => b.addEventListener('click', () => mgOddTap(+b.dataset.i, b)));
+}
+
+/* ---- 9) 🧭 화살표 방향 누르기 — tier1 4개 / tier2 6개 / tier3 8개 ---- */
+const MG_ARROW_ICO = { up: '↑', down: '↓', left: '←', right: '→' };
+function mgArrowTap(d, btn) {
+  if (!MG || MG.done || !MG.arrow) return;
+  const a = MG.arrow;
+  if (d === a.seq[a.idx]) {
+    SFX.mgGood();
+    const chip = $(`#mgArrows .ar-chip[data-i="${a.idx}"]`);
+    if (chip) { chip.classList.add('done'); chip.classList.remove('cur'); }
+    a.idx++;
+    const next = $(`#mgArrows .ar-chip[data-i="${a.idx}"]`);
+    if (next) next.classList.add('cur');
+    if (a.idx >= a.seq.length) { mgSettle(true); return; }
+    mgNote(`화살표 순서대로! ${a.idx}/${a.seq.length}`);
+  } else {
+    SFX.mgBad();
+    mgBadFlash(btn);
+  }
+}
+function mgBuildArrow() {
+  const tier = MG.tier;
+  const n = tier === 1 ? 4 : tier === 2 ? 6 : 8;
+  const dirs = ['up', 'down', 'left', 'right'];
+  const seq = Array.from({ length: n }, () => pick(dirs));
+  MG.arrow = { seq, idx: 0 };
+  $('#mgBody').innerHTML = `<div class="mg-arrows" id="mgArrows">${seq.map((d, i) => `<span class="ar-chip${i === 0 ? ' cur' : ''}" data-i="${i}">${MG_ARROW_ICO[d]}</span>`).join('')}</div>
+    <div class="mg-dpad" id="mgDpad">${['up', 'left', 'down', 'right'].map((d) => `<button type="button" class="ar-btn" data-d="${d}">${MG_ARROW_ICO[d]}</button>`).join('')}</div>
+    <div class="mg-note" id="mgNote">표시된 화살표를 순서대로 방향 버튼으로 누르세요! 0/${n}</div>`;
+  $('#mgDpad').querySelectorAll('.ar-btn').forEach((b) => b.addEventListener('click', () => mgArrowTap(b.dataset.d, b)));
+}
+
+/* ---- 10) 🎴 운빨 3카드 뽑기 — tier1~2 3장(성공2·꽝1) / tier3 4장(성공2·꽝2), 완전 랜덤 ---- */
+function mgLuckTap(i, btn) {
+  if (!MG || MG.done || !MG.luck3 || MG.luck3.picked) return;
+  const l = MG.luck3;
+  l.picked = true;
+  const kind = l.cards[i];
+  btn.classList.add('open', kind);
+  btn.textContent = kind === 'good' ? '✨' : '💀';
+  if (kind === 'good') { SFX.mgGood(); mgSettle(true); }
+  else { SFX.mgBad(); mgSettle(false, '💀 꽝… 운이 없었어요!'); }
+}
+function mgBuildLuck3() {
+  const tier = MG.tier;
+  const n = tier === 3 ? 4 : 3;
+  const bad = n - 2;
+  const cards = mgShuffle(Array.from({ length: n }, (_, i) => (i < 2 ? 'good' : 'bad')));
+  MG.luck3 = { cards, picked: false };
+  $('#mgBody').innerHTML = `<div class="mg-luck" id="mgLuck" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${n === 4 ? 214 : 200}px)">${cards.map((c, i) => `<button type="button" class="lk-card" data-i="${i}" data-kind="${c}">🎴</button>`).join('')}</div>
+    <div class="mg-note" id="mgNote">운빨! 카드를 골라 보세요 · 성공 2 · 꽝 ${bad}</div>`;
+  $('#mgLuck').querySelectorAll('.lk-card').forEach((b) => b.addEventListener('click', () => mgLuckTap(+b.dataset.i, b)));
+}
+
+/* ---- 11) 🥁 리듬 박자 따라 치기 — 시범 리듬을 먼저 보여 주고, 2번 중 1번 성공 (허용 오차 ±260ms) ---- */
+const MG_BEAT_TOL = 260;
+function mgBeatArmWatchdog() {
+  const b = MG && MG.beat;
+  if (!b) return;
+  mgCancel(b.wd);
+  const exp = b.gaps[b.hit - 1];
+  b.wd = mgLater(() => {
+    if (!MG || !MG.beat) return;
+    const b2 = MG.beat;
+    if (b2.phase === 'input') { b2.wd = 0; mgBeatFail('박자를 놓쳤어요!'); }
+  }, exp + MG_BEAT_TOL + 90);
+}
+function mgBeatStartDemo() {
+  const b = MG && MG.beat;
+  if (!b) return;
+  mgCancel(b.wd);
+  b.wd = 0;
+  b.phase = 'demo';
+  b.hit = 0;
+  b.lastTap = 0;
+  mgTimerSet(false);
+  const wrap = $('#mgBeatDots');
+  if (wrap) wrap.querySelectorAll('.bt-dot').forEach((d) => d.classList.remove('lit', 'done'));
+  const tapBtn = $('#mgBeatTap');
+  if (tapBtn) tapBtn.disabled = true;
+  mgNote(`🔊 시범 리듬을 잘 들어 보세요! (${b.beats}박)`);
+  let t = 520;
+  for (let i = 0; i < b.beats; i++) {
+    if (i > 0) t += b.gaps[i - 1];
+    const at = t;
+    mgLater(() => {
+      if (!MG || !MG.beat) return;
+      const el = $(`#mgBeatDots .bt-dot[data-i="${i}"]`);
+      if (el) { el.classList.add('lit'); }
+      SFX.tone(620 + (i % 2) * 140, 0.1, 'triangle', 0.14);
+      mgLater(() => { if (el) el.classList.remove('lit'); }, 150);
+    }, at);
+  }
+  mgLater(() => {
+    if (!MG || !MG.beat) return;
+    const b2 = MG.beat;
+    b2.phase = 'input';
+    b2.hit = 0;
+    b2.lastTap = 0;
+    if (tapBtn) tapBtn.disabled = false;
+    mgTimerSet(true);
+    mgNote(`이제 따라 치세요! 기회 ${b2.chances}/2` + (b2.chances === 1 ? ' — 마지막 기회!' : ''));
+  }, t + 520);
+}
+function mgBeatFail(reason) {
+  if (!MG || MG.done || !MG.beat) return;
+  const b = MG.beat;
+  if (b.phase !== 'input') return;
+  b.phase = 'fail';
+  mgCancel(b.wd);
+  b.wd = 0;
+  mgTimerSet(false);
+  b.chances--;
+  SFX.mgBad();
+  const tapBtn = $('#mgBeatTap');
+  if (tapBtn) tapBtn.disabled = true;
+  if (b.chances <= 0) { mgSettle(false, '❌ 아쉬워요! 박자를 놓쳤어요'); return; }
+  mgNote(`❌ ${reason} 남은 기회 ${b.chances}/2 — 시범을 다시 들려드려요!`);
+  mgLater(() => { if (MG && MG.beat) mgBeatStartDemo(); }, 900);
+}
+function mgBeatTap() {
+  if (!MG || MG.done || !MG.beat) return;
+  const b = MG.beat;
+  if (b.phase !== 'input') return;
+  const now = performance.now();
+  if (b.hit === 0) {
+    b.hit = 1;
+    b.lastTap = now;
+    const dot = $('#mgBeatDots .bt-dot[data-i="0"]');
+    if (dot) { dot.classList.add('done'); dot.classList.remove('lit'); }
+    SFX.mgGood();
+    mgNote(`좋아요! ${b.hit}/${b.beats}박`);
+    mgBeatArmWatchdog();
+    return;
+  }
+  const gap = now - b.lastTap;
+  const exp = b.gaps[b.hit - 1];
+  if (Math.abs(gap - exp) <= MG_BEAT_TOL) {
+    const d = $(`#mgBeatDots .bt-dot[data-i="${b.hit}"]`);
+    if (d) { d.classList.add('done'); d.classList.remove('lit'); }
+    b.hit++;
+    b.lastTap = now;
+    SFX.mgGood();
+    mgNote(`좋아요! ${b.hit}/${b.beats}박`);
+    if (b.hit >= b.beats) { mgCancel(b.wd); b.wd = 0; mgSettle(true); return; }
+    mgBeatArmWatchdog();
+  } else {
+    mgBeatFail(gap < exp ? '너무 빨랐어요!' : '박자가 조금 어긋났어요!');
+  }
+}
+function mgBuildBeat() {
+  const tier = MG.tier;
+  const gaps = tier === 1 ? [560, 560, 560] : tier === 2 ? [560, 560, 300, 560] : [540, 540, 300, 300, 540];
+  const beats = gaps.length + 1;
+  MG.beat = { gaps, beats, chances: 2, hit: 0, phase: 'demo', lastTap: 0, wd: 0 };
+  $('#mgBody').innerHTML = `<div class="mg-beat-dots" id="mgBeatDots">${Array.from({ length: beats }, (_, i) => `<span class="bt-dot" data-i="${i}">${i + 1}</span>`).join('')}</div>
+    <button type="button" class="mg-tap" id="mgBeatTap" disabled>🥁 탭!</button>
+    <button type="button" class="mg-beat-again" id="mgBeatAgain">🔊 시범 다시 듣기</button>
+    <div class="mg-note" id="mgNote">시범 리듬을 먼저 들어 보세요…</div>`;
+  $('#mgBeatTap').addEventListener('click', mgBeatTap);
+  $('#mgBeatAgain').addEventListener('click', () => {
+    if (!MG || MG.done || !MG.beat || MG.beat.phase === 'demo' || MG.beat.phase === 'fail') return;
+    mgBeatStartDemo();
+  });
+  mgTimerSet(false);
+  mgBeatStartDemo();
+}
+
+/* ---- 12) 🧩 미니 스도쿠 — 유일해 검증 · tier1 4×4(힌트 11+) / tier2 4×4(힌트 8~9) / tier3 6×6(2×3 블록) ---- */
+function mgSudokuOk(g, pos, v, N, boxR, boxC) {
+  const r = Math.floor(pos / N), c = pos % N;
+  for (let i = 0; i < N; i++) {
+    if (g[r * N + i] === v) return false;
+    if (g[i * N + c] === v) return false;
+  }
+  const r0 = Math.floor(r / boxR) * boxR, c0 = Math.floor(c / boxC) * boxC;
+  for (let y = r0; y < r0 + boxR; y++) for (let x = c0; x < c0 + boxC; x++) if (g[y * N + x] === v) return false;
+  return true;
+}
+function mgSudokuCount(grid, N, boxR, boxC, limit) {
+  const g = grid.slice();
+  let count = 0;
+  const solve = () => {
+    if (count >= limit) return;
+    let pos = -1;
+    for (let i = 0; i < g.length; i++) if (!g[i]) { pos = i; break; }
+    if (pos < 0) { count++; return; }
+    for (let v = 1; v <= N; v++) {
+      if (mgSudokuOk(g, pos, v, N, boxR, boxC)) {
+        g[pos] = v; solve(); g[pos] = 0;
+        if (count >= limit) return;
+      }
+    }
+  };
+  solve();
+  return count;
+}
+function mgSudokuFull(N, boxR, boxC) {
+  const g = Array(N * N).fill(0);
+  const fill = () => {
+    let pos = -1;
+    for (let i = 0; i < g.length; i++) if (!g[i]) { pos = i; break; }
+    if (pos < 0) return true;
+    const vals = mgShuffle(Array.from({ length: N }, (_, i) => i + 1));
+    for (const v of vals) {
+      if (mgSudokuOk(g, pos, v, N, boxR, boxC)) {
+        g[pos] = v;
+        if (fill()) return true;
+        g[pos] = 0;
+      }
+    }
+    return false;
+  };
+  fill();
+  return g;
+}
+function mgSudokuMake(tier) {
+  const N = tier === 3 ? 6 : 4;
+  const boxR = 2;
+  const boxC = tier === 3 ? 3 : 2;
+  const targetBlanks = tier === 1 ? 4 : tier === 2 ? ri(7, 8) : 6;
+  const full = mgSudokuFull(N, boxR, boxC);
+  const puzzle = full.slice();
+  const order = mgShuffle(Array.from({ length: N * N }, (_, i) => i));
+  let blanks = 0;
+  for (const pos of order) {
+    if (blanks >= targetBlanks) break;
+    const keep = puzzle[pos];
+    puzzle[pos] = 0;
+    if (mgSudokuCount(puzzle, N, boxR, boxC, 2) === 1) blanks++;
+    else puzzle[pos] = keep;
+  }
+  return { N, boxR, boxC, full, puzzle, blanks };
+}
+function mgSudokuGridHTML() {
+  const s = MG.sudoku;
+  const { N, boxR, boxC, puzzle, grid } = s;
+  const out = [];
+  for (let i = 0; i < N * N; i++) {
+    const r = Math.floor(i / N), c = i % N;
+    const given = puzzle[i] !== 0;
+    const val = grid[i];
+    const cls = ['sd-cell'];
+    if (given) cls.push('given');
+    else if (val) cls.push('filled');
+    else { cls.push('blank'); if (i === s.cur) cls.push('cur'); }
+    if (c % boxC === boxC - 1 && c !== N - 1) cls.push('br');
+    if (r % boxR === boxR - 1 && r !== N - 1) cls.push('bb');
+    out.push(`<div class="${cls.join(' ')}" data-i="${i}">${val || '?'}</div>`);
+  }
+  return out.join('');
+}
+function mgSudokuRefresh() {
+  const wrap = $('#mgSudokuWrap');
+  if (wrap) wrap.innerHTML = mgSudokuGridHTML();
+}
+function mgSudokuLeft() {
+  const s = MG.sudoku;
+  let n = 0;
+  for (let i = 0; i < s.puzzle.length; i++) if (s.puzzle[i] === 0 && !s.grid[i]) n++;
+  return n;
+}
+function mgSudokuTap(n) {
+  if (!MG || MG.done || !MG.sudoku) return;
+  const s = MG.sudoku;
+  const pos = s.cur;
+  if (pos < 0) return;
+  const btn = $(`#mgSdNums .sd-num[data-n="${n}"]`);
+  if (n === s.full[pos]) {
+    s.grid[pos] = n;
+    SFX.mgGood();
+    s.cur = s.grid.findIndex((v, i) => s.puzzle[i] === 0 && !v);
+    if (s.cur < 0) { mgSudokuRefresh(); mgSettle(true); return; }
+    mgSudokuRefresh();
+    mgNote(`? 빈칸을 채워 보세요 · 남은 빈칸 ${mgSudokuLeft()}개`);
+  } else {
+    SFX.mgBad();
+    mgBadFlash(btn);
+    mgNote('다시! 가로·세로·블록에 겹치지 않는 숫자를 찾아보세요');
+  }
+}
+function mgBuildSudoku() {
+  const made = mgSudokuMake(MG.tier);
+  MG.sudoku = { ...made, grid: made.puzzle.slice(), cur: made.puzzle.findIndex((v) => v === 0) };
+  const N = made.N;
+  $('#mgBody').innerHTML = `<div class="mg-sudoku-wrap" id="mgSudokuWrap"><div class="mg-sudoku sd-n${N}" id="mgSudoku" style="grid-template-columns:repeat(${N},1fr)">${mgSudokuGridHTML()}</div></div>
+    <div class="mg-sd-nums" id="mgSdNums">${Array.from({ length: N }, (_, i) => `<button type="button" class="sd-num" data-n="${i + 1}">${i + 1}</button>`).join('')}</div>
+    <div class="mg-note" id="mgNote">? 빈칸을 채워 보세요 · 힌트 ${N * N - made.blanks}개 · 남은 빈칸 ${mgSudokuLeft()}개</div>`;
+  $('#mgSdNums').querySelectorAll('.sd-num').forEach((b) => b.addEventListener('click', () => mgSudokuTap(+b.dataset.n)));
+}
+
+/* ---- 13) 🧱 테트리스 빈칸 채우기 — 상단 판의 빈 구멍에 딱 맞는 조각 선택 (tier3은 유사·회전 조각 4개) ---- */
+const MG_TB_SHAPES = {
+  I: [[0, 0], [1, 0], [2, 0], [3, 0]],
+  O: [[0, 0], [1, 0], [0, 1], [1, 1]],
+  T: [[0, 0], [1, 0], [2, 0], [1, 1]],
+  L: [[0, 0], [1, 0], [2, 0], [2, 1]],
+  J: [[0, 0], [1, 0], [2, 0], [0, 1]],
+  S: [[1, 0], [2, 0], [0, 1], [1, 1]],
+  Z: [[0, 0], [1, 0], [1, 1], [2, 1]],
+};
+function mgTbNorm(cells) {
+  const minX = Math.min(...cells.map((c) => c[0]));
+  const minY = Math.min(...cells.map((c) => c[1]));
+  return cells.map(([x, y]) => [x - minX, y - minY]).sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));
+}
+function mgTbKey(cells) {
+  return mgTbNorm(cells).map((c) => c.join(',')).join(';');
+}
+function mgTbRot(cells) { return mgTbNorm(cells.map(([x, y]) => [y, -x])); }
+function mgTbMirror(cells) { return mgTbNorm(cells.map(([x, y]) => [-x, y])); }
+function mgTbVariants(name, limit) {
+  const base = MG_TB_SHAPES[name];
+  const seen = new Set([mgTbKey(base)]);
+  const out = [];
+  const mirrors = [base, mgTbMirror(base)];
+  for (const m of mirrors) {
+    let c = mgTbNorm(m);
+    for (let r = 0; r < 4; r++) {
+      c = mgTbRot(c);
+      const k = mgTbKey(c);
+      if (!seen.has(k)) { seen.add(k); out.push(c); if (out.length >= limit) return out; }
+    }
+  }
+  return out;
+}
+function mgTbBounds(cells) {
+  return { w: Math.max(...cells.map((c) => c[0])) + 1, h: Math.max(...cells.map((c) => c[1])) + 1 };
+}
+function mgTbTap(btn) {
+  if (!MG || MG.done || !MG.tetris) return;
+  if (btn.dataset.correct === '1') {
+    SFX.mgGood();
+    btn.classList.add('right');
+    mgSettle(true);
+  } else {
+    SFX.mgBad();
+    mgBadFlash(btn);
+    mgNote('다시! 빈 구멍의 모양과 똑같은 조각을 고르세요');
+  }
+}
+function mgBuildTetris() {
+  const tier = MG.tier;
+  const optionN = tier === 1 ? 3 : 4;
+  const names = Object.keys(MG_TB_SHAPES);
+  let correctName = pick(names);
+  if (tier === 3) correctName = pick(['T', 'L', 'J', 'S', 'Z']);
+  const correct = mgTbNorm(MG_TB_SHAPES[correctName]);
+  const correctKey = mgTbKey(correct);
+  const options = [{ cells: correct, correct: true }];
+  const usedKeys = new Set([correctKey]);
+  if (tier === 3) {
+    for (const v of mgTbVariants(correctName, 3)) {
+      options.push({ cells: v, correct: false });
+      usedKeys.add(mgTbKey(v));
+    }
+  }
+  let guard = 0;
+  while (options.length < optionN && guard++ < 50) {
+    const nm = pick(names);
+    const c = mgTbNorm(MG_TB_SHAPES[nm]);
+    const k = mgTbKey(c);
+    if (usedKeys.has(k)) continue;
+    usedKeys.add(k);
+    options.push({ cells: c, correct: false });
+  }
+  mgShuffle(options);
+  const bb = mgTbBounds(correct);
+  const BW = 4, BH = 4;
+  const hx = ri(0, BW - bb.w);
+  const hy = ri(0, BH - bb.h);
+  const holeSet = new Set(correct.map(([x, y]) => (hy + y) * BW + (hx + x)));
+  const palette = ['#ff7a9c', '#ffd166', '#7bdff2', '#b28dff', '#7ee081', '#ffa45c'];
+  const board = [];
+  for (let i = 0; i < BW * BH; i++) {
+    if (holeSet.has(i)) board.push(`<div class="tb-cell hole" data-hole="1"></div>`);
+    else board.push(`<div class="tb-cell fill" style="--c:${palette[(Math.floor(i / BW) + (i % BW)) % palette.length]}"></div>`);
+  }
+  const optHTML = options.map((o, oi) => {
+    const b = mgTbBounds(o.cells);
+    const set = new Set(o.cells.map(([x, y]) => y * b.w + x));
+    let mini = '';
+    for (let i = 0; i < b.w * b.h; i++) mini += `<i class="${set.has(i) ? 'on' : 'off'}"></i>`;
+    return `<button type="button" class="tb-opt" data-oi="${oi}" data-correct="${o.correct ? 1 : 0}" data-shape="${o.cells.map((c) => c.join(',')).join(';')}"><span class="tb-mini" style="grid-template-columns:repeat(${b.w},1fr)">${mini}</span></button>`;
+  }).join('');
+  MG.tetris = { correctName, optionN, BW, BH };
+  $('#mgBody').innerHTML = `<div class="mg-tb-board" id="mgTbBoard" style="grid-template-columns:repeat(${BW},1fr)">${board.join('')}</div>
+    <div class="mg-tb-opts" id="mgTbOpts">${optHTML}</div>
+    <div class="mg-note" id="mgNote">빈 구멍에 딱 들어맞는 조각을 고르세요!</div>`;
+  $('#mgTbOpts').querySelectorAll('.tb-opt').forEach((b) => b.addEventListener('click', () => mgTbTap(b)));
+}
+
+/* ---- 14) 〰️ 파이프 길 잇기 — 💧→🏁 파이프 타일을 탭해 90° 회전 (tier1 3×3·1~2칸 / tier2 3×3·2~3칸 / tier3 4×4·3~4칸) ---- */
+function mgPipeRot(bits, times = 1) {
+  let v = bits;
+  for (let i = 0; i < ((times % 4) + 4) % 4; i++) v = ((v << 1) | (v >> 3)) & 15;
+  return v;
+}
+function mgPipeDirBetween(a, b, N) {
+  const ar = Math.floor(a / N), ac = a % N, br = Math.floor(b / N), bc = b % N;
+  if (br === ar - 1) return 1;   // N
+  if (bc === ac + 1) return 2;   // E
+  if (br === ar + 1) return 4;   // S
+  return 8;                      // W
+}
+function mgPipeGenPath(N) {
+  const total = N * N, start = 0, goal = total - 1;
+  const minLen = N === 3 ? 5 : 7;
+  const maxLen = N === 3 ? 8 : 11;
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const path = [start];
+    const seen = new Set([start]);
+    const dfs = (cur) => {
+      if (cur === goal) return true;
+      if (path.length >= maxLen) return false;
+      const r = Math.floor(cur / N), c = cur % N;
+      const nb = mgShuffle([[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]]
+        .filter(([y, x]) => y >= 0 && y < N && x >= 0 && x < N)
+        .map(([y, x]) => y * N + x)
+        .filter((v) => !seen.has(v)));
+      for (const nxt of nb) {
+        seen.add(nxt); path.push(nxt);
+        if (dfs(nxt)) return true;
+        path.pop(); seen.delete(nxt);
+      }
+      return false;
+    };
+    if (dfs(start) && path.length >= minLen) return path.slice();
+  }
+  // 안전한 기본 경로 (ㄱ자)
+  const fallback = [];
+  for (let c = 0; c < N; c++) fallback.push(c);
+  for (let r = 1; r < N; r++) fallback.push(r * N + (N - 1));
+  return fallback;
+}
+function mgPipeConnected() {
+  const p = MG && MG.pipe;
+  if (!p) return false;
+  const { N, bits } = p;
+  const goal = N * N - 1;
+  const seen = new Set([0]);
+  const q = [0];
+  while (q.length) {
+    const cur = q.shift();
+    if (cur === goal) return true;
+    const r = Math.floor(cur / N), c = cur % N, b = bits[cur];
+    const checks = [
+      [b & 1, r - 1, c, 4], [b & 2, r, c + 1, 8], [b & 4, r + 1, c, 1], [b & 8, r, c - 1, 2],
+    ];
+    for (const [has, y, x, opp] of checks) {
+      if (!has || y < 0 || y >= N || x < 0 || x >= N) continue;
+      const nb = y * N + x;
+      if (seen.has(nb)) continue;
+      if (!(bits[nb] & opp)) continue;
+      seen.add(nb);
+      q.push(nb);
+    }
+  }
+  return seen.has(goal);
+}
+function mgPipeTileHTML(i) {
+  const p = MG.pipe;
+  const b = p.bits[i];
+  if (!b) return `<div class="pp-cell empty" data-i="${i}"></div>`;
+  const isStart = i === 0, isGoal = i === p.N * p.N - 1;
+  const arms = (b & 1 ? '<i class="pp-arm n"></i>' : '') + (b & 2 ? '<i class="pp-arm e"></i>' : '') + (b & 4 ? '<i class="pp-arm s"></i>' : '') + (b & 8 ? '<i class="pp-arm w"></i>' : '');
+  return `<button type="button" class="pp-cell tile pp-n${p.N}${isStart ? ' start' : ''}${isGoal ? ' goal' : ''}" data-i="${i}" data-bits="${b}"><span class="pp-core"></span>${arms}${isStart ? '<b class="pp-mark">💧</b>' : isGoal ? '<b class="pp-mark">🏁</b>' : ''}</button>`;
+}
+function mgPipeTap(i) {
+  if (!MG || MG.done || !MG.pipe) return;
+  const p = MG.pipe;
+  if (!p.bits[i]) return;
+  p.bits[i] = mgPipeRot(p.bits[i], 1);
+  SFX.ui();
+  const el = $(`#mgPipe .pp-cell[data-i="${i}"]`);
+  if (el) el.outerHTML = mgPipeTileHTML(i);
+  p.moves++;
+  if (mgPipeConnected()) {
+    p.bits.forEach((b, idx) => {
+      const c = $(`#mgPipe .pp-cell[data-i="${idx}"]`);
+      if (c && b) c.classList.add('flow');
+    });
+    mgSettle(true);
+  } else {
+    mgNote(`파이프를 돌려 💧 → 🏁 길을 이으세요! (${p.scrambled}칸 회전)`);
+  }
+}
+function mgBuildPipe() {
+  const tier = MG.tier;
+  const N = tier === 3 ? 4 : 3;
+  const K = tier === 1 ? ri(1, 2) : tier === 2 ? ri(2, 3) : ri(3, 4);
+  const path = mgPipeGenPath(N);
+  const sol = Array(N * N).fill(0);
+  path.forEach((cur, idx) => {
+    let b = 0;
+    if (idx > 0) b |= mgPipeDirBetween(cur, path[idx - 1], N);
+    if (idx < path.length - 1) b |= mgPipeDirBetween(cur, path[idx + 1], N);
+    sol[cur] = b;
+  });
+  const bits = sol.slice();
+  const picks = mgShuffle(path.slice()).slice(0, Math.min(K, path.length));
+  picks.forEach((idx) => {
+    if (!sol[idx]) return;
+    let times = ri(1, 3);
+    let guard = 0;
+    while (mgPipeRot(sol[idx], times) === sol[idx] && guard++ < 4) times = ri(1, 3);
+    if (mgPipeRot(sol[idx], times) === sol[idx]) return;
+    bits[idx] = mgPipeRot(sol[idx], times);
+  });
+  if (mgPipeConnected()) {
+    // 혹시 처음부터 연결돼 있으면 한 칸 더 틀어 놓는다
+    const idx = pick(picks);
+    bits[idx] = mgPipeRot(bits[idx], 1);
+  }
+  MG.pipe = { N, path, sol, bits, scrambled: picks.length, moves: 0 };
+  const w = N === 3 ? 150 : 176;
+  $('#mgBody').innerHTML = `<div class="mg-pipe" id="mgPipe" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${w}px)">${bits.map((_, i) => mgPipeTileHTML(i)).join('')}</div>
+    <div class="mg-note" id="mgNote">파이프를 탭해 90° 회전! 💧 → 🏁 길을 이으세요 (${picks.length}칸 회전)</div>`;
+  $('#mgPipe').addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('.pp-cell.tile') : null;
+    if (b) mgPipeTap(+b.dataset.i);
   });
 }
 
