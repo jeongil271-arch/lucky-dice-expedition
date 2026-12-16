@@ -2692,11 +2692,15 @@ function mgShow(info, limit, tier) {
   // 실제 화면 좌표를 재서 맞춰야 짧은 화면에서도 소모품 줄을 가리지 않는다.
   p.className = 'mg-panel';
   p.style.animation = 'none';
-  p.style.bottom = '0px';
-  const baseBottom = p.getBoundingClientRect().bottom;
-  const dockTop = dock ? dock.getBoundingClientRect().top : baseBottom;
-  const stripTop = strip && strip.offsetHeight ? strip.getBoundingClientRect().top : dockTop;
-  p.style.bottom = Math.max(0, Math.round(baseBottom - Math.min(dockTop, stripTop) + 6)) + 'px';
+  const dockTop = dock ? dock.getBoundingClientRect().top : null;
+  const stripTop = strip && strip.offsetHeight ? strip.getBoundingClientRect().top : null;
+  const top = Math.min(dockTop === null ? Infinity : dockTop, stripTop === null ? Infinity : stripTop);
+  if (Number.isFinite(top)) {
+    // 지금 위치와 목표 위치의 차이만큼만 bottom을 보정한다(컨테이너 좌표계가 달라도 맞는다)
+    const curBottom = parseFloat(getComputedStyle(p).bottom) || 0;
+    const curEdge = p.getBoundingClientRect().bottom;
+    p.style.bottom = Math.max(0, Math.round(curBottom + (curEdge - (top - 6)))) + 'px';
+  }
   p.style.animation = '';
   $('#mgTitle').innerHTML = `${info.ico} ${info.name}`;
   const tb = $('#mgTier');
