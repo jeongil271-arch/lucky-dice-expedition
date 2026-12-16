@@ -2389,3 +2389,135 @@ h1,h2,h3,p{margin:0;}
   .exp-entry .ee-main b{font-size:13px;}
   .exp-entry .ee-main small{font-size:9px;}
 }
+
+/* ==================================================================
+   v9: 미니게임 4단계(매우 어려움) + 🧪 미니게임 테스트 화면
+   ================================================================== */
+/* 4단계 배지 — 붉은 계열로 구분 */
+.mg-tier.t4{
+  background:linear-gradient(180deg,#ff6a6a,#c1122f);color:#fff;
+  border-color:rgba(255,255,255,.75);box-shadow:0 0 10px rgba(255,60,90,.6);
+}
+/* 5×5 지뢰찾기 숫자 색 */
+.mn-cell.open.n4{color:#ff7a7a;}
+.mn-cell.open.n5{color:#ff9de0;}
+.mn-cell.open.n6{color:#c9a3ff;}
+/* 6×6 스도쿠는 조금 더 크게 (390 뷰포트 기준 30px 칸) */
+.mg-sudoku.sd-n6{width:min(100%,212px);gap:2px;}
+.mg-sudoku.sd-n6 .sd-cell{font-size:14px;}
+
+/* ---- 로비 하단 🧪 미니게임 테스트 진입 버튼 ---- */
+.mg-test-entry{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:40px;
+  padding:6px 12px;border-radius:15px;text-align:left;
+  background:linear-gradient(180deg,#2ec7b4,#128a86);
+  border:1.5px solid rgba(255,255,255,.55);
+  box-shadow:0 4px 0 #0a5c5c,0 8px 18px rgba(10,90,90,.28);
+  color:#fff;transition:transform .1s ease;
+}
+.mg-test-entry:active{transform:translateY(3px);box-shadow:0 1px 0 #0a5c5c;}
+.mg-test-entry .mte-ico{
+  width:28px;height:28px;border-radius:9px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.25);
+}
+.mg-test-entry .mte-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+.mg-test-entry .mte-main b{font-family:"Jua","Gowun Dodum",sans-serif;font-size:13.5px;letter-spacing:.2px;}
+.mg-test-entry .mte-main small{font-size:9.5px;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mg-test-entry .mte-arrow{font-size:17px;color:rgba(255,255,255,.75);flex-shrink:0;}
+
+/* ---- 🧪 미니게임 테스트 화면 ---- */
+#mgTest{background:linear-gradient(180deg,#241a52,#0d0820 72%);color:#fff;}
+#mgTest::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 12%,rgba(255,255,255,.6),transparent),
+    radial-gradient(1.3px 1.3px at 72% 26%,rgba(255,255,255,.5),transparent),
+    radial-gradient(1.2px 1.2px at 44% 62%,rgba(255,255,255,.4),transparent),
+    radial-gradient(1.4px 1.4px at 88% 74%,rgba(255,255,255,.45),transparent);
+}
+.mgt-head{
+  display:flex;align-items:center;gap:9px;padding:10px 12px 6px;
+  position:relative;z-index:2;
+}
+.mgt-title{display:flex;flex-direction:column;min-width:0;line-height:1.2;}
+.mgt-title b{font-family:"Jua","Gowun Dodum",sans-serif;font-size:17px;color:#ffe9a8;letter-spacing:.2px;}
+.mgt-title small{font-size:10px;color:#cfc4e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mgt-tabs{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:5px;
+  padding:4px 12px 8px;position:relative;z-index:2;
+}
+.mgt-tab{
+  padding:8px 2px;border-radius:12px;font-size:10.5px;font-weight:700;
+  color:#d9cff3;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.14);
+  white-space:nowrap;transition:transform .1s ease,background .15s ease;
+}
+.mgt-tab:active{transform:scale(.96);}
+.mgt-tab[data-tier="1"].active{background:linear-gradient(180deg,#ffe9a8,#ffcf5c);color:#3a2352;border-color:#fff;}
+.mgt-tab[data-tier="2"].active{background:linear-gradient(180deg,#ffb98a,#ff9f5a);color:#4a2100;border-color:#fff;}
+.mgt-tab[data-tier="3"].active{background:linear-gradient(180deg,#ff9bb0,#ff5d7c);color:#fff;border-color:#fff;}
+.mgt-tab[data-tier="4"].active{background:linear-gradient(180deg,#ff6a6a,#c1122f);color:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,60,90,.6);}
+.mgt-list{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:0 12px 10px;display:flex;flex-direction:column;gap:6px;
+  position:relative;z-index:2;
+}
+.mgt-card{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:52px;flex-shrink:0;
+  text-align:left;padding:7px 9px;border-radius:14px;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);
+  color:#fff;transition:transform .1s ease,background .15s ease;
+}
+.mgt-card:active{transform:scale(.985);background:rgba(255,255,255,.16);}
+.mgt-card .mc-ico{
+  width:32px;height:32px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);
+}
+.mgt-card .mc-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25;}
+.mgt-card .mc-main b{font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mgt-card .mc-main small{font-size:9.5px;color:#bfb2dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mgt-card .mc-spec{
+  flex-shrink:0;font-size:9px;font-weight:700;color:#ffe9a8;
+  background:rgba(255,210,90,.14);border:1px solid rgba(255,210,90,.36);
+  border-radius:999px;padding:3px 7px;max-width:118px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.mgt-card.tier4 .mc-spec{color:#ffd0d6;background:rgba(255,70,100,.18);border-color:rgba(255,110,130,.5);}
+.mgt-foot{
+  flex-shrink:0;padding:7px 12px max(22px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+  text-align:center;font-size:9.5px;color:#cfc4e6;line-height:1.35;
+  background:linear-gradient(180deg,rgba(36,26,82,0),rgba(13,8,32,.72));
+  position:relative;z-index:2;
+}
+/* 테스트 진행 중 — 목록 위로 플레이 레이어를 띄우고 #mgPanel 을 가운데 놓는다 */
+.mgt-play{
+  position:absolute;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  padding:12px;background:rgba(6,3,16,.74);backdrop-filter:blur(3px);
+}
+.mgt-play.hidden{display:none !important;}
+.mgt-play-in{width:min(100%,420px);display:flex;justify-content:center;}
+#mgTest .mg-panel{
+  position:relative !important;left:auto !important;right:auto !important;bottom:auto !important;
+  width:100%;max-width:420px;
+}
+
+/* 짧은 화면(≤740px) — 테스트 목록·진입 버튼 압축 */
+@media (max-height:740px){
+  .mg-test-entry{min-height:36px;padding:5px 10px;border-radius:13px;box-shadow:0 3px 0 #0a5c5c;}
+  .mg-test-entry .mte-ico{width:24px;height:24px;font-size:14px;border-radius:8px;}
+  .mg-test-entry .mte-main b{font-size:12.5px;}
+  .mg-test-entry .mte-main small{font-size:8.5px;}
+  .mgt-head{padding:7px 12px 4px;}
+  .mgt-title b{font-size:15px;}
+  .mgt-tabs{padding:3px 12px 6px;}
+  .mgt-tab{padding:7px 2px;font-size:10px;}
+  .mgt-list{gap:5px;padding:0 10px 8px;}
+  .mgt-card{min-height:44px;padding:5px 8px;border-radius:12px;}
+  .mgt-card .mc-ico{width:28px;height:28px;font-size:16px;}
+  .mgt-card .mc-main b{font-size:12px;}
+  .mgt-card .mc-main small{font-size:8.5px;}
+  .mgt-card .mc-spec{font-size:8px;max-width:104px;padding:2px 6px;}
+  .mgt-foot{padding-top:5px;font-size:9px;}
+  .mg-sudoku.sd-n6{width:min(100%,188px);}
+}

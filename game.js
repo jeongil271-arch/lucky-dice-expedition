@@ -252,30 +252,34 @@ const CODEX_TIERS = [
 ];
 const CODEX_MAX = EQUIPS.length + SKILLDEFS.length + CHARS.length;
 
-/* ---- 전투 중 랜덤 미니게임 (v7: 14종 · 스테이지 3단계 난이도) ---- */
+/* ---- 전투 중 랜덤 미니게임 (v9: 14종 · 바퀴 수 4단계 난이도) ---- */
 const MG_INFO = {
-  mine:   { ico: '💣', name: '미니 지뢰찾기',      hints: ['3×3 · 지뢰 2개 · 안전 3칸', '3×3 · 지뢰 3개 · 안전 3칸', '4×4 · 지뢰 4개 · 안전 4칸'], limits: [8, 8, 9] },
-  math:   { ico: '➗', name: '사칙연산 퀴즈',      hints: ['한 자리 덧셈·뺄셈', '두 자리·곱셈', '3항 복합 식·나눗셈'], limits: [7, 7.5, 8] },
-  pairs:  { ico: '🃏', name: '카드 짝 맞추기',     hints: ['4장 · 2쌍', '6장 · 3쌍', '8장 · 4쌍'], limits: [8, 9, 10] },
-  seq:    { ico: '🔢', name: '순서대로 누르기',    hints: ['1~4 순서대로', '1~6 순서대로', '1~9 순서대로'], limits: [7, 8, 9.5] },
-  color:  { ico: '🎨', name: '다른 색 칸 찾기',    hints: ['2×2 · 다른 색 1칸', '3×3 · 다른 색 1칸', '4×4 · 미세한 색 차이'], limits: [7, 7.5, 8] },
-  mole:   { ico: '🔨', name: '몬스터 두더지 잡기', hints: ['몬스터 3마리 잡기', '몬스터 5마리 잡기', '몬스터 7마리 + 💣 폭탄 주의'], limits: [7.5, 8.5, 9.5] },
-  simon:  { ico: '💡', name: '반짝이 순서 기억',   hints: ['3칸 순서 기억', '4칸 순서 기억', '5칸 순서 기억'], limits: [8, 9, 10] },
-  odd:    { ico: '🔍', name: '숨은 다른 그림 찾기', hints: ['3×3 · 다른 그림 1개', '4×4 · 다른 그림 1개', '5×4 · 다른 그림 1개'], limits: [7, 7.5, 8.5] },
-  arrow:  { ico: '🧭', name: '화살표 방향 누르기', hints: ['화살표 4개 순서대로', '화살표 6개 순서대로', '화살표 8개 순서대로'], limits: [7.5, 8.5, 9.5] },
-  luck3:  { ico: '🎴', name: '운빨 3카드 뽑기',    hints: ['3장 중 성공 2 · 꽝 1', '3장 중 성공 2 · 꽝 1', '4장 중 성공 2 · 꽝 2'], limits: [5, 5, 5] },
-  beat:   { ico: '🥁', name: '리듬 박자 따라 치기', hints: ['4박 리듬 · 기회 2번', '5박 리듬 · 기회 2번', '6박 리듬 · 기회 2번'], limits: [10, 11, 12] },
-  sudoku: { ico: '🧩', name: '미니 스도쿠',        hints: ['4×4 · 빈칸 1개 · 기회 1번', '4×4 · 빈칸 1개 · 가로만 힌트', '4×4 · 빈칸 1개 · 힌트 없음'], limits: [8.5, 9, 10] },
-  tetris: { ico: '🧱', name: '테트리스 빈칸 채우기', hints: ['빈칸에 맞는 조각 3개 중 선택', '빈칸에 맞는 조각 4개 중 선택', '비슷한 회전 조각 4개 중 선택'], limits: [8, 8.5, 9.5] },
-  pipe:   { ico: '〰️', name: '파이프 길 잇기',     hints: ['3×3 · 1~2칸 회전', '3×3 · 2~3칸 회전', '4×4 · 3~4칸 회전'], limits: [8.5, 9.5, 11] },
+  mine:   { ico: '💣', name: '미니 지뢰찾기',      desc: '지뢰를 피해 안전한 칸을 모두 열어요', hints: ['3×3 · 지뢰 2개 · 안전 3칸', '3×3 · 지뢰 3개 · 안전 3칸', '4×4 · 지뢰 4개 · 안전 4칸', '5×5 · 지뢰 7개 · 안전 5칸'], limits: [8, 8, 9, 11] },
+  math:   { ico: '➗', name: '사칙연산 퀴즈',      desc: '식을 계산해 알맞은 답을 고르세요', hints: ['한 자리 덧셈·뺄셈', '두 자리·곱셈', '3항 복합 식·나눗셈', '4항 혼합 식 · ×÷ 먼저'], limits: [7, 7.5, 8, 9] },
+  pairs:  { ico: '🃏', name: '카드 짝 맞추기',     desc: '같은 그림 카드 두 장을 짝지어요', hints: ['4장 · 2쌍', '6장 · 3쌍', '8장 · 4쌍', '16장 · 8쌍'], limits: [8, 9, 10, 16] },
+  seq:    { ico: '🔢', name: '순서대로 누르기',    desc: '1부터 순서대로 빠짐없이 눌러요', hints: ['1~4 순서대로', '1~6 순서대로', '1~9 순서대로', '1~12 · 3표기 혼용'], limits: [7, 8, 9.5, 12.5] },
+  color:  { ico: '🎨', name: '다른 색 칸 찾기',    desc: '미세하게 다른 색 1칸을 찾아요', hints: ['2×2 · 다른 색 1칸', '3×3 · 다른 색 1칸', '4×4 · 미세한 색 차이', '5×5 · 극미세한 색 차이'], limits: [7, 7.5, 8, 9.5] },
+  mole:   { ico: '🔨', name: '몬스터 두더지 잡기', desc: '튀어나온 몬스터를 재빨리 잡아요', hints: ['몬스터 3마리 잡기', '몬스터 5마리 잡기', '몬스터 7마리 + 💣 폭탄 주의', '몬스터 9마리 + 💣 6개 · 빠른 속도'], limits: [7.5, 8.5, 9.5, 12.5] },
+  simon:  { ico: '💡', name: '반짝이 순서 기억',   desc: '반짝인 순서를 그대로 따라 눌러요', hints: ['3칸 순서 기억', '4칸 순서 기억', '5칸 순서 기억', '7칸 순서 · 빠른 반짝임'], limits: [8, 9, 10, 12] },
+  odd:    { ico: '🔍', name: '숨은 다른 그림 찾기', desc: '비슷한 그림 사이 다른 그림 1개를 찾아요', hints: ['3×3 · 다른 그림 1개', '4×4 · 다른 그림 1개', '5×4 · 다른 그림 1개', '5×5 · 한 획 차이 극미세'], limits: [7, 7.5, 8.5, 10] },
+  arrow:  { ico: '🧭', name: '화살표 방향 누르기', desc: '표시된 화살표 순서대로 방향키를 눌러요', hints: ['화살표 4개 순서대로', '화살표 6개 순서대로', '화살표 8개 순서대로', '화살표 12개 순서대로'], limits: [7.5, 8.5, 9.5, 11.5] },
+  luck3:  { ico: '🎴', name: '운빨 3카드 뽑기',    desc: '운 좋게 성공 카드를 뽑아요', hints: ['3장 중 성공 2 · 꽝 1', '3장 중 성공 2 · 꽝 1', '4장 중 성공 2 · 꽝 2', '5장 중 성공 2 · 꽝 3'], limits: [5, 5, 5, 5] },
+  beat:   { ico: '🥁', name: '리듬 박자 따라 치기', desc: '시범 리듬의 박자를 그대로 따라 쳐요', hints: ['4박 리듬 · 기회 2번', '5박 리듬 · 기회 2번', '6박 리듬 · 기회 2번', '7박 리듬 · 정밀 판정'], limits: [10, 11, 12, 13.5] },
+  sudoku: { ico: '🧩', name: '미니 스도쿠',        desc: '빈칸에 들어갈 숫자를 하나 고르세요', hints: ['4×4 · 빈칸 1개 · 기회 1번', '4×4 · 빈칸 1개 · 가로만 힌트', '4×4 · 빈칸 1개 · 힌트 없음', '6×6 · 빈칸 1개 · 힌트 없음'], limits: [8.5, 9, 10, 9] },
+  tetris: { ico: '🧱', name: '테트리스 빈칸 채우기', desc: '빈 구멍에 딱 맞는 조각을 골라요', hints: ['빈칸에 맞는 조각 3개 중 선택', '빈칸에 맞는 조각 4개 중 선택', '비슷한 회전 조각 4개 중 선택', '5×5 · 회전·대칭 조각 5개 중 선택'], limits: [8, 8.5, 9.5, 10.5] },
+  pipe:   { ico: '〰️', name: '파이프 길 잇기',     desc: '파이프를 돌려 💧에서 🏁까지 이어요', hints: ['3×3 · 1~2칸 회전', '3×3 · 2~3칸 회전', '4×4 · 3~4칸 회전', '5×5 · 5~7칸 회전'], limits: [8.5, 9.5, 11, 13] },
 };
 const MG_KEYS = ['mine', 'math', 'pairs', 'seq', 'color', 'mole', 'simon', 'odd', 'arrow', 'luck3', 'beat', 'sudoku', 'tetris', 'pipe'];
-/* 1~2장 = 1단계(쉬움) · 3~4장 = 2단계(보통) · 5장 이상 = 3단계(어려움) */
-function mgTierOfChapter(ch) {
-  const c = Math.max(1, Math.round(ch) || 1);
-  return c <= 2 ? 1 : c <= 4 ? 2 : 3;
+/* v9: 난이도는 맵(장)이 아니라 현재 바퀴 수(run.lap, 1부터) 기준 — 어느 맵이든 동일
+   1번째 바퀴 = 1단계(쉬움) · 2번째 바퀴 = 2단계(보통) · 3번째 바퀴 = 3단계(어려움) · 4번째 바퀴 이상 = 4단계(매우 어려움) */
+function mgTierOfLap(lap) {
+  const l = Math.max(1, Math.round(lap) || 1);
+  if (l <= 1) return 1;
+  if (l === 2) return 2;
+  if (l === 3) return 3;
+  return 4;
 }
-function mgTierNow() { return mgTierOfChapter(run ? (run.chapter || 1) : 1); }
+function mgTierNow() { return mgTierOfLap(run ? (run.lap || 1) : 1); }
 
 /* ---------------- 상태 ---------------- */
 let save = null;
@@ -350,6 +354,8 @@ function loadGame() {
       r.items = items;
       r.furyActive = false;               // 전투 중 상태는 저장되지 않는다
       r.furyQueued = !!r.furyQueued;
+      // v9: 바퀴 수(run.lap)는 1부터 시작 — 예전 세이브(lap=0)는 현재 장 수로 맞춰 이어 간다
+      if (!(r.lap >= 1)) r.lap = clamp(Math.round(r.chapter) || 1, 1, 9999);
       m.run = r;
     }
     /* v8: 원정 세이브 — 시작 시각·구역·대원·마지막 정산 시각이 남아 있으면 이어서 정산한다 */
@@ -712,7 +718,7 @@ function updateLapTrack() {
   if (!run) return;
   const lapEl = $('#ltLap');
   if (!lapEl) return;
-  lapEl.textContent = `${run.lap + 1}번째 바퀴`;
+  lapEl.textContent = `${Math.max(1, run.lap || 1)}번째 바퀴`;
   $('#ltFill').style.width = Math.round((run.pos / 16) * 100) + '%';
   $('#ltWins').textContent = `⚔️ ${run.kills || 0}승`;
   $('#ltBoss').textContent = run.bossPending ? '보스가 기다려요!' : `보스까지 ${16 - run.pos}칸`;
@@ -1068,7 +1074,7 @@ async function allClearBanner() {
 function newRun() {
   const st = getStats();
   run = {
-    chapter: 1, lap: 0, pos: 0, hp: st.maxHp,
+    chapter: 1, lap: 1, pos: 0, hp: st.maxHp,
     gold: 40 + (st.startGold || 0) + Math.max(0, Math.round(expData().bankGold || 0)),
     buff: { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0 },
     skillCd: save.slots.map(() => 0),
@@ -1288,7 +1294,7 @@ async function bossPhase() {
 
   const cleared = run.chapter;
   run.chapter++;
-  run.lap = 0;
+  run.lap = Math.max(1, run.lap || 1) + 1;   // 한 바퀴 완주 → 다음 바퀴 (미니게임 난이도 단계 상승)
   run.pos = 0;
   const st2 = getStats();
   run.hp = st2.maxHp;
@@ -2434,6 +2440,7 @@ function renderLobby() {
   $('#lobbyShards').textContent = won(save.shards);
   $('#footChapter').textContent = `최고 기록 ${save.best || 1}장`;
   $('#footRuns').textContent = `탐험 ${save.runs || 0}회`;
+  renderMgTest();
 
   /* v4: 지금 진행 중인 세계 / 다음 세계 표시 */
   const curCh = save.run ? save.run.chapter : (save.best || 1);
@@ -2702,7 +2709,7 @@ function mgShow(info, limit, tier) {
   bar.className = '';
   bar.style.width = '100%';
   $('#mgBody').innerHTML = `<div class="mg-note">${info.hints[tier - 1]}</div>`;
-  setMainBtn('🎯 미니게임! 성공하면 필살기', true);
+  if (!MG || !MG.test) setMainBtn('🎯 미니게임! 성공하면 필살기', true);
   mgFitPanel();
 }
 
@@ -2711,6 +2718,8 @@ function mgShow(info, limit, tier) {
 function mgFitPanel() {
   const p = $('#mgPanel');
   if (!p || p.classList.contains('hidden')) return;
+  if (MG && MG.test) return;              // 🧪 테스트 모드는 전용 플레이 레이어 안에서 가운데 정렬
+  if (!$('#game').classList.contains('active')) return;
   const dock = $('#game').querySelector('.dock');
   const strip = $('#itemStrip');
   const top = Math.min(
@@ -2773,15 +2782,20 @@ function mgClearTimers() {
 function mgSettle(win, msg) {
   if (!MG || MG.done) return;
   MG.done = true;
+  const test = !!MG.test;
   cancelAnimationFrame(MG.raf);
   mgClearTimers();
   const p = $('#mgPanel');
   p.classList.add(win ? 'win' : 'lose');
-  $('#mgBody').innerHTML = `<div class="mg-flash ${win ? 'win' : 'lose'}">${win ? '성공! 필살기 발동!' : (msg || '실패…')}</div>`;
+  const flash = win ? (test ? '✅ 성공!' : '성공! 필살기 발동!') : (msg || (test ? '❌ 실패!' : '실패…'));
+  $('#mgBody').innerHTML = `<div class="mg-flash ${win ? 'win' : 'lose'}">${flash}</div>`;
   if (win) SFX.mgWin(); else SFX.mgLose();
-  save.mgPlays = (save.mgPlays || 0) + 1;
-  if (win) save.mgWins = (save.mgWins || 0) + 1;
-  saveGame();
+  if (!test) {
+    // 🧪 테스트 모드는 세이브·재화·전투 기록을 건드리지 않는다
+    save.mgPlays = (save.mgPlays || 0) + 1;
+    if (win) save.mgWins = (save.mgWins || 0) + 1;
+    saveGame();
+  }
   const res = MG.resolve;
   setTimeout(() => {
     const panel = $('#mgPanel');
@@ -2789,7 +2803,8 @@ function mgSettle(win, msg) {
     panel.classList.remove('win', 'lose');
     $('#mgBody').innerHTML = '';
     MG = null;
-    restoreBattleBtn();
+    if (test) mgPanelToTest(false);
+    else restoreBattleBtn();
     res(win);
   }, 620);
 }
@@ -2797,6 +2812,7 @@ function mgSettle(win, msg) {
 function mgForceClose() {
   if (!MG) return;
   const res = MG.resolve;
+  const test = !!MG.test;
   MG.done = true;
   cancelAnimationFrame(MG.raf);
   mgClearTimers();
@@ -2805,7 +2821,8 @@ function mgForceClose() {
   $('#mgBody').innerHTML = '';
   p.classList.add('hidden');
   p.classList.remove('win', 'lose');
-  restoreBattleBtn();
+  if (test) mgPanelToTest(false);
+  else restoreBattleBtn();
   res(false);
 }
 
@@ -2815,15 +2832,19 @@ function restoreBattleBtn() {
   else setBusy(false);
 }
 
-function playMinigame(forceType) {
+function playMinigame(forceType, opts) {
   if (MG) return Promise.resolve(false);
   return new Promise((resolve) => {
+    // opts.test = 🧪 로비 미니게임 테스트(세이브·전투 상태 무관), opts.tier = 테스트할 난이도(1~4)
+    const test = !!(opts && opts.test);
+    if (test && !(forceType && MG_INFO[forceType])) { resolve(false); return; }
     const type = forceType && MG_INFO[forceType] ? forceType : pick(MG_KEYS);
     const info = MG_INFO[type];
-    const tier = mgTierNow();
-    // 말차개굴 패시브: 미니게임 제한시간 +1.5초 (14종 모두 적용)
-    const limit = info.limits[tier - 1] + (getStats().mgBonus || 0);
-    MG = { type, tier, done: false, raf: 0, resolve, limit, timeouts: [], timer: null };
+    const tier = test ? clamp(Math.round(opts.tier) || 1, 1, 4) : mgTierNow();
+    // 말차개굴 패시브: 미니게임 제한시간 +1.5초 (14종 모두 적용 · 테스트 모드는 기본 제한시간)
+    const limit = info.limits[tier - 1] + (test ? 0 : (getStats().mgBonus || 0));
+    MG = { type, tier, test, done: false, raf: 0, resolve, limit, timeouts: [], timer: null };
+    if (test) mgPanelToTest(true);
     mgShow(info, limit, tier);
     mgTimer(limit, () => mgSettle(false, '⏱ 시간 초과!'));
     SFX.mgStart();
@@ -2866,7 +2887,7 @@ function mgBadFlash(el) {
   el.classList.add('bad');
 }
 
-/* ---- 1) 💣 미니 지뢰찾기 — tier1 3×3(지뢰2·안전3) / tier2 3×3(지뢰3·안전3) / tier3 4×4(지뢰4·안전4) ---- */
+/* ---- 1) 💣 미니 지뢰찾기 — tier1 3×3(지뢰2·안전3) / tier2 3×3(지뢰3·안전3) / tier3 4×4(지뢰4·안전4) / tier4 5×5(지뢰7·안전5) ---- */
 function mgMineCount(i) {
   const m = MG.mine;
   const N = m.N;
@@ -2895,16 +2916,17 @@ function mgMineReveal(i, hint) {
 }
 function mgBuildMine() {
   const tier = MG.tier;
-  const N = tier === 3 ? 4 : 3;
-  const mineN = tier === 1 ? 2 : tier === 2 ? 3 : 4;
-  const need = tier === 1 ? 3 : tier === 2 ? 3 : 4;
+  const N = tier === 4 ? 5 : tier === 3 ? 4 : 3;
+  const mineN = tier === 1 ? 2 : tier === 2 ? 3 : tier === 3 ? 4 : 7;
+  const need = tier === 1 ? 3 : tier === 2 ? 3 : tier === 3 ? 4 : 5;
   const idxs = mgShuffle(Array.from({ length: N * N }, (_, i) => i));
   const mines = idxs.slice(0, mineN);
   const safe = idxs.slice(mineN);
   const hint = pick(safe);
   MG.mine = { N, mines, safe, hint, opened: new Set(), need };
-  $('#mgBody').innerHTML = `<div class="mg-mine" id="mgMine" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${N === 4 ? 176 : 150}px)"></div>
-    <div class="mg-note" id="mgNote">안전 0/${need} · 지뢰 ${mineN}개${N === 4 ? '' : ''}</div>`;
+  const width = N === 5 ? 200 : N === 4 ? 176 : 150;
+  $('#mgBody').innerHTML = `<div class="mg-mine" id="mgMine" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${width}px)"></div>
+    <div class="mg-note" id="mgNote">안전 0/${need} · 지뢰 ${mineN}개</div>`;
   const grid = $('#mgMine');
   for (let i = 0; i < N * N; i++) {
     const b = document.createElement('button');
@@ -2937,7 +2959,7 @@ function mgMineTap(i) {
   mgNote(`안전 ${m.opened.size}/${m.need} · ${m.need - m.opened.size}개 더!`);
 }
 
-/* ---- 2) ➗ 사칙연산 퀴즈 — tier1 한 자리 덧·뺄셈 / tier2 두 자리·곱셈 / tier3 3항 복합 식·나눗셈 ---- */
+/* ---- 2) ➗ 사칙연산 퀴즈 — tier1 한 자리 덧·뺄셈 / tier2 두 자리·곱셈 / tier3 3항 복합 식·나눗셈 / tier4 4항 혼합 연산 ---- */
 function mgMathProblem(tier) {
   if (tier === 1) {
     if (Math.random() < 0.5) {
@@ -2954,6 +2976,16 @@ function mgMathProblem(tier) {
     const a = ri(2, 9), b = ri(2, 9);
     return { text: `${a} × ${b}`, ans: a * b };
   }
+  if (tier === 4) {
+    // 4단계: 4항 혼합 식 · 괄호 · 곱셈/나눗셈 우선 (모두 양의 정수 답)
+    const k = ri(0, 4);
+    if (k === 0) { const a = ri(3, 9), b = ri(3, 9), c = ri(10, 40), d = ri(5, 30); return { text: `${a} × ${b} + ${c} − ${d}`, ans: a * b + c - d }; }
+    if (k === 1) { const a = ri(12, 28), b = ri(8, 19), c = ri(2, 6); return { text: `(${a} + ${b}) × ${c}`, ans: (a + b) * c }; }
+    if (k === 2) { const a = ri(4, 9), b = ri(4, 9), c = ri(2, 8), d = ri(2, 8); const p = a * b, q = c * d; return { text: `${a} × ${b} ${p >= q ? '−' : '+'} ${c} × ${d}`, ans: p >= q ? p - q : p + q }; }
+    if (k === 3) { const c = ri(2, 6), q = ri(3, 9), e = ri(2, 6), w = ri(2, 9); return { text: `${c * q} ÷ ${c} + ${e} × ${w}`, ans: q + e * w }; }
+    const a = ri(2, 9), b = ri(2, 9), c = ri(2, 9), d = ri(8, 30);
+    return { text: `${d} + ${a} × ${b} − ${c}`, ans: d + a * b - c };
+  }
   const k = ri(0, 4);
   if (k === 0) { const a = ri(2, 9), b = ri(2, 9), c = ri(1, 20); return { text: `${a} × ${b} + ${c}`, ans: a * b + c }; }
   if (k === 1) { const a = ri(2, 9), b = ri(2, 9); const c = ri(1, Math.max(1, Math.min(19, a * b - 1))); return { text: `${a} × ${b} − ${c}`, ans: a * b - c }; }
@@ -2965,9 +2997,10 @@ function mgMathProblem(tier) {
 function mgBuildMath() {
   const p = mgMathProblem(MG.tier);
   const opts = new Set([p.ans]);
+  const maxDelta = MG.tier === 4 ? 24 : 9;
   let guard = 0;
-  while (opts.size < 4 && guard++ < 80) {
-    const delta = ri(1, 9) * (Math.random() < 0.5 ? -1 : 1) + (Math.random() < 0.3 ? ri(1, 6) * 10 : 0);
+  while (opts.size < 4 && guard++ < 120) {
+    const delta = ri(1, maxDelta) * (Math.random() < 0.5 ? -1 : 1) + (Math.random() < (MG.tier === 4 ? 0.5 : 0.3) ? ri(1, 6) * 10 : 0);
     const d = p.ans + delta;
     if (d > 0 && d !== p.ans) opts.add(d);
   }
@@ -2994,7 +3027,7 @@ function mgBuildMath() {
   });
 }
 
-/* ---- 3) 🃏 카드 짝 맞추기 — tier1 4장2쌍 / tier2 6장3쌍 / tier3 8장4쌍 ---- */
+/* ---- 3) 🃏 카드 짝 맞추기 — tier1 4장2쌍 / tier2 6장3쌍 / tier3 8장4쌍 / tier4 16장8쌍 ---- */
 function mgPairsFace(i) {
   const p = MG && MG.pairs;
   const el = $(`#mgPairs .pr-card[data-i="${i}"]`);
@@ -3031,12 +3064,12 @@ function mgPairsTap(i) {
         if (e) { e.classList.remove('open'); e.textContent = '?'; }
       });
       MG.pairs.lock = false;
-    }, 460);
+    }, MG.tier === 4 ? 380 : 460);
   }
 }
 function mgBuildPairs() {
   const tier = MG.tier;
-  const pairsN = tier === 1 ? 2 : tier === 2 ? 3 : 4;
+  const pairsN = tier === 1 ? 2 : tier === 2 ? 3 : tier === 3 ? 4 : 8;
   const total = pairsN * 2;
   const pool = mgShuffle(['🍎', '🍇', '🍓', '🍋', '🍑', '🥝', '🍒', '🍊']).slice(0, pairsN);
   const deck = [];
@@ -3044,7 +3077,8 @@ function mgBuildPairs() {
   mgShuffle(deck);
   const cols = total === 4 ? 2 : total === 6 ? 3 : 4;
   MG.pairs = { deck, first: -1, lock: false, matched: new Set() };
-  $('#mgBody').innerHTML = `<div class="mg-pairs" id="mgPairs" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${total === 4 ? 196 : 208}px)"></div>
+  const pw = total === 4 ? 196 : total === 16 ? 214 : 208;
+  $('#mgBody').innerHTML = `<div class="mg-pairs" id="mgPairs" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${pw}px)"></div>
     <div class="mg-note" id="mgNote">같은 그림 카드 2장을 찾으세요 · 0/${pairsN}쌍</div>`;
   const grid = $('#mgPairs');
   deck.forEach((c, i) => {
@@ -3058,11 +3092,11 @@ function mgBuildPairs() {
   });
 }
 
-/* ---- 4) 🔢 순서대로 누르기 — tier1 1~4 / tier2 1~6 / tier3 1~9
+/* ---- 4) 🔢 순서대로 누르기 — tier1 1~4 / tier2 1~6 / tier3 1~9 / tier4 1~12
    표기 3종(숫자·영어·한글)을 매 판 랜덤으로 고르고, 높은 단계는 한 판 안에서 혼용한다. ---- */
 const MG_SEQ_WORDS = {
-  en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
-  ko: ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'],
+  en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+  ko: ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘'],
 };
 const MG_SEQ_TYPES = ['num', 'en', 'ko'];
 const MG_SEQ_TYPE_NAME = { num: '숫자', en: '영어', ko: '한글' };
@@ -3091,18 +3125,18 @@ function mgSeqProgress(s) {
 }
 function mgBuildSeq() {
   const tier = MG.tier;
-  const n = tier === 1 ? 4 : tier === 2 ? 6 : 9;
-  const cols = n === 4 ? 2 : 3;
-  /* 표기 타입 — 1단계: 한 가지 / 2단계: 기본 + 2칸 혼용 / 3단계: 전부 혼용 */
+  const n = tier === 1 ? 4 : tier === 2 ? 6 : tier === 3 ? 9 : 12;
+  const cols = n === 4 ? 2 : n === 12 ? 4 : 3;
+  /* 표기 타입 — 1단계: 한 가지 / 2단계: 기본 + 2칸 혼용 / 3단계: 전부 혼용 / 4단계: 12칸 전부 혼용 */
   const base = pick(MG_SEQ_TYPES);
   const others = MG_SEQ_TYPES.filter((t) => t !== base);
   const types = Array(n).fill(base);
   if (tier >= 2) {
-    const mix = tier === 3 ? n : Math.max(2, Math.round(n / 3));
+    const mix = tier >= 3 ? n : Math.max(2, Math.round(n / 3));
     mgShuffle(Array.from({ length: n }, (_, i) => i)).slice(0, mix).forEach((i) => {
-      types[i] = tier === 3 ? pick(MG_SEQ_TYPES) : pick(others);
+      types[i] = tier >= 3 ? pick(MG_SEQ_TYPES) : pick(others);
     });
-    if (new Set(types).size === 1) types[0] = others[0]; // 3단계에서 우연히 한 표기만 나오면 혼용 보장
+    if (new Set(types).size === 1) types[0] = others[0]; // 3·4단계에서 우연히 한 표기만 나오면 혼용 보장
   }
   const nums = mgShuffle(Array.from({ length: n }, (_, i) => i + 1));
   MG.seq = { n, next: 1, types, mixed: new Set(types).size > 1 };
@@ -3112,12 +3146,13 @@ function mgBuildSeq() {
     const w = label.length >= 5 ? 5 : label.length >= 3 ? 3 : 2;
     return `<button type="button" class="sq-cell sq-w${w}" data-v="${v}" data-t="${type}" aria-label="${label} (${v})">${label}</button>`;
   });
-  $('#mgBody').innerHTML = `<div class="mg-seq" id="mgSeq" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${n === 4 ? 156 : 196}px)">${cells.join('')}</div>
+  const sw = n === 4 ? 156 : n === 12 ? 236 : 196;
+  $('#mgBody').innerHTML = `<div class="mg-seq" id="mgSeq" style="grid-template-columns:repeat(${cols},1fr);width:min(100%,${sw}px)">${cells.join('')}</div>
     <div class="mg-note" id="mgNote">${MG.seq.mixed ? '표기가 섞여 있어요! ' : `${MG_SEQ_TYPE_NAME[base]} 표기! `}1부터 순서대로 누르세요.</div>`;
   $('#mgSeq').querySelectorAll('.sq-cell').forEach((b) => b.addEventListener('click', () => mgSeqTap(+b.dataset.v, b)));
 }
 
-/* ---- 5) 🎨 다른 색 칸 찾기 — tier1 2×2 / tier2 3×3 / tier3 4×4(색 차이 감소) ---- */
+/* ---- 5) 🎨 다른 색 칸 찾기 — tier1 2×2 / tier2 3×3 / tier3 4×4 / tier4 5×5(극미세 색 차이) ---- */
 function mgColorTap(i, btn) {
   if (!MG || MG.done || !MG.color) return;
   if (i === MG.color.target) {
@@ -3131,13 +3166,13 @@ function mgColorTap(i, btn) {
 }
 function mgBuildColor() {
   const tier = MG.tier;
-  const N = tier === 1 ? 2 : tier === 2 ? 3 : 4;
-  const diff = tier === 1 ? 17 : tier === 2 ? 10 : 5.5;
+  const N = tier === 1 ? 2 : tier === 2 ? 3 : tier === 3 ? 4 : 5;
+  const diff = tier === 1 ? 17 : tier === 2 ? 10 : tier === 3 ? 5.5 : 3.2;
   const h = ri(0, 359), sat = ri(62, 84), l = ri(46, 62);
   const l2 = clamp(l + (Math.random() < 0.5 ? diff : -diff), 26, 82);
   const target = ri(0, N * N - 1);
   MG.color = { N, target };
-  const w = N === 2 ? 132 : N === 3 ? 156 : 168;
+  const w = N === 2 ? 132 : N === 3 ? 156 : N === 4 ? 168 : 188;
   const cells = [];
   for (let i = 0; i < N * N; i++) {
     const bg = `hsl(${h} ${sat}% ${i === target ? l2 : l}%)`;
@@ -3148,7 +3183,7 @@ function mgBuildColor() {
   $('#mgColor').querySelectorAll('.cl-cell').forEach((b) => b.addEventListener('click', () => mgColorTap(+b.dataset.i, b)));
 }
 
-/* ---- 6) 🔨 몬스터 두더지 잡기 — tier1 3마리 / tier2 5마리 / tier3 7마리 + 💣 폭탄 ---- */
+/* ---- 6) 🔨 몬스터 두더지 잡기 — tier1 3마리 / tier2 5마리 / tier3 7마리 + 💣 / tier4 9마리 + 💣 6개 · 빠른 속도 ---- */
 function mgMoleNext() {
   if (!MG || MG.done || !MG.mole) return;
   const m = MG.mole;
@@ -3171,7 +3206,7 @@ function mgMoleNext() {
     if (cur) { cur.className = 'ml-hole'; cur.textContent = ''; delete cur.dataset.kind; }
     if (kind === 'mole') m.queue.push('mole');   // 놓친 몬스터는 다시 기회
     m.active = null;
-    m.timerId = mgLater(mgMoleNext, 110);
+    m.timerId = mgLater(mgMoleNext, m.gap || 110);
   }, m.upTime);
 }
 function mgMoleTap(h) {
@@ -3200,26 +3235,29 @@ function mgMoleTap(h) {
     el.className = 'ml-hole';
     el.textContent = '';
   }, 200);
-  m.timerId = mgLater(mgMoleNext, 230);
+  m.timerId = mgLater(mgMoleNext, m.catchGap || 230);
 }
 function mgBuildMole() {
   const tier = MG.tier;
-  const need = tier === 1 ? 3 : tier === 2 ? 5 : 7;
-  const bombs = tier === 3;
-  const upTime = tier === 1 ? 780 : tier === 2 ? 720 : 640;
+  const need = tier === 1 ? 3 : tier === 2 ? 5 : tier === 3 ? 7 : 9;
+  const bombs = tier >= 3;
+  const bombN = tier === 3 ? 4 : 6;
+  const upTime = tier === 1 ? 780 : tier === 2 ? 720 : tier === 3 ? 640 : 520;
+  const gap = tier === 4 ? 120 : 110;
+  const catchGap = tier === 4 ? 170 : 230;
   const queue = [];
   for (let i = 0; i < need; i++) queue.push('mole');
-  if (bombs) { for (let i = 0; i < 4; i++) queue.push('bomb'); }
+  if (bombs) { for (let i = 0; i < bombN; i++) queue.push('bomb'); }
   mgShuffle(queue);
   if (queue[0] === 'bomb') { const mi = queue.indexOf('mole'); if (mi > 0) { [queue[0], queue[mi]] = [queue[mi], queue[0]]; } }
-  MG.mole = { need, caught: 0, bombs, upTime, queue, active: null, lastHole: -1, timerId: 0 };
+  MG.mole = { need, caught: 0, bombs, upTime, queue, active: null, lastHole: -1, timerId: 0, gap, catchGap };
   $('#mgBody').innerHTML = `<div class="mg-mole" id="mgMole">${Array.from({ length: 9 }, (_, i) => `<button type="button" class="ml-hole" data-h="${i}"></button>`).join('')}</div>
     <div class="mg-note" id="mgNote">몬스터 0/${need} 잡기${bombs ? ' · 💣는 누르면 실패!' : ''}</div>`;
   $('#mgMole').querySelectorAll('.ml-hole').forEach((el) => el.addEventListener('click', () => mgMoleTap(+el.dataset.h)));
   mgMoleNext();
 }
 
-/* ---- 7) 💡 반짝이 순서 기억 — tier1 3칸 / tier2 4칸 / tier3 5칸 (시범 중 타이머 일시정지) ---- */
+/* ---- 7) 💡 반짝이 순서 기억 — tier1 3칸 / tier2 4칸 / tier3 5칸 / tier4 7칸(빠른 반짝임) ---- */
 function mgSimonDemo() {
   const s = MG && MG.simon;
   if (!s) return;
@@ -3227,12 +3265,12 @@ function mgSimonDemo() {
   mgTimerSet(false);
   $('#mgSimon').querySelectorAll('.sm-pad').forEach((el) => el.classList.remove('lit', 'bad'));
   mgNote(`잘 보고 기억하세요… (${s.seq.length}칸)`);
-  const step = 470;
+  const step = s.step;
   s.seq.forEach((p, i) => {
     mgLater(() => {
       const el = $(`#mgSimon .sm-pad[data-p="${p}"]`);
       if (el) { el.classList.add('lit'); SFX.tone(440 + p * 130, 0.14, 'triangle', 0.12); }
-      mgLater(() => { if (el) el.classList.remove('lit'); }, 270);
+      mgLater(() => { if (el) el.classList.remove('lit'); }, s.litMs);
     }, 350 + i * step);
   });
   mgLater(() => {
@@ -3265,11 +3303,13 @@ function mgSimonTap(p) {
 }
 function mgBuildSimon() {
   const tier = MG.tier;
-  const len = tier === 1 ? 3 : tier === 2 ? 4 : 5;
+  const len = tier === 1 ? 3 : tier === 2 ? 4 : tier === 3 ? 5 : 7;
+  const step = tier === 4 ? 390 : 470;
+  const litMs = tier === 4 ? 230 : 270;
   const pads = ['#ff5d7a', '#ffd23d', '#57e39b', '#5aa9ff'];
   const seq = Array.from({ length: len }, () => ri(0, 3));
   if (len > 1 && seq.every((v) => v === seq[0])) seq[0] = (seq[0] + 1) % 4;
-  MG.simon = { seq, pads, phase: 'demo', idx: 0 };
+  MG.simon = { seq, pads, phase: 'demo', idx: 0, step, litMs };
   $('#mgBody').innerHTML = `<div class="mg-simon" id="mgSimon">${pads.map((c, i) => `<button type="button" class="sm-pad" data-p="${i}" style="--pad:${c}"></button>`).join('')}</div>
     <div class="mg-note" id="mgNote">잘 보고 기억하세요… (${len}칸)</div>`;
   $('#mgSimon').querySelectorAll('.sm-pad').forEach((el) => el.addEventListener('click', () => mgSimonTap(+el.dataset.p)));
@@ -3277,7 +3317,7 @@ function mgBuildSimon() {
   mgSimonDemo();
 }
 
-/* ---- 8) 🔍 숨은 다른 그림 찾기 — tier1 3×3 / tier2 4×4 / tier3 5×4
+/* ---- 8) 🔍 숨은 다른 그림 찾기 — tier1 3×3 / tier2 4×4 / tier3 5×4 / tier4 5×5
    모든 쌍은 '언뜻 보면 같은' 비슷한 그림. 위 단계일수록 차이가 미세하다. ---- */
 const MG_ODD_SETS = {
   1: [ // 1단계 — 같은 계열이라 헷갈리지만 색·모양 차이가 보이는 쌍
@@ -3292,6 +3332,11 @@ const MG_ODD_SETS = {
   3: [ // 3단계 — 한 획·한 시간 차이
     ['😀', '😃'], ['🕐', '🕑'], ['🔒', '🔓'], ['☘️', '🍀'],
     ['王', '玉'], ['日', '目'], ['大', '太'], ['士', '土'],
+  ],
+  4: [ // 4단계 — 한 획만 살짝 다른 극미세 쌍 (5×5)
+    ['士', '土'], ['日', '目'], ['王', '玉'], ['己', '已'],
+    ['未', '末'], ['大', '太'], ['白', '自'], ['入', '人'],
+    ['😀', '😃'], ['🔒', '🔓'], ['🌕', '🌖'], ['🕐', '🕑'],
   ],
 };
 function mgOddTap(i, btn) {
@@ -3308,7 +3353,7 @@ function mgOddTap(i, btn) {
 function mgBuildOdd() {
   const tier = MG.tier;
   const cols = tier === 1 ? 3 : tier === 2 ? 4 : 5;
-  const rows = tier === 1 ? 3 : 4;
+  const rows = tier === 1 ? 3 : tier === 2 ? 4 : tier === 3 ? 4 : 5;
   const total = cols * rows;
   const sets = MG_ODD_SETS[tier] || MG_ODD_SETS[1];
   const [base, other] = pick(sets);
@@ -3321,7 +3366,7 @@ function mgBuildOdd() {
   $('#mgOdd').querySelectorAll('.od-cell').forEach((b) => b.addEventListener('click', () => mgOddTap(+b.dataset.i, b)));
 }
 
-/* ---- 9) 🧭 화살표 방향 누르기 — tier1 4개 / tier2 6개 / tier3 8개 ---- */
+/* ---- 9) 🧭 화살표 방향 누르기 — tier1 4개 / tier2 6개 / tier3 8개 / tier4 12개 ---- */
 const MG_ARROW_ICO = { up: '↑', down: '↓', left: '←', right: '→' };
 const MG_ARROW_LABEL = { up: '위', down: '아래', left: '왼쪽', right: '오른쪽' };
 function mgArrowTap(d, btn) {
@@ -3343,7 +3388,7 @@ function mgArrowTap(d, btn) {
 }
 function mgBuildArrow() {
   const tier = MG.tier;
-  const n = tier === 1 ? 4 : tier === 2 ? 6 : 8;
+  const n = tier === 1 ? 4 : tier === 2 ? 6 : tier === 3 ? 8 : 12;
   const dirs = ['up', 'down', 'left', 'right'];
   const seq = Array.from({ length: n }, () => pick(dirs));
   MG.arrow = { seq, idx: 0 };
@@ -3353,7 +3398,7 @@ function mgBuildArrow() {
   $('#mgDpad').querySelectorAll('.ar-btn').forEach((b) => b.addEventListener('click', () => mgArrowTap(b.dataset.d, b)));
 }
 
-/* ---- 10) 🎴 운빨 3카드 뽑기 — tier1~2 3장(성공2·꽝1) / tier3 4장(성공2·꽝2), 완전 랜덤 ---- */
+/* ---- 10) 🎴 운빨 3카드 뽑기 — tier1~2 3장(성공2·꽝1) / tier3 4장(성공2·꽝2) / tier4 5장(성공2·꽝3), 완전 랜덤 ---- */
 function mgLuckTap(i, btn) {
   if (!MG || MG.done || !MG.luck3 || MG.luck3.picked) return;
   const l = MG.luck3;
@@ -3366,16 +3411,17 @@ function mgLuckTap(i, btn) {
 }
 function mgBuildLuck3() {
   const tier = MG.tier;
-  const n = tier === 3 ? 4 : 3;
+  const n = tier === 4 ? 5 : tier === 3 ? 4 : 3;
   const bad = n - 2;
   const cards = mgShuffle(Array.from({ length: n }, (_, i) => (i < 2 ? 'good' : 'bad')));
   MG.luck3 = { cards, picked: false };
-  $('#mgBody').innerHTML = `<div class="mg-luck" id="mgLuck" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${n === 4 ? 214 : 200}px)">${cards.map((c, i) => `<button type="button" class="lk-card" data-i="${i}" data-kind="${c}">🎴</button>`).join('')}</div>
+  const lw = n === 5 ? 262 : n === 4 ? 214 : 200;
+  $('#mgBody').innerHTML = `<div class="mg-luck" id="mgLuck" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${lw}px)">${cards.map((c, i) => `<button type="button" class="lk-card" data-i="${i}" data-kind="${c}">🎴</button>`).join('')}</div>
     <div class="mg-note" id="mgNote">운빨! 카드를 골라 보세요 · 성공 2 · 꽝 ${bad}</div>`;
   $('#mgLuck').querySelectorAll('.lk-card').forEach((b) => b.addEventListener('click', () => mgLuckTap(+b.dataset.i, b)));
 }
 
-/* ---- 11) 🥁 리듬 박자 따라 치기 — 시범 리듬을 먼저 보여 주고, 2번 중 1번 성공 (허용 오차 ±260ms) ---- */
+/* ---- 11) 🥁 리듬 박자 따라 치기 — 시범 리듬을 먼저 보여 주고, 2번 중 1번 성공 (허용 오차 tier1~3 ±260ms · tier4 ±200ms) ---- */
 const MG_BEAT_TOL = 260;
 function mgBeatArmWatchdog() {
   const b = MG && MG.beat;
@@ -3386,7 +3432,7 @@ function mgBeatArmWatchdog() {
     if (!MG || !MG.beat) return;
     const b2 = MG.beat;
     if (b2.phase === 'input') { b2.wd = 0; mgBeatFail('박자를 놓쳤어요!'); }
-  }, exp + MG_BEAT_TOL + 90);
+  }, exp + (b.tol || MG_BEAT_TOL) + 90);
 }
 function mgBeatStartDemo() {
   const b = MG && MG.beat;
@@ -3458,7 +3504,7 @@ function mgBeatTap() {
   }
   const gap = now - b.lastTap;
   const exp = b.gaps[b.hit - 1];
-  if (Math.abs(gap - exp) <= MG_BEAT_TOL) {
+  if (Math.abs(gap - exp) <= (b.tol || MG_BEAT_TOL)) {
     const d = $(`#mgBeatDots .bt-dot[data-i="${b.hit}"]`);
     if (d) { d.classList.add('done'); d.classList.remove('lit'); }
     b.hit++;
@@ -3473,9 +3519,13 @@ function mgBeatTap() {
 }
 function mgBuildBeat() {
   const tier = MG.tier;
-  const gaps = tier === 1 ? [560, 560, 560] : tier === 2 ? [560, 560, 300, 560] : [540, 540, 300, 300, 540];
+  const gaps = tier === 1 ? [560, 560, 560]
+    : tier === 2 ? [560, 560, 300, 560]
+      : tier === 3 ? [540, 540, 300, 300, 540]
+        : [520, 520, 260, 260, 520, 260];
   const beats = gaps.length + 1;
-  MG.beat = { gaps, beats, chances: 2, hit: 0, phase: 'demo', lastTap: 0, wd: 0 };
+  const tol = tier === 4 ? 200 : MG_BEAT_TOL;
+  MG.beat = { gaps, beats, chances: 2, hit: 0, phase: 'demo', lastTap: 0, wd: 0, tol };
   $('#mgBody').innerHTML = `<div class="mg-beat-dots" id="mgBeatDots">${Array.from({ length: beats }, (_, i) => `<span class="bt-dot" data-i="${i}">${i + 1}</span>`).join('')}</div>
     <button type="button" class="mg-tap" id="mgBeatTap" disabled>🥁 탭!</button>
     <button type="button" class="mg-beat-again" id="mgBeatAgain">🔊 시범 다시 듣기</button>
@@ -3489,8 +3539,8 @@ function mgBuildBeat() {
   mgBeatStartDemo();
 }
 
-/* ---- 12) 🧩 미니 스도쿠 — 4×4 완성판에서 빈칸 딱 1개 · 기회 1번
-   1단계: 빈칸의 가로·세로줄을 표시 / 2단계: 가로줄만 / 3단계: 표시 없음 ---- */
+/* ---- 12) 🧩 미니 스도쿠 — 완성판에서 빈칸 딱 1개 · 기회 1번
+   1단계: 4×4 가로·세로줄 표시 / 2단계: 4×4 가로줄만 / 3단계: 4×4 표시 없음 / 4단계: 6×6(2×3 블록) 표시 없음 · 빠른 제한시간 ---- */
 function mgSudokuOk(g, pos, v, N, boxR, boxC) {
   const r = Math.floor(pos / N), c = pos % N;
   for (let i = 0; i < N; i++) {
@@ -3520,10 +3570,10 @@ function mgSudokuFull(N, boxR, boxC) {
   fill();
   return g;
 }
-function mgSudokuMake() {
-  const N = 4;
-  const boxR = 2;
-  const boxC = 2;
+function mgSudokuMake(N, boxR, boxC) {
+  N = N || 4;
+  boxR = boxR || 2;
+  boxC = boxC || 2;
   const full = mgSudokuFull(N, boxR, boxC);
   const puzzle = full.slice();
   const answerPos = ri(0, N * N - 1); // 빈칸은 딱 1개
@@ -3576,22 +3626,26 @@ function mgSudokuTap(n) {
   }
 }
 function mgBuildSudoku() {
-  const made = mgSudokuMake();
+  const six = MG.tier === 4;
+  const made = six ? mgSudokuMake(6, 2, 3) : mgSudokuMake(4, 2, 2);
   const guide = MG.tier === 1 ? 'cross' : MG.tier === 2 ? 'row' : 'none';
   MG.sudoku = { ...made, grid: made.puzzle.slice(), cur: made.answerPos, guide };
   const N = made.N;
-  const note = guide === 'cross'
-    ? '노란 가로·세로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
-    : guide === 'row'
-      ? '노란 가로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
-      : '빈칸에 들어갈 1~4 · 기회 1번';
+  const note = six
+    ? '6×6 빈칸에 들어갈 1~6 · 힌트 없음 · 기회 1번'
+    : guide === 'cross'
+      ? '노란 가로·세로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
+      : guide === 'row'
+        ? '노란 가로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
+        : '빈칸에 들어갈 1~4 · 기회 1번';
   $('#mgBody').innerHTML = `<div class="mg-sudoku-wrap" id="mgSudokuWrap"><div class="mg-sudoku sd-n${N}" id="mgSudoku" style="grid-template-columns:repeat(${N},1fr)">${mgSudokuGridHTML()}</div></div>
     <div class="mg-sd-nums" id="mgSdNums">${Array.from({ length: N }, (_, i) => `<button type="button" class="sd-num" data-n="${i + 1}">${i + 1}</button>`).join('')}</div>
     <div class="mg-note" id="mgNote">${note}</div>`;
   $('#mgSdNums').querySelectorAll('.sd-num').forEach((b) => b.addEventListener('click', () => mgSudokuTap(+b.dataset.n)));
 }
 
-/* ---- 13) 🧱 테트리스 빈칸 채우기 — 상단 판의 빈 구멍에 딱 맞는 조각 선택 (tier3은 유사·회전 조각 4개) ---- */
+/* ---- 13) 🧱 테트리스 빈칸 채우기 — 상단 판의 빈 구멍에 딱 맞는 조각 선택
+   tier1~2 4×4 보기 3·4개 / tier3 유사·회전 조각 4개 / tier4 5×5 · 회전·대칭 조각 5개 ---- */
 const MG_TB_SHAPES = {
   I: [[0, 0], [1, 0], [2, 0], [3, 0]],
   O: [[0, 0], [1, 0], [0, 1], [1, 1]],
@@ -3643,16 +3697,19 @@ function mgTbTap(btn) {
 }
 function mgBuildTetris() {
   const tier = MG.tier;
-  const optionN = tier === 1 ? 3 : 4;
+  const optionN = tier === 1 ? 3 : tier === 2 ? 4 : tier === 3 ? 4 : 5;
+  const BW = tier === 4 ? 5 : 4, BH = tier === 4 ? 5 : 4;
   const names = Object.keys(MG_TB_SHAPES);
   let correctName = pick(names);
   if (tier === 3) correctName = pick(['T', 'L', 'J', 'S', 'Z']);
+  if (tier === 4) correctName = pick(['L', 'J', 'S', 'Z']);
   const correct = mgTbNorm(MG_TB_SHAPES[correctName]);
   const correctKey = mgTbKey(correct);
   const options = [{ cells: correct, correct: true }];
   const usedKeys = new Set([correctKey]);
-  if (tier === 3) {
-    for (const v of mgTbVariants(correctName, 3)) {
+  if (tier >= 3) {
+    // 3단계: 같은 조각의 회전 3개 / 4단계: 회전 3개 + 대칭 1개
+    for (const v of mgTbVariants(correctName, tier === 4 ? 4 : 3)) {
       options.push({ cells: v, correct: false });
       usedKeys.add(mgTbKey(v));
     }
@@ -3668,7 +3725,6 @@ function mgBuildTetris() {
   }
   mgShuffle(options);
   const bb = mgTbBounds(correct);
-  const BW = 4, BH = 4;
   const hx = ri(0, BW - bb.w);
   const hy = ri(0, BH - bb.h);
   const holeSet = new Set(correct.map(([x, y]) => (hy + y) * BW + (hx + x)));
@@ -3686,13 +3742,14 @@ function mgBuildTetris() {
     return `<button type="button" class="tb-opt" data-oi="${oi}" data-correct="${o.correct ? 1 : 0}" data-shape="${o.cells.map((c) => c.join(',')).join(';')}"><span class="tb-mini" style="grid-template-columns:repeat(${b.w},1fr)">${mini}</span></button>`;
   }).join('');
   MG.tetris = { correctName, optionN, BW, BH };
-  $('#mgBody').innerHTML = `<div class="mg-tb-board" id="mgTbBoard" style="grid-template-columns:repeat(${BW},1fr)">${board.join('')}</div>
+  $('#mgBody').innerHTML = `<div class="mg-tb-board" id="mgTbBoard" style="grid-template-columns:repeat(${BW},1fr);width:min(100%,${BW === 5 ? 144 : 118}px)">${board.join('')}</div>
     <div class="mg-tb-opts" id="mgTbOpts">${optHTML}</div>
     <div class="mg-note" id="mgNote">빈 구멍에 딱 들어맞는 조각을 고르세요!</div>`;
   $('#mgTbOpts').querySelectorAll('.tb-opt').forEach((b) => b.addEventListener('click', () => mgTbTap(b)));
 }
 
-/* ---- 14) 〰️ 파이프 길 잇기 — 💧→🏁 파이프 타일을 탭해 90° 회전 (tier1 3×3·1~2칸 / tier2 3×3·2~3칸 / tier3 4×4·3~4칸) ---- */
+/* ---- 14) 〰️ 파이프 길 잇기 — 💧→🏁 파이프 타일을 탭해 90° 회전
+   tier1 3×3·1~2칸 / tier2 3×3·2~3칸 / tier3 4×4·3~4칸 / tier4 5×5·5~7칸 ---- */
 function mgPipeRot(bits, times = 1) {
   let v = bits;
   for (let i = 0; i < ((times % 4) + 4) % 4; i++) v = ((v << 1) | (v >> 3)) & 15;
@@ -3707,8 +3764,8 @@ function mgPipeDirBetween(a, b, N) {
 }
 function mgPipeGenPath(N) {
   const total = N * N, start = 0, goal = total - 1;
-  const minLen = N === 3 ? 5 : 7;
-  const maxLen = N === 3 ? 8 : 11;
+  const minLen = N === 3 ? 5 : N === 4 ? 7 : 9;
+  const maxLen = N === 3 ? 8 : N === 4 ? 11 : 15;
   for (let attempt = 0; attempt < 120; attempt++) {
     const path = [start];
     const seen = new Set([start]);
@@ -3789,8 +3846,8 @@ function mgPipeTap(i) {
 }
 function mgBuildPipe() {
   const tier = MG.tier;
-  const N = tier === 3 ? 4 : 3;
-  const K = tier === 1 ? ri(1, 2) : tier === 2 ? ri(2, 3) : ri(3, 4);
+  const N = tier <= 2 ? 3 : tier === 3 ? 4 : 5;
+  const K = tier === 1 ? ri(1, 2) : tier === 2 ? ri(2, 3) : tier === 3 ? ri(3, 4) : ri(5, 7);
   const path = mgPipeGenPath(N);
   const sol = Array(N * N).fill(0);
   path.forEach((cur, idx) => {
@@ -3815,12 +3872,78 @@ function mgBuildPipe() {
     bits[idx] = mgPipeRot(bits[idx], 1);
   }
   MG.pipe = { N, path, sol, bits, scrambled: picks.length, moves: 0 };
-  const w = N === 3 ? 150 : 176;
+  const w = N === 3 ? 150 : N === 4 ? 176 : 196;
   $('#mgBody').innerHTML = `<div class="mg-pipe" id="mgPipe" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${w}px)">${bits.map((_, i) => mgPipeTileHTML(i)).join('')}</div>
     <div class="mg-note" id="mgNote">파이프를 탭해 90° 회전! 💧 → 🏁 길을 이으세요 (${picks.length}칸 회전)</div>`;
   $('#mgPipe').addEventListener('click', (e) => {
     const b = e.target.closest ? e.target.closest('.pp-cell.pp-tile') : null;
     if (b) mgPipeTap(+b.dataset.i);
+  });
+}
+
+/* =========================================================
+   🧪 v9: 미니게임 테스트 모드 — 로비에서 전투 없이 14종 × 4단계 난이도를 바로 체험
+   결과(✅ 성공!/❌ 실패!)만 토스트로 알리고 세이브·재화·전투 상태는 건드리지 않는다.
+   ========================================================= */
+let mgTestTier = 1;
+
+function renderMgTest() {
+  document.querySelectorAll('#mgTestTabs .mgt-tab').forEach((b) => {
+    b.classList.toggle('active', (+b.dataset.tier) === mgTestTier);
+  });
+  const list = $('#mgTestList');
+  if (!list) return;
+  list.innerHTML = MG_KEYS.map((type) => {
+    const info = MG_INFO[type];
+    return `<button type="button" class="mgt-card tier${mgTestTier}" data-type="${type}">
+      <span class="mc-ico">${info.ico}</span>
+      <span class="mc-main"><b>${info.name}</b><small>${info.desc}</small></span>
+      <span class="mc-spec">${info.hints[mgTestTier - 1]}</span>
+    </button>`;
+  }).join('');
+  list.querySelectorAll('.mgt-card').forEach((b) => b.addEventListener('click', () => startMgTest(b.dataset.type)));
+}
+
+function openMgTest() {
+  if (MG) return;
+  SFX.init();
+  SFX.ui();
+  renderMgTest();
+  showScreen('mgTest');
+  const list = $('#mgTestList');
+  if (list) list.scrollTop = 0;
+}
+
+function closeMgTest() {
+  if (MG) return;
+  SFX.ui();
+  renderLobby();
+  showScreen('lobby');
+}
+
+/* #mgPanel 은 평소 #game 안에 있다가, 테스트 중에는 테스트 화면의 플레이 레이어로 옮겼다가 되돌린다 */
+function mgPanelToTest(on) {
+  const panel = $('#mgPanel');
+  const play = $('#mgTestPlay');
+  if (!panel || !play) return;
+  if (on) {
+    const host = $('#mgTestPlayIn');
+    if (host) host.appendChild(panel);
+    play.classList.remove('hidden');
+  } else {
+    play.classList.add('hidden');
+    const game = $('#game');
+    const dock = game ? game.querySelector('.dock') : null;
+    if (dock) game.insertBefore(panel, dock);
+    else game.appendChild(panel);
+  }
+}
+
+function startMgTest(type) {
+  if (MG || !MG_INFO[type]) return;
+  SFX.init();
+  playMinigame(type, { tier: mgTestTier, test: true }).then((win) => {
+    toast(win ? '✅ 성공!' : '❌ 실패!', 1500);
   });
 }
 
@@ -4946,6 +5069,16 @@ function bindStatic() {
 
   /* v8: 🗺️ 원정 — 로비·보드에서 한 번에 진입 */
   $('#expEntryBtn').addEventListener('click', () => openExpedition('lobby'));
+  /* 🧪 미니게임 테스트 */
+  $('#mgTestEntry').addEventListener('click', openMgTest);
+  $('#mgTestBack').addEventListener('click', closeMgTest);
+  $('#mgTestTabs').addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('.mgt-tab') : null;
+    if (!b || MG) return;
+    SFX.ui();
+    mgTestTier = clamp(Math.round(+b.dataset.tier) || 1, 1, 4);
+    renderMgTest();
+  });
   $('#expBtn').addEventListener('click', () => {
     if (busy) { toast('잠시만요 · 이동 중이에요', 1200); return; }
     saveGame();
@@ -4999,9 +5132,30 @@ function init() {
       setChapter(n) {
         if (!run) newRun();
         run.chapter = clamp(Math.round(n) || 1, 1, 99);
-        run.pos = 0; run.lap = 0; run.bossPending = false;
+        run.lap = run.chapter;   // v9: 미니게임 난이도는 바퀴 수(run.lap) 기준
+        run.pos = 0; run.bossPending = false;
         arenaIdle(); buildBoard(); updateHud(); saveGame();
         return chapterInfo(run.chapter);
+      },
+      setLap(n) {
+        if (!run) newRun();
+        run.lap = clamp(Math.round(n) || 1, 1, 9999);
+        updateHud(); saveGame();
+        return { lap: run.lap, tier: mgTierNow() };
+      },
+      /* 🧪 미니게임 테스트 모드 */
+      mgTest: {
+        open: () => { openMgTest(); return true; },
+        close: () => { closeMgTest(); return true; },
+        tier(t) { if (t) { mgTestTier = clamp(Math.round(t) || 1, 1, 4); renderMgTest(); } return mgTestTier; },
+        start: (type) => { startMgTest(type); return true; },
+        state: () => ({
+          tier: mgTestTier,
+          screen: !!$('#mgTest') && $('#mgTest').classList.contains('active'),
+          listCount: document.querySelectorAll('#mgTestList .mgt-card').length,
+          playing: !!$('#mgTestPlay') && !$('#mgTestPlay').classList.contains('hidden'),
+          panelInTest: !!$('#mgTestPlay') && $('#mgTestPlay').contains($('#mgPanel')),
+        }),
       },
       theme: () => ({ dataTheme: $('#game').dataset.theme, chapterClass: $('#game').className, info: run ? chapterInfo(run.chapter) : null }),
       shards(n) { save.shards += n; saveGame(); renderLobby(); syncLab(); },

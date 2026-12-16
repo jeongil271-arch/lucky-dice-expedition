@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=13" />
+<link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
 <!-- ===================== v4 판타지 몬스터 SVG 스프라이트 =====================
@@ -358,8 +358,33 @@
         <span class="ee-badge hidden" id="expEntryBadge">진행 중</span>
         <span class="ee-arrow">›</span>
       </button>
+      <button class="mg-test-entry" id="mgTestEntry">
+        <span class="mte-ico">🧪</span>
+        <span class="mte-main"><b>미니게임 테스트</b><small>14종 × 4단계 난이도 바로 체험</small></span>
+        <span class="mte-arrow">›</span>
+      </button>
       <button class="text-btn hidden" id="newRunBtn">새 모험으로 시작하기</button>
     </footer>
+  </section>
+
+  <!-- ===================== 🧪 미니게임 테스트 ===================== -->
+  <section id="mgTest" class="screen mg-test-screen">
+    <header class="mgt-head">
+      <button class="icon-btn" id="mgTestBack" aria-label="로비로 돌아가기">‹</button>
+      <div class="mgt-title">
+        <b>🧪 미니게임 테스트</b>
+        <small>전투 없이 14종 × 4단계 난이도를 바로 체험해 보세요</small>
+      </div>
+    </header>
+    <div class="mgt-tabs" id="mgTestTabs">
+      <button type="button" class="mgt-tab active" data-tier="1">1·쉬움</button>
+      <button type="button" class="mgt-tab" data-tier="2">2·보통</button>
+      <button type="button" class="mgt-tab" data-tier="3">3·어려움</button>
+      <button type="button" class="mgt-tab" data-tier="4">4·매우 어려움</button>
+    </div>
+    <div class="mgt-list" id="mgTestList"></div>
+    <div class="mgt-foot">✅ 성공 / ❌ 실패 결과만 알려요 · 세이브·재화·전투에는 영향이 없어요</div>
+    <div class="mgt-play hidden" id="mgTestPlay"><div class="mgt-play-in" id="mgTestPlayIn"></div></div>
   </section>
 
   <!-- ===================== GAME ===================== -->
@@ -685,6 +710,6 @@
 
   <div id="toast" class="toast"></div>
 </div>
-<script src="game.js?v=13"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>
