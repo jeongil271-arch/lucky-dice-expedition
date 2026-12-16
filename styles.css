@@ -1303,7 +1303,7 @@ h1,h2,h3,p{margin:0;}
 
 /* ================= v3: 전투 중 랜덤 미니게임 ================= */
 .mg-panel{
-  position:absolute;left:10px;right:10px;bottom:190px;z-index:60;
+  position:absolute;left:10px;right:10px;bottom:140px;z-index:60;
   background:linear-gradient(180deg,rgba(34,20,62,.985),rgba(14,8,28,.99));
   border:2px solid rgba(255,205,90,.62);border-radius:20px;padding:8px 10px 10px;
   box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 22px rgba(255,190,60,.22);
@@ -1889,7 +1889,6 @@ h1,h2,h3,p{margin:0;}
   .it-slot{height:29px;}
   .it-slot .it-ico{font-size:15px;}
   .it-shop{height:29px;font-size:12px;}
-  .mg-panel{bottom:176px;}
 }
 @media (max-height:740px){
   .it-slot{height:27px;border-radius:10px;}
@@ -1897,7 +1896,6 @@ h1,h2,h3,p{margin:0;}
   .it-slot .it-cnt{min-width:12px;height:12px;font-size:8px;}
   .it-shop{height:27px;font-size:11.5px;padding:0 7px;}
   .it-shop i{font-size:9px;}
-  .mg-panel{bottom:168px;}
   .buff-badge{font-size:10px;padding:4px 6px;}
 }
 @media (max-height:660px){
@@ -1905,6 +1903,5 @@ h1,h2,h3,p{margin:0;}
   .it-slot{height:26px;}
   .it-slot .it-ico{font-size:13px;}
   .it-shop{height:26px;font-size:11px;}
-  .mg-panel{bottom:154px;}
   .buff-badge{font-size:9.5px;padding:3px 5px;border-radius:9px;}
 }

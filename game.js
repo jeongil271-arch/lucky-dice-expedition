@@ -2634,7 +2634,10 @@ let battleEnemies = null;
 function mgShow(info, limit) {
   const p = $('#mgPanel');
   const dock = $('#game').querySelector('.dock');
-  p.style.bottom = (dock ? dock.offsetHeight + 6 : 140) + 'px';
+  const strip = $('#itemStrip');
+  // 독(주사위 버튼) + 소모품 줄 위에 띄운다 — 미니게임 중에도 소모품을 쓸 수 있게
+  const base = (dock ? dock.offsetHeight : 140) + (strip ? strip.offsetHeight : 0);
+  p.style.bottom = (base + 6) + 'px';
   p.className = 'mg-panel';
   $('#mgTitle').innerHTML = `${info.ico} ${info.name}`;
   $('#mgTime').textContent = (limit || info.limit).toFixed(1) + 's';
