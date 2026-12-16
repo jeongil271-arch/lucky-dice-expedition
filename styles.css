@@ -2154,7 +2154,7 @@ h1,h2,h3,p{margin:0;}
 .exp-sec b{font-family:"Jua",sans-serif;font-size:13px;color:#ffe9a8;}
 .exp-sec small{font-size:9.5px;color:rgba(255,255,255,.6);}
 
-.exp-chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;}
+.exp-chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;}
 .exp-ch{
   position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;
   padding:4px 2px 5px;border-radius:14px;
