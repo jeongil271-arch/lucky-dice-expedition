@@ -295,6 +295,8 @@ function defaultSave() {
     slots: ['sk_heavy'],
     best: 1, runs: 0, mute: false, adCount: 0, run: null,
     mgPlays: 0, mgWins: 0, ults: 0,
+    /* v8: 🗺️ 원정 — 진행 중인 원정(active) · 누적 처치 · 구역별 처치 · 보관 골드 */
+    exp: { active: null, kills: 0, regionKills: {}, bestRegion: 1, bankGold: 0 },
   };
 }
 
@@ -349,6 +351,29 @@ function loadGame() {
       r.furyActive = false;               // 전투 중 상태는 저장되지 않는다
       r.furyQueued = !!r.furyQueued;
       m.run = r;
+    }
+    /* v8: 원정 세이브 — 시작 시각·구역·대원·마지막 정산 시각이 남아 있으면 이어서 정산한다 */
+    const dExp = d.exp;
+    const sExp = s.exp || {};
+    m.exp = { ...dExp, ...sExp, regionKills: { ...((sExp && sExp.regionKills) || {}) }, active: null };
+    m.exp.kills = Math.max(0, Math.round(m.exp.kills || 0));
+    m.exp.bankGold = Math.max(0, Math.round(m.exp.bankGold || 0));
+    m.exp.bestRegion = clamp(Math.round(m.exp.bestRegion || 1), 1, 4);
+    const rk = {};
+    for (const r of EXP_REGIONS) rk[r.n] = Math.max(0, Math.round(m.exp.regionKills[r.n] || 0));
+    m.exp.regionKills = rk;
+    const ea = sExp.active;
+    if (ea && EXP_REGIONS.some((r) => r.n === Math.round(ea.region)) && m.chars.includes(ea.char) && ea.startedAt > 0) {
+      m.exp.active = {
+        region: Math.round(ea.region),
+        char: ea.char,
+        startedAt: Math.round(ea.startedAt),
+        lastSettle: Math.round(ea.lastSettle || ea.startedAt),
+        kills: Math.max(0, Math.round(ea.kills || 0)),
+        gold: Math.max(0, Number(ea.gold) || 0),
+        shards: Math.max(0, Number(ea.shards) || 0),
+        hp: ea.hp == null ? null : Math.max(1, Math.round(ea.hp)),
+      };
     }
     m.v = 5;
     m.mgPlays = m.mgPlays || 0;
@@ -521,11 +546,11 @@ function charCanUpgrade(id) {
   return lv < CHAR_MAX_LV && charCards(id) >= (CHAR_CARD_NEED[lv] || 0);
 }
 
-function getStats() {
+function getStats(charId, useRun = true) {
   const rb = relicBonus();
   const eb = equipBonus();
   const cb = codexBonus();
-  const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
+  const ch = CHARS.find((c) => c.id === (charId || save.char)) || CHARS[0];
   const e = ch.eff || {};
   const cm = charMul(ch);
   let atkMul = (1 + 0.06 * save.up.atk + rb.atk + eb.atk + cb.atk) * cm * (1 + (e.atk || 0));
@@ -534,7 +559,7 @@ function getStats() {
   let luck = 2 * save.up.luck + rb.luck + eb.luck + (e.luck || 0);
   let goldMul = 1 + rb.gold + eb.gold + (e.gold || 0);
 
-  if (run) {
+  if (run && useRun) {
     atkMul += run.buff.atk;
     hpMul += run.buff.hp;
     crit += run.buff.crit;
@@ -556,7 +581,7 @@ function getStats() {
     startGold: e.startGold || 0,
     mgBonus: e.mgBonus || 0,
     skillMul: 1 + (e.skillDmg || 0),
-    lifesteal: run ? run.buff.lifesteal : 0,
+    lifesteal: (run && useRun) ? run.buff.lifesteal : 0,
     shardMul: (1 + cb.shard) * (1 + (e.shardGain || 0)),
   };
 }
@@ -746,10 +771,10 @@ function setBusy(v, label) {
    pvStage가 잡혀 있으면 모든 이펙트의 목적지가 그 무대로 바뀐다. */
 let pvStage = null;
 let pvEnemies = [];
-const fxLayer = () => (pvStage ? $('#pvFx') : $('#fxLayer'));
-const fxHost = () => (pvStage || $('#arena'));
-const fxChar = () => (pvStage ? $('#pvChar') : $('#arenaCharWrap'));
-const fxTargets = () => (pvStage ? pvEnemies : enemyEls);
+const fxLayer = () => (pvStage ? $('#pvFx') : (expStageOn ? $('#expFx') : $('#fxLayer')));
+const fxHost = () => (pvStage || (expStageOn ? $('#expStage') : $('#arena')));
+const fxChar = () => (pvStage ? $('#pvChar') : (expStageOn ? $('#expCharWrap') : $('#arenaCharWrap')));
+const fxTargets = () => (pvStage ? pvEnemies : (expStageOn ? expEnemyEls : enemyEls));
 
 function arenaIdle() {
   $('#enemyWrap').classList.add('hidden');
@@ -1043,12 +1068,17 @@ function newRun() {
   const st = getStats();
   run = {
     chapter: 1, lap: 0, pos: 0, hp: st.maxHp,
-    gold: 40 + (st.startGold || 0),
+    gold: 40 + (st.startGold || 0) + Math.max(0, Math.round(expData().bankGold || 0)),
     buff: { atk: 0, hp: 0, crit: 0, luck: 0, gold: 0, lifesteal: 0 },
     skillCd: save.slots.map(() => 0),
     rolls: 0, kills: 0, bossPending: false, started: Date.now(),
     items: { ...ITEM_DEFAULTS }, furyActive: false, furyQueued: false,
   };
+  if (expData().bankGold > 0) {
+    const banked = Math.round(expData().bankGold);
+    expData().bankGold = 0;
+    setTimeout(() => toast(`🗺️ 원정 보관 골드 <b>+${won(banked)} 🪙</b> 지급!`, 2000), 300);
+  }
   save.runs = (save.runs || 0) + 1;
   arenaIdle();
   buildBoard();
@@ -2502,6 +2532,9 @@ function renderLobby() {
   $('#skDraw1').disabled = save.shards < 12;
   $('#skDraw5').disabled = save.shards < 55;
 
+  // v8: 원정 진행 상태 표시
+  renderExpEntry();
+
   // 도감 수집 현황 미니 표시
   const cx = codexCount();
   const cxPct = Math.round((cx.total / cx.max) * 100);
@@ -2606,9 +2639,12 @@ function charLook() {
   return { w, a, c, rs, top, sum, tier };
 }
 
-function figHTML(extraCls) {
+function figHTML(extraCls) { return figHTMLFor(save.char, extraCls); }
+
+/* 지정한 대원의 피규어 (원정은 보드 선택 캐릭터가 아니라 원정 대원을 그린다) */
+function figHTMLFor(charId, extraCls) {
   const look = charLook();
-  const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
+  const ch = CHARS.find((c) => c.id === charId) || CHARS[0];
   const gears = [['gw', look.w], ['ga', look.a], ['gc', look.c]];
   const isHidden = ch.tier === 'hidden';
   return `<div class="char-fig t${look.tier}${look.top === 4 ? ' islegend' : ''}${isHidden ? ' is-hidden' : ''}${extraCls ? ' ' + extraCls : ''}">
@@ -4008,6 +4044,709 @@ async function previewSkill(id) {
 }
 
 /* =========================================================
+   v8: 🗺️ 원정 — 월드맵 자동 사냥 · 방치 정산 · 전리품
+   ========================================================= */
+/* 구역 4곳 = 보드의 4대 판타지 테마. 보상 배율 1 / 1.5 / 2.2 / 3배.
+   goldPerMin·shardPerMin = 자리를 비운 동안(방치) 분당 적립량 (배율 포함 값).
+   상한은 EXP_IDLE_CAP_MS(8시간). */
+const EXP_IDLE_CAP_MS = 8 * 60 * 60 * 1000;
+const EXP_REGIONS = [
+  { n: 1, key: 'forest', emoji: '🌿', name: '마법 숲', full: '동화빛 마법 숲', mult: 1, power: 110,
+    goldPerMin: 12, shardPerMin: 0.40, desc: '이끼 슬라임·버섯 요정이 어슬렁거리는 초보 원정지' },
+  { n: 2, key: 'castle', emoji: '🏰', name: '기사단 던전', full: '중세 기사단 던전', mult: 1.5, power: 190,
+    goldPerMin: 18, shardPerMin: 0.60, desc: '스켈레톤 병사가 지키는 습한 석조 회랑' },
+  { n: 3, key: 'starlight', emoji: '🌌', name: '별빛 탑', full: '별빛 마법사 탑', mult: 2.2, power: 300,
+    goldPerMin: 26, shardPerMin: 0.90, desc: '성운 정령이 떠도는 마법진 층' },
+  { n: 4, key: 'dragon', emoji: '🔥', name: '용의 계곡', full: '용의 계곡 유적', mult: 3, power: 430,
+    goldPerMin: 36, shardPerMin: 1.20, desc: '용암이 흐르는 흑요석 폐허 · 최고 보상' },
+];
+/* 전투 보상 (처치 1마리 · 웨이브 전멸) — 구역 배율과 골드/별 보너스를 곱한다 */
+const EXP_KILL_GOLD = 2.5;
+const EXP_CLEAR_GOLD = 5.5;
+const EXP_KILL_SHARD = 0.15;
+const EXP_CLEAR_SHARD = 0.35;
+const EXP_CLEAR_HEAL = 0.22;
+
+/* --- 런타임 상태 (저장은 save.exp 에만) --- */
+let expFrom = 'lobby';        // 원정 화면에 들어오기 전 화면 ('lobby' | 'game')
+let expStop = true;           // 진행 중인 자동 사냥 루프 정지 플래그
+let expCd = [];               // 장착 스킬 4칸의 남은 쿨타임
+let expEnemies = [];          // 현재 웨이브 몬스터
+let expEnemyEls = [];         // 그 몬스터의 DOM (.fx 이펙트 대상)
+let expStageOn = false;       // 이펙트 목적지를 원정 무대로 돌리는 스위치
+let expRunId = 0;             // 자동 사냥 루프 세대 (화면을 오가며 중복 실행되지 않게)
+let expPickRegion = 1;        // 지도에서 고른 구역
+let expPickChar = null;       // 지도에서 고른 대원
+
+/* ---------------- 원정 데이터 헬퍼 ---------------- */
+function expData() {
+  if (!save.exp) save.exp = { active: null, kills: 0, regionKills: {}, bestRegion: 1, bankGold: 0 };
+  if (!save.exp.regionKills) save.exp.regionKills = {};
+  return save.exp;
+}
+const expActive = () => !!(save.exp && save.exp.active);
+const expRegion = (n) => EXP_REGIONS.find((r) => r.n === Math.round(n)) || EXP_REGIONS[0];
+const expRegionKills = (n) => (expData().regionKills[n] || 0);
+
+/* 해금: 1구역은 기본, 나머지는 보드 챕터 진행 또는 앞 구역 처치 수로 열린다.
+   (초반에도 1구역 8처치면 2구역이 바로 열려 최소 1~2구역은 체험 가능) */
+function expUnlockReq(n) {
+  const best = save.best || 1;
+  const k1 = expRegionKills(1);
+  const k2 = expRegionKills(2);
+  const k3 = expRegionKills(3);
+  switch (n) {
+    case 1: return { ok: true, txt: '기본 개방' };
+    case 2: return { ok: best >= 2 || k1 >= 8, txt: `2장 진출 또는 1구역 8처치 (${Math.min(k1, 8)}/8)` };
+    case 3: return { ok: best >= 3 || k1 >= 40, txt: `3장 진출 또는 1구역 40처치 (${Math.min(k1, 40)}/40)` };
+    case 4: return { ok: best >= 4 || k2 >= 30, txt: `4장 진출 또는 2구역 30처치 (${Math.min(k2, 30)}/30)` };
+    default: return { ok: false, txt: '알 수 없는 구역' };
+  }
+}
+
+/* 원정 대원의 스탯 — 보드 런 버프를 제외한 장비·스킬·도감·캐릭터 값 그대로 */
+function expStats(charId) { return getStats(charId, false); }
+function expPower(st) {
+  return Math.round(st.atk * 2 + st.maxHp * 0.6 + critChance(st) * 3 + st.luck * 2);
+}
+function expRates(region, st) {
+  return {
+    gold: region.goldPerMin * (st && st.goldMul ? st.goldMul : 1),
+    shards: region.shardPerMin * (st && st.shardMul ? st.shardMul : 1),
+  };
+}
+
+/* 방치 정산 — 마지막 정산 시각부터 지금까지(최대 8시간) 분당 적립.
+   보드게임 중이거나 창을 닫았다 다시 들어와도 이 함수가 쌓인 보상을 더한다. */
+function expSettleOffline() {
+  const a = expData().active;
+  if (!a) return { gold: 0, shards: 0, ms: 0, capped: false };
+  const now = Date.now();
+  const from = a.lastSettle || a.startedAt || now;
+  const raw = Math.max(0, now - from);
+  const ms = Math.min(raw, EXP_IDLE_CAP_MS);
+  const mins = ms / 60000;
+  const st = expStats(a.char);
+  const rates = expRates(expRegion(a.region), st);
+  const gold = Math.round(mins * rates.gold);
+  const shards = mins * rates.shards;
+  a.gold = (a.gold || 0) + gold;
+  a.shards = (a.shards || 0) + shards;
+  a.lastSettle = now;
+  saveGame();
+  return { gold, shards, ms, capped: raw > EXP_IDLE_CAP_MS, mins };
+}
+
+/* 진행 중인 자동 사냥 루프를 세대 무효화와 함께 멈춘다 */
+function expHalt() {
+  expStop = true;
+  expRunId++;
+  expStageOn = false;
+}
+
+/* 저장 + 마지막 정산 시각 갱신 (진행 중에 부르면 그 시간은 방치로 계산되지 않는다) */
+function expPersist() {
+  const a = save.exp && save.exp.active;
+  if (a) a.lastSettle = Date.now();
+  saveGame();
+}
+
+/* ---------------- 지도 화면 ---------------- */
+function renderExpMap() {
+  const host = $('#expRegions');
+  const st = expStats(save.chars.includes(expPickChar) ? expPickChar : save.char);
+  const power = expPower(st);
+  host.innerHTML = EXP_REGIONS.map((r) => {
+    const u = expUnlockReq(r.n);
+    const sel = r.n === expPickRegion && u.ok;
+    return `<button type="button" class="exp-region${sel ? ' sel' : ''}${u.ok ? '' : ' locked'}" data-r="${r.n}" ${u.ok ? '' : 'disabled'}>
+      <span class="er-ico">${r.emoji}</span>
+      <span class="er-main">
+        <b>${r.n}구역 · ${r.name}</b>
+        <small>권장 전투력 ${won(r.power)} · 보상 ×${r.mult}</small>
+        <small class="er-hint">${u.ok ? r.desc : '🔒 ' + u.txt}</small>
+      </span>
+      <span class="er-mult">×${r.mult}</span>
+    </button>`;
+  }).join('');
+  host.querySelectorAll('.exp-region').forEach((b) => {
+    if (b.disabled) return;
+    b.addEventListener('click', () => {
+      expPickRegion = Math.round(b.dataset.r);
+      SFX.init(); SFX.ui();
+      expApplyTheme(expRegion(expPickRegion));
+      renderExpMap();
+    });
+  });
+  renderExpChars();
+  renderExpSummary(power);
+}
+
+function renderExpChars() {
+  const host = $('#expChars');
+  if (!host) return;
+  const owned = CHARS.filter((c) => save.chars.includes(c.id));
+  const lockedHidden = CHARS.filter((c) => c.tier === 'hidden' && !save.chars.includes(c.id));
+  if (!save.chars.includes(expPickChar)) expPickChar = save.char;
+  host.innerHTML = owned.concat(lockedHidden).map((c) => {
+    const has = save.chars.includes(c.id);
+    const sel = has && c.id === expPickChar;
+    return `<button type="button" class="exp-ch${sel ? ' sel' : ''}${has ? '' : ' sil'}" data-c="${c.id}" ${has ? '' : 'disabled title="미보유 히든 신수"'}>
+      <img src="${c.img}" alt="${c.name}" />
+      <b>${has ? c.name : '???'}</b>
+      <small>${has ? 'Lv.' + charLevel(c.id) : '미보유'}</small>
+    </button>`;
+  }).join('');
+  host.querySelectorAll('.exp-ch').forEach((b) => {
+    if (b.disabled) return;
+    b.addEventListener('click', () => {
+      expPickChar = b.dataset.c;
+      SFX.init(); SFX.ui();
+      renderExpChars();
+      renderExpSummary();
+    });
+  });
+}
+
+function renderExpSummary(powerMaybe) {
+  const host = $('#expSummary');
+  if (!host) return;
+  const region = expRegion(expPickRegion);
+  const charId = save.chars.includes(expPickChar) ? expPickChar : save.char;
+  const st = expStats(charId);
+  const power = powerMaybe != null ? powerMaybe : expPower(st);
+  const rates = expRates(region, st);
+  const ok = power >= region.power;
+  const gearCnt = EQ_SLOTS.filter((sl) => save.equip[sl.key]).length;
+  $('#expPickInfo').textContent = `보유 ${save.chars.length}명 · 1명 선택`;
+  host.innerHTML = `
+    <div class="es-row">
+      <span class="es-pow ${ok ? 'ok' : 'low'}">내 전투력 <b>${won(power)}</b> / 권장 ${won(region.power)}</span>
+      <span class="es-rate">분당 <b>+${won(rates.gold)} 🪙</b> · <b>+${rates.shards.toFixed(1)} ⭐</b></span>
+    </div>
+    <div class="es-row sub">
+      <span>🎒 장착 장비 ${gearCnt}/3</span>
+      <span>📜 장착 스킬 ${save.slots.length}/4</span>
+      <span>⏳ 최대 8시간 방치</span>
+    </div>
+    ${ok ? '' : '<div class="es-warn">권장 전투력보다 낮아 처치가 느릴 수 있어요 (그래도 자동으로 사냥합니다)</div>'}`;
+}
+
+function expApplyTheme(region) {
+  const el = $('#expedition');
+  if (!el) return;
+  el.dataset.theme = region.key;
+  for (let i = 1; i <= 4; i++) el.classList.toggle('exp-r' + i, i === region.n);
+  $('#expRegionNum').textContent = `${region.n}구역`;
+  $('#expRegionName').textContent = region.full;
+}
+
+function expOpenMap() {
+  expStop = true;
+  expRunId++;
+  expStageOn = false;
+  expPersist();
+  $('#expMap').classList.remove('hidden');
+  $('#expField').classList.add('hidden');
+  $('#expGoBtn').classList.remove('hidden');
+  $('#expActions').classList.add('hidden');
+  const a = expData().active;
+  expPickRegion = a ? a.region : clamp(Math.round(save.best || 1), 1, 4);
+  if (!expUnlockReq(expPickRegion).ok) expPickRegion = 1;
+  expPickChar = save.char;
+  expApplyTheme(expRegion(expPickRegion));
+  renderExpMap();
+}
+
+function expSyncHud() {
+  const a = expData().active;
+  if (!a) return;
+  const st = expStats(a.char);
+  const region = expRegion(a.region);
+  $('#expKills').textContent = won(a.kills || 0);
+  $('#expLiveGold').textContent = won(Math.floor(a.gold || 0));
+  $('#expLiveShards').textContent = won(Math.floor(a.shards || 0));
+  $('#expShards').textContent = won(save.shards);
+  $('#expGoldTop').textContent = won(run ? run.gold : (expData().bankGold || 0));
+  const el = Math.max(0, Date.now() - (a.startedAt || Date.now()));
+  const total = Math.floor(el / 1000);
+  const hh = Math.floor(total / 3600);
+  const mm = Math.floor((total % 3600) / 60);
+  const ss = total % 60;
+  $('#expTime').textContent = hh > 0
+    ? `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
+    : `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  const hp = clamp(a.hp == null ? st.maxHp : a.hp, 0, st.maxHp);
+  const pct = (hp / st.maxHp) * 100;
+  const fill = $('#expHpFill');
+  fill.style.width = pct + '%';
+  fill.classList.toggle('low', pct <= 30);
+  $('#expHpText').textContent = `${Math.round(hp)} / ${st.maxHp}`;
+  $('#expStats').innerHTML = `
+    <span class="xs"><b>⚔️ ${won(st.atk)}</b></span>
+    <span class="xs"><b>🎯 ${Math.round(critChance(st))}%</b></span>
+    <span class="xs"><b>❤️ ${won(st.maxHp)}</b></span>
+    <span class="xs"><b>💰 +${Math.round((st.goldMul - 1) * 100)}%</b></span>
+    <span class="xs region">${region.emoji} ×${region.mult}</span>`;
+  $('#expClaimAmt').textContent = `🪙 ${won(Math.floor(a.gold || 0))} · ⭐ ${won(Math.floor(a.shards || 0))}`;
+  expRenderSkills();
+}
+
+function expRenderSkills() {
+  const host = $('#expSkills');
+  if (!host) return;
+  if (!save.slots.length) {
+    host.innerHTML = '<span class="exp-sk-empty">📜 로비에서 스킬을 뽑아 장착하면 자동 발동!</span>';
+    return;
+  }
+  host.innerHTML = save.slots.map((id, i) => {
+    const def = SKILLDEFS.find((x) => x.id === id);
+    if (!def) return '';
+    const lv = save.sk[id] || 1;
+    const cd = expCd[i] || 0;
+    const max = skillCd(def, lv);
+    const ready = cd <= 0;
+    return `<div class="sk-slot ${RARITY[def.r].cls}${ready ? ' ready' : ''}" title="${def.name} Lv.${lv}">
+      <span class="sk-ico">${def.ico}</span>
+      <i class="sk-mask" style="height:${ready ? 0 : Math.round((cd / max) * 100)}%"></i>
+      ${ready ? '' : `<span class="sk-num">${cd}</span>`}
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- 필드 화면 (실시간 자동 사냥) ---------------- */
+function renderExpEntry() {
+  const sub = $('#expEntrySub');
+  if (!sub) return;
+  const gameBtn = $('#expBtn');
+  if (expActive()) {
+    const a = expData().active;
+    const r = expRegion(a.region);
+    sub.textContent = `${r.emoji} ${r.name} 원정 중 · 🪙 ${won(Math.floor(a.gold || 0))} ⭐ ${won(Math.floor(a.shards || 0))}`;
+    $('#expEntryBadge').classList.remove('hidden');
+    $('#expEntryBadge').textContent = '진행 중';
+    if (gameBtn) gameBtn.classList.add('on');
+  } else {
+    sub.textContent = '월드맵 자동 사냥 · 최대 8시간 방치 보상';
+    $('#expEntryBadge').classList.add('hidden');
+    if (gameBtn) gameBtn.classList.remove('on');
+  }
+}
+
+function openExpedition(from) {
+  expFrom = from || 'lobby';
+  SFX.init();
+  SFX.ui();
+  if (run && battleActive) { toast('⚔️ 전투 중에는 원정을 떠날 수 없어요', 1600); return; }
+  showScreen('expedition');
+  if (expActive()) expEnterField();
+  else expOpenMap();
+}
+
+function expMakeWave(region) {
+  const mons = MONSTERS[region.n] || MONSTERS[1];
+  const count = ri(3, 5);
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    const m = pick(mons);
+    const hp = Math.max(6, Math.round((26 + ri(0, 14)) * region.mult));
+    list.push({
+      name: m.n, svg: m.v, hp, maxHp: hp,
+      atk: 2.2 * region.mult * rand(0.9, 1.15),
+      frozen: 0, stun: 0, dead: false, boss: false,
+    });
+  }
+  return list;
+}
+
+function expUpdateEnemyHp(e) {
+  const el = expEnemyEls[e.i];
+  if (!el) return;
+  const bar = el.querySelector('.e-hp i');
+  if (bar) bar.style.width = clamp((e.hp / e.maxHp) * 100, 0, 100) + '%';
+}
+
+function expLunge() {
+  const c = $('#expCharWrap');
+  if (!c) return;
+  c.classList.remove('attack');
+  void c.offsetWidth;
+  c.classList.add('attack');
+}
+
+function expApplyDamage(e, dmg, crit) {
+  const el = expEnemyEls[e.i];
+  if (el) {
+    el.classList.remove('hit');
+    void el.offsetWidth;
+    el.classList.add('hit');
+    const p = elPosPct(el);
+    popFx((crit ? '치명타 ' : '') + dmg, crit ? 'crit' : '', p.x, p.y);
+    if (crit) critAt(p.x, p.y);
+  }
+  if (e.hp <= 0 && !e.dead) {
+    e.dead = true;
+    if (el) el.classList.add('down');
+    expOnKill();
+  } else if (el) {
+    expUpdateEnemyHp(e);
+  }
+}
+
+function expOnKill() {
+  const a = expData().active;
+  if (!a) return;
+  const region = expRegion(a.region);
+  const st = expStats(a.char);
+  a.kills = (a.kills || 0) + 1;
+  const d = expData();
+  d.kills = (d.kills || 0) + 1;
+  d.regionKills[a.region] = (d.regionKills[a.region] || 0) + 1;
+  a.gold = (a.gold || 0) + EXP_KILL_GOLD * region.mult * (st.goldMul || 1) * rand(0.85, 1.2);
+  a.shards = (a.shards || 0) + EXP_KILL_SHARD * region.mult * (st.shardMul || 1);
+  expSyncHud();
+  renderExpEntry();
+}
+
+async function expSpawnWave(wave) {
+  const row = $('#expRow');
+  row.innerHTML = '';
+  expEnemyEls = [];
+  wave.forEach((e, i) => {
+    const d = document.createElement('div');
+    d.className = 'enemy exp-foe';
+    d.style.animationDelay = (i * 55) + 'ms';
+    d.innerHTML = `<span class="e-spr">${svgIcon(e.svg)}</span><span class="e-hp"><i></i></span>`;
+    row.appendChild(d);
+    expEnemyEls.push(d);
+    e.i = i;
+    expUpdateEnemyHp(e);
+  });
+  $('#expWave').textContent = `몬스터 ${wave.length}마리 등장!`;
+  $('#expWave').classList.remove('hidden');
+  SFX.ui();
+  await sleep(480);
+  $('#expWave').classList.add('hidden');
+}
+
+async function expBanner(text, cls) {
+  const b = $('#expBanner');
+  if (!b) return;
+  b.textContent = text;
+  b.className = 'exp-banner pop ' + (cls || '');
+  await sleep(760);
+  b.className = 'exp-banner hidden ' + (cls || '');
+}
+
+async function expNormalAttack(wave, st) {
+  const target = wave.find((e) => !e.dead);
+  if (!target) return;
+  const crit = Math.random() * 100 < critChance(st);
+  const dmg = Math.max(1, Math.round(st.atk * rand(0.9, 1.12) * (crit ? 2.1 : 1)));
+  target.hp = Math.max(0, target.hp - dmg);
+  expLunge();
+  expApplyDamage(target, dmg, crit);
+  SFX.hit(crit);
+  await sleep(250);
+}
+
+async function expCastSkill(idx, wave, st) {
+  const id = save.slots[idx];
+  const def = SKILLDEFS.find((x) => x.id === id);
+  if (!def) { await expNormalAttack(wave, st); return; }
+  const a = expData().active;
+  if (!a) return;
+  const lv = save.sk[id] || 1;
+  expCd[idx] = skillCd(def, lv);
+  expRenderSkills();
+  skillPopup(def, lv);
+  expLunge();
+  await castFx(def);
+  const targets = def.all ? aliveOf(wave) : aliveOf(wave).slice(0, 1);
+  const hits = def.hits || 1;
+  const dmgMul = def.dmg * (1 + 0.12 * (lv - 1)) * (st.skillMul || 1);
+  for (let h = 0; h < hits; h++) {
+    for (const e of targets) {
+      if (e.dead) continue;
+      const crit = Math.random() * 100 < critChance(st);
+      const dmg = Math.max(1, Math.round(st.atk * dmgMul * rand(0.95, 1.05) * (crit ? 2 : 1)));
+      e.hp = Math.max(0, e.hp - dmg);
+      expApplyDamage(e, dmg, crit);
+    }
+    if (h < hits - 1) { SFX.hit(false); await sleep(160); }
+  }
+  if (def.freeze) targets.forEach((e) => { if (!e.dead) e.frozen = 1; });
+  if (def.stun) targets.forEach((e) => { if (!e.dead) e.stun = 1; });
+  if (def.heal) {
+    const heal = Math.round(st.maxHp * def.heal);
+    a.hp = Math.min(st.maxHp, (a.hp || 0) + heal);
+    popFx('+' + heal, 'heal', 24, 58);
+  }
+  expSyncHud();
+  await sleep(170);
+}
+
+async function expEnemiesTurn(wave, st) {
+  const a = expData().active;
+  if (!a) return;
+  for (const e of wave) {
+    if (e.dead) continue;
+    const el = expEnemyEls[e.i];
+    if (e.frozen > 0) {
+      e.frozen--;
+      if (el) { const p = elPosPct(el); popFx('❄', 'freeze', p.x, p.y); }
+      continue;
+    }
+    if (e.stun > 0) {
+      e.stun--;
+      if (el) { const p = elPosPct(el); popFx('💫', 'freeze', p.x, p.y); }
+      continue;
+    }
+    if (Math.random() > 0.58) continue;
+    const dmg = Math.max(1, Math.round(e.atk * rand(0.85, 1.15) * (st.dmgTaken || 1)));
+    a.hp = Math.max(0, (a.hp || 0) - dmg);
+    const c = $('#expCharWrap');
+    if (c) { c.classList.remove('hurt'); void c.offsetWidth; c.classList.add('hurt'); }
+    popFx('-' + dmg, 'hurt', 22 + rand(-5, 5), 60);
+    if (Math.random() < 0.55) SFX.hurt();
+    expSyncHud();
+    if (a.hp <= 0) return;
+    await sleep(90);
+  }
+}
+
+async function expRetreat() {
+  const a = expData().active;
+  if (!a) return;
+  const st = expStats(a.char);
+  $('#expRow').innerHTML = '';
+  expEnemyEls = [];
+  await expBanner('후퇴! 회복 중…', 'retreat');
+  await sleep(1200);
+  const b = expData().active;
+  if (!b) return;
+  b.hp = Math.round(st.maxHp * 0.6);
+  expSyncHud();
+  expPersist();
+}
+
+async function expFight(wave, id) {
+  const a = expData().active;
+  if (!a) return false;
+  let round = 0;
+  while (aliveOf(wave).length && !expStop && id === expRunId && round++ < 70) {
+    if (!$('#expedition').classList.contains('active')) return false;
+    if (a.hp <= 0) { await expRetreat(); return false; }
+    expCd = expCd.map((c) => Math.max(0, c - 1));
+    const st = expStats(a.char);
+    const idx = expCd.findIndex((c) => c <= 0);
+    if (idx >= 0 && save.slots[idx]) await expCastSkill(idx, wave, st);
+    else await expNormalAttack(wave, st);
+    if (!aliveOf(wave).length) break;
+    await sleep(110);
+    await expEnemiesTurn(wave, st);
+    expSyncHud();
+    await sleep(150);
+  }
+  return aliveOf(wave).length === 0;
+}
+
+async function expWaveClear(wave) {
+  const a = expData().active;
+  if (!a) return;
+  const region = expRegion(a.region);
+  const st = expStats(a.char);
+  a.gold = (a.gold || 0) + EXP_CLEAR_GOLD * region.mult * (st.goldMul || 1);
+  a.shards = (a.shards || 0) + EXP_CLEAR_SHARD * region.mult * (st.shardMul || 1);
+  a.hp = Math.min(st.maxHp, (a.hp || 0) + st.maxHp * EXP_CLEAR_HEAL + (st.healOnWin ? st.maxHp * st.healOnWin : 0));
+  expSyncHud();
+  renderExpEntry();
+  expPersist();
+  SFX.coin();
+  await expBanner('웨이브 클리어!', 'clear');
+}
+
+async function expWalkPhase() {
+  const row = $('#expRow');
+  row.classList.add('walk');
+  for (let i = 0; i < 3 && !expStop; i++) {
+    if (!$('#expedition').classList.contains('active')) break;
+    await sleep(190);
+  }
+  row.innerHTML = '';
+  expEnemyEls = [];
+  row.classList.remove('walk');
+}
+
+async function expRunLoop() {
+  const id = ++expRunId;
+  expStop = false;
+  while (!expStop && id === expRunId && expActive() && $('#expedition').classList.contains('active')) {
+    const a = expData().active;
+    if (!a) break;
+    const region = expRegion(a.region);
+    const st = expStats(a.char);
+    if (!a.hp || a.hp > st.maxHp) a.hp = st.maxHp;
+    expSyncHud();
+    const wave = expMakeWave(region);
+    expEnemies = wave;
+    await expSpawnWave(wave);
+    if (expStop) break;
+    const cleared = await expFight(wave, id);
+    if (expStop || id !== expRunId) break;
+    if (cleared) {
+      await expWaveClear(wave);
+      await expWalkPhase();
+    } else {
+      $('#expRow').innerHTML = '';
+      expEnemyEls = [];
+      await sleep(400);
+    }
+    expPersist();
+  }
+  expStageOn = false;
+  expEnemies = [];
+  expEnemyEls = [];
+}
+
+async function expEnterField() {
+  const a = expData().active;
+  if (!a) { expOpenMap(); return; }
+  $('#expMap').classList.add('hidden');
+  $('#expField').classList.remove('hidden');
+  $('#expGoBtn').classList.add('hidden');
+  $('#expActions').classList.remove('hidden');
+  const region = expRegion(a.region);
+  expApplyTheme(region);
+  expStageOn = true;
+  expCd = save.slots.map(() => 0);
+  const st = expStats(a.char);
+  if (!a.hp || a.hp > st.maxHp) a.hp = st.maxHp;
+  $('#expFig').innerHTML = figHTMLFor(a.char);
+  const settle = expSettleOffline();
+  expSyncHud();
+  if (settle.ms >= 60000) {
+    toast(`⏳ 자리를 비운 동안 <b>+${won(settle.gold)} 🪙 · +${won(Math.floor(settle.shards))} ⭐</b> 쌓였어요${settle.capped ? '<br><small>최대 8시간까지만 쌓입니다</small>' : ''}`, 3000);
+  }
+  renderExpEntry();
+  expStop = true;
+  expRunLoop();
+}
+
+function expStart() {
+  if (expActive()) { toast('이미 원정 중이에요', 1500); return false; }
+  const region = expRegion(expPickRegion);
+  const req = expUnlockReq(region.n);
+  if (!req.ok) { toast('🔒 ' + req.txt, 2000); SFX.lose(); return false; }
+  const charId = save.chars.includes(expPickChar) ? expPickChar : save.char;
+  const st = expStats(charId);
+  const d = expData();
+  d.active = {
+    region: region.n, char: charId,
+    startedAt: Date.now(), lastSettle: Date.now(),
+    kills: 0, gold: 0, shards: 0, hp: st.maxHp,
+  };
+  d.bestRegion = Math.max(d.bestRegion || 1, region.n);
+  saveGame();
+  SFX.coin();
+  expEnterField();
+  return true;
+}
+
+function expClaim() {
+  const a = expData().active;
+  if (!a) return null;
+  const gold = Math.floor(a.gold || 0);
+  const shards = Math.floor(a.shards || 0);
+  if (gold <= 0 && shards <= 0) {
+    toast('🎁 아직 모인 전리품이 없어요', 1500);
+    return null;
+  }
+  a.gold -= gold;
+  a.shards -= shards;
+  save.shards += shards;
+  let toRun = false;
+  if (run) { run.gold += gold; toRun = true; }
+  else expData().bankGold = (expData().bankGold || 0) + gold;
+  saveGame();
+  SFX.coin();
+  popFx(`+${won(gold)} 🪙`, 'gain', 50, 30);
+  popFx(`+${shards} ⭐`, 'gain', 66, 36);
+  updateHudGoldBits();
+  expSyncHud();
+  renderExpEntry();
+  toast(`🎁 전리품 수령! <b>+${won(gold)} 🪙 · +${won(shards)} ⭐</b>${toRun ? '' : '<br><small>골드는 보드 탐험을 시작하면 지급됩니다</small>'}`, 2600);
+  return { gold, shards };
+}
+
+function updateHudGoldBits() {
+  if (run) { $('#hudGold').textContent = won(run.gold); }
+  const s = $('#hudShards');
+  if (s) s.textContent = won(save.shards);
+  renderLobby();
+}
+
+async function expReturn() {
+  const a = expData().active;
+  if (!a) { expOpenMap(); return; }
+  expHalt();
+  expSettleOffline();
+  const b = expData().active;
+  const gold = Math.floor(b.gold || 0);
+  const shards = Math.floor(b.shards || 0);
+  const kills = b.kills || 0;
+  const region = expRegion(b.region);
+  const ch = CHARS.find((c) => c.id === b.char) || CHARS[0];
+  save.shards += shards;
+  if (run) run.gold += gold;
+  else expData().bankGold = (expData().bankGold || 0) + gold;
+  expData().active = null;
+  expStageOn = false;
+  $('#expRow').innerHTML = '';
+  expEnemyEls = [];
+  saveGame();
+  SFX.win();
+  const banked = !run && gold > 0;
+  renderExpEntry();
+  renderLobby();
+  if (run) updateHud();
+  await showResult({
+    ico: '🏕️',
+    title: '원정 귀환',
+    sub: `${region.emoji} ${region.n}구역 · ${region.name} · ${ch.name}`,
+    lines: [
+      `⚔️ ${won(kills)}마리 처치`,
+      `+${won(gold)} 🪙${banked ? ' (보관 → 다음 보드 탐험에서 지급)' : ''}`,
+      `+${won(shards)} ⭐`,
+    ],
+    btn: '돌아가기',
+  });
+  backFromExpedition();
+}
+
+function backFromExpedition() {
+  if (expFrom === 'game' && run) {
+    showScreen('game');
+    updateHud();
+    requestAnimationFrame(() => positionToken(false));
+  } else {
+    showScreen('lobby');
+    renderLobby();
+  }
+  saveGame();
+}
+
+function expBack() {
+  SFX.init();
+  SFX.ui();
+  expHalt();
+  expStageOn = false;
+  expPersist();
+  if (expActive()) toast('🚶 원정은 계속 진행됩니다 · 전리품은 원정에서 수령', 2200);
+  backFromExpedition();
+}
+
+/* =========================================================
    초기화
    ========================================================= */
 function bindStatic() {
@@ -4140,6 +4879,18 @@ function bindStatic() {
     toast(`📜 ${names.join(' · ')}`, 2600);
   });
 
+  /* v8: 🗺️ 원정 — 로비·보드에서 한 번에 진입 */
+  $('#expEntryBtn').addEventListener('click', () => openExpedition('lobby'));
+  $('#expBtn').addEventListener('click', () => {
+    if (busy) { toast('잠시만요 · 이동 중이에요', 1200); return; }
+    saveGame();
+    openExpedition('game');
+  });
+  $('#expBack').addEventListener('click', expBack);
+  $('#expGoBtn').addEventListener('click', () => { expStart(); });
+  $('#expClaimBtn').addEventListener('click', () => { expClaim(); });
+  $('#expReturnBtn').addEventListener('click', () => { expReturn(); });
+
   // 창 크기 변화 시 토큰 재배치
   let rt;
   window.addEventListener('resize', () => {
@@ -4221,6 +4972,33 @@ function init() {
         EQUIPS.forEach((e, i) => { save.eq[e.id] = 1 + (i % 5); });
         save.equip.weapon = 'w7'; save.equip.armor = 'a7'; save.equip.acc = 'c7';
         saveGame(); renderLobby(); renderGear();
+      },
+      /* v8 원정 */
+      exp: {
+        regions: () => EXP_REGIONS,
+        state: () => ({
+          active: save.exp ? save.exp.active : null,
+          data: save.exp || null,
+          stage: expStageOn,
+          cd: expCd.slice(),
+          enemies: expEnemies.map((e) => ({ name: e.name, hp: e.hp, maxHp: e.maxHp, dead: e.dead })),
+          screen: $('#expedition').classList.contains('active'),
+          fieldShown: !$('#expField').classList.contains('hidden'),
+          mapShown: !$('#expMap').classList.contains('hidden'),
+        }),
+        open: (from) => { openExpedition(from || 'lobby'); return true; },
+        pick: (r, c) => { if (r) expPickRegion = r; if (c) expPickChar = c; renderExpMap(); return { region: expPickRegion, char: expPickChar }; },
+        start: (r, c) => { if (r) expPickRegion = r; if (c) expPickChar = c; return expStart(); },
+        unlock: (n) => expUnlockReq(n),
+        rates: (n, c) => expRates(expRegion(n || 1), expStats(c || save.char)),
+        power: (c) => expPower(expStats(c || save.char)),
+        settle: () => expSettleOffline(),
+        setLastSettle(ms) { if (!save.exp.active) return null; save.exp.active.lastSettle = ms; saveGame(); return save.exp.active.lastSettle; },
+        claim: () => { expClaim(); return { shards: save.shards, gold: run ? run.gold : null, bank: save.exp.bankGold, active: save.exp.active }; },
+        ret: () => expReturn(),
+        back: () => expBack(),
+        stop: () => { expStop = true; return true; },
+        bank: () => (save.exp ? save.exp.bankGold : null),
       },
     };
   }
