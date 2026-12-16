@@ -265,7 +265,7 @@ const MG_INFO = {
   arrow:  { ico: '🧭', name: '화살표 방향 누르기', hints: ['화살표 4개 순서대로', '화살표 6개 순서대로', '화살표 8개 순서대로'], limits: [7.5, 8.5, 9.5] },
   luck3:  { ico: '🎴', name: '운빨 3카드 뽑기',    hints: ['3장 중 성공 2 · 꽝 1', '3장 중 성공 2 · 꽝 1', '4장 중 성공 2 · 꽝 2'], limits: [5, 5, 5] },
   beat:   { ico: '🥁', name: '리듬 박자 따라 치기', hints: ['4박 리듬 · 기회 2번', '5박 리듬 · 기회 2번', '6박 리듬 · 기회 2번'], limits: [10, 11, 12] },
-  sudoku: { ico: '🧩', name: '미니 스도쿠',        hints: ['4×4 · 힌트 넉넉', '4×4 · 힌트 8~9개', '6×6 · 2×3 블록'], limits: [8.5, 9, 10] },
+  sudoku: { ico: '🧩', name: '미니 스도쿠',        hints: ['4×4 · 빈칸 1개 · 기회 1번', '4×4 · 빈칸 1개 · 가로만 힌트', '4×4 · 빈칸 1개 · 힌트 없음'], limits: [8.5, 9, 10] },
   tetris: { ico: '🧱', name: '테트리스 빈칸 채우기', hints: ['빈칸에 맞는 조각 3개 중 선택', '빈칸에 맞는 조각 4개 중 선택', '비슷한 회전 조각 4개 중 선택'], limits: [8, 8.5, 9.5] },
   pipe:   { ico: '〰️', name: '파이프 길 잇기',     hints: ['3×3 · 1~2칸 회전', '3×3 · 2~3칸 회전', '4×4 · 3~4칸 회전'], limits: [8.5, 9.5, 11] },
 };
@@ -3466,7 +3466,8 @@ function mgBuildBeat() {
   mgBeatStartDemo();
 }
 
-/* ---- 12) 🧩 미니 스도쿠 — 유일해 검증 · tier1 4×4(힌트 11+) / tier2 4×4(힌트 8~9) / tier3 6×6(2×3 블록) ---- */
+/* ---- 12) 🧩 미니 스도쿠 — 4×4 완성판에서 빈칸 딱 1개 · 기회 1번
+   1단계: 빈칸의 가로·세로줄을 표시 / 2단계: 가로줄만 / 3단계: 표시 없음 ---- */
 function mgSudokuOk(g, pos, v, N, boxR, boxC) {
   const r = Math.floor(pos / N), c = pos % N;
   for (let i = 0; i < N; i++) {
@@ -3476,24 +3477,6 @@ function mgSudokuOk(g, pos, v, N, boxR, boxC) {
   const r0 = Math.floor(r / boxR) * boxR, c0 = Math.floor(c / boxC) * boxC;
   for (let y = r0; y < r0 + boxR; y++) for (let x = c0; x < c0 + boxC; x++) if (g[y * N + x] === v) return false;
   return true;
-}
-function mgSudokuCount(grid, N, boxR, boxC, limit) {
-  const g = grid.slice();
-  let count = 0;
-  const solve = () => {
-    if (count >= limit) return;
-    let pos = -1;
-    for (let i = 0; i < g.length; i++) if (!g[i]) { pos = i; break; }
-    if (pos < 0) { count++; return; }
-    for (let v = 1; v <= N; v++) {
-      if (mgSudokuOk(g, pos, v, N, boxR, boxC)) {
-        g[pos] = v; solve(); g[pos] = 0;
-        if (count >= limit) return;
-      }
-    }
-  };
-  solve();
-  return count;
 }
 function mgSudokuFull(N, boxR, boxC) {
   const g = Array(N * N).fill(0);
@@ -3514,33 +3497,30 @@ function mgSudokuFull(N, boxR, boxC) {
   fill();
   return g;
 }
-function mgSudokuMake(tier) {
-  const N = tier === 3 ? 6 : 4;
+function mgSudokuMake() {
+  const N = 4;
   const boxR = 2;
-  const boxC = tier === 3 ? 3 : 2;
-  const targetBlanks = tier === 1 ? 4 : tier === 2 ? ri(7, 8) : 6;
+  const boxC = 2;
   const full = mgSudokuFull(N, boxR, boxC);
   const puzzle = full.slice();
-  const order = mgShuffle(Array.from({ length: N * N }, (_, i) => i));
-  let blanks = 0;
-  for (const pos of order) {
-    if (blanks >= targetBlanks) break;
-    const keep = puzzle[pos];
-    puzzle[pos] = 0;
-    if (mgSudokuCount(puzzle, N, boxR, boxC, 2) === 1) blanks++;
-    else puzzle[pos] = keep;
-  }
-  return { N, boxR, boxC, full, puzzle, blanks };
+  const answerPos = ri(0, N * N - 1); // 빈칸은 딱 1개
+  puzzle[answerPos] = 0;
+  return { N, boxR, boxC, full, puzzle, blanks: 1, answerPos };
 }
 function mgSudokuGridHTML() {
   const s = MG.sudoku;
   const { N, boxR, boxC, puzzle, grid } = s;
+  const cr = Math.floor(s.cur / N), cc = s.cur % N;
   const out = [];
   for (let i = 0; i < N * N; i++) {
     const r = Math.floor(i / N), c = i % N;
     const given = puzzle[i] !== 0;
     const val = grid[i];
     const cls = ['sd-cell'];
+    if (s.guide !== 'none') {
+      if (r === cr) cls.push('gr-row');
+      if (s.guide === 'cross' && c === cc) cls.push('gr-col');
+    }
     if (given) cls.push('given');
     else if (val) cls.push('filled');
     else { cls.push('blank'); if (i === s.cur) cls.push('cur'); }
@@ -3554,12 +3534,6 @@ function mgSudokuRefresh() {
   const wrap = $('#mgSudokuWrap');
   if (wrap) wrap.innerHTML = mgSudokuGridHTML();
 }
-function mgSudokuLeft() {
-  const s = MG.sudoku;
-  let n = 0;
-  for (let i = 0; i < s.puzzle.length; i++) if (s.puzzle[i] === 0 && !s.grid[i]) n++;
-  return n;
-}
 function mgSudokuTap(n) {
   if (!MG || MG.done || !MG.sudoku) return;
   const s = MG.sudoku;
@@ -3569,23 +3543,28 @@ function mgSudokuTap(n) {
   if (n === s.full[pos]) {
     s.grid[pos] = n;
     SFX.mgGood();
-    s.cur = s.grid.findIndex((v, i) => s.puzzle[i] === 0 && !v);
-    if (s.cur < 0) { mgSudokuRefresh(); mgSettle(true); return; }
     mgSudokuRefresh();
-    mgNote(`? 빈칸을 채워 보세요 · 남은 빈칸 ${mgSudokuLeft()}개`);
+    mgSettle(true);
   } else {
+    // 기회는 단 1번 — 틀린 숫자를 누르면 즉시 실패
     SFX.mgBad();
     mgBadFlash(btn);
-    mgNote('다시! 가로·세로·블록에 겹치지 않는 숫자를 찾아보세요');
+    mgSettle(false, `❌ 오답! 정답은 ${s.full[pos]}`);
   }
 }
 function mgBuildSudoku() {
-  const made = mgSudokuMake(MG.tier);
-  MG.sudoku = { ...made, grid: made.puzzle.slice(), cur: made.puzzle.findIndex((v) => v === 0) };
+  const made = mgSudokuMake();
+  const guide = MG.tier === 1 ? 'cross' : MG.tier === 2 ? 'row' : 'none';
+  MG.sudoku = { ...made, grid: made.puzzle.slice(), cur: made.answerPos, guide };
   const N = made.N;
+  const note = guide === 'cross'
+    ? '노란 가로·세로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
+    : guide === 'row'
+      ? '노란 가로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
+      : '빈칸에 들어갈 1~4 · 기회 1번';
   $('#mgBody').innerHTML = `<div class="mg-sudoku-wrap" id="mgSudokuWrap"><div class="mg-sudoku sd-n${N}" id="mgSudoku" style="grid-template-columns:repeat(${N},1fr)">${mgSudokuGridHTML()}</div></div>
     <div class="mg-sd-nums" id="mgSdNums">${Array.from({ length: N }, (_, i) => `<button type="button" class="sd-num" data-n="${i + 1}">${i + 1}</button>`).join('')}</div>
-    <div class="mg-note" id="mgNote">? 빈칸을 채워 보세요 · 힌트 ${N * N - made.blanks}개 · 남은 빈칸 ${mgSudokuLeft()}개</div>`;
+    <div class="mg-note" id="mgNote">${note}</div>`;
   $('#mgSdNums').querySelectorAll('.sd-num').forEach((b) => b.addEventListener('click', () => mgSudokuTap(+b.dataset.n)));
 }
 
