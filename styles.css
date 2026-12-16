@@ -2348,3 +2348,11 @@ h1,h2,h3,p{margin:0;}
   .exp-stage{min-height:120px;}
   .exp-hud .eh-chip small{display:none;}
 }
+
+/* 아주 짧은 화면에서 로비 하단 원정 버튼을 조금 낮춰 본문 공간을 지킨다 */
+@media (max-height:700px){
+  .exp-entry{min-height:40px;padding:6px 10px;border-radius:14px;}
+  .exp-entry .ee-ico{width:26px;height:26px;font-size:15px;border-radius:9px;}
+  .exp-entry .ee-main b{font-size:13px;}
+  .exp-entry .ee-main small{font-size:9px;}
+}
