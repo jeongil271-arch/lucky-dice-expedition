@@ -352,6 +352,12 @@
         <span id="footRuns">탐험 0회</span>
       </div>
       <button class="main-btn" id="startBtn">🗺️ 탐험 시작</button>
+      <button class="exp-entry" id="expEntryBtn">
+        <span class="ee-ico">🗺️</span>
+        <span class="ee-main"><b>원정</b><small id="expEntrySub">월드맵 자동 사냥 · 최대 8시간 방치 보상</small></span>
+        <span class="ee-badge hidden" id="expEntryBadge">진행 중</span>
+        <span class="ee-arrow">›</span>
+      </button>
       <button class="text-btn hidden" id="newRunBtn">새 모험으로 시작하기</button>
     </footer>
   </section>
@@ -397,6 +403,7 @@
     </main>
 
     <div class="run-strip">
+      <button class="rs-btn exp-rs" id="expBtn" aria-label="원정">🗺️</button>
       <button class="rs-btn" id="gearBtn" aria-label="장비">🎒</button>
       <button class="rs-btn" id="skillBtn" aria-label="스킬">📜</button>
       <div class="skill-bar" id="skillBar"></div>
@@ -429,6 +436,69 @@
         <div class="hpbar"><i id="hpFill"></i><span id="hpText">100 / 100</span></div>
       </div>
       <button class="main-btn" id="mainBtn">🎲 주사위 굴리기</button>
+    </footer>
+  </section>
+
+  <!-- ===================== 🗺️ 원정 (v8) : 월드맵 자동 사냥 ===================== -->
+  <section id="expedition" class="screen exp-screen" data-theme="forest">
+    <div class="theme-bg" aria-hidden="true"></div>
+    <div class="theme-veil" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <button class="icon-btn" id="expBack" aria-label="돌아가기">‹</button>
+      <div class="chapter-pill"><b id="expRegionNum">1구역</b><span id="expRegionName">동화빛 마법 숲</span></div>
+      <div class="res"><span>⭐</span><b id="expShards">0</b></div>
+      <div class="res"><span>🪙</span><b id="expGoldTop">0</b></div>
+    </header>
+
+    <!-- 1) 월드맵 : 구역 선택 + 대원 지정 -->
+    <div class="exp-map" id="expMap">
+      <div class="exp-lead">
+        <b>🗺️ 월드맵 원정</b>
+        <small>대원 1명을 보내 자동 사냥 · 최대 8시간 방치 보상</small>
+      </div>
+      <div class="exp-regions" id="expRegions"></div>
+
+      <div class="exp-sec"><b>원정 보낼 대원</b><small id="expPickInfo">보유 1명 · 1명 선택</small></div>
+      <div class="exp-chars" id="expChars"></div>
+
+      <div class="exp-summary" id="expSummary"></div>
+    </div>
+
+    <!-- 2) 필드 : 실시간 자동 사냥 -->
+    <div class="exp-field hidden" id="expField">
+      <div class="exp-hud">
+        <div class="eh-chip"><span>⚔️</span><b id="expKills">0</b><small>처치</small></div>
+        <div class="eh-chip gold"><span>🪙</span><b id="expLiveGold">0</b></div>
+        <div class="eh-chip shard"><span>⭐</span><b id="expLiveShards">0</b></div>
+        <div class="eh-chip time"><span>⏱</span><b id="expTime">00:00</b></div>
+      </div>
+
+      <div class="exp-stage" id="expStage">
+        <div class="exp-sky" aria-hidden="true"></div>
+        <div class="exp-ground" aria-hidden="true"></div>
+        <div class="exp-char" id="expCharWrap"><div class="fig-slot" id="expFig"></div></div>
+        <div class="exp-row" id="expRow"></div>
+        <div class="exp-wave-label hidden" id="expWave">몬스터 등장!</div>
+        <div class="exp-banner hidden" id="expBanner"></div>
+        <div class="fx-layer" id="expFx"></div>
+      </div>
+
+      <div class="exp-stats" id="expStats"></div>
+      <div class="exp-hpline">
+        <span class="hp-ico">❤️</span>
+        <div class="hpbar"><i id="expHpFill"></i><span id="expHpText">100 / 100</span></div>
+      </div>
+      <div class="exp-skills" id="expSkills"></div>
+      <div class="exp-tip" id="expTip">장착한 무기·갑옷·장신구와 스킬이 그대로 발동합니다</div>
+    </div>
+
+    <footer class="dock exp-dock" id="expDock">
+      <button class="main-btn" id="expGoBtn">🚩 원정 출발</button>
+      <div class="exp-actions hidden" id="expActions">
+        <button class="exp-claim" id="expClaimBtn"><span>🎁 전리품 수령</span><em id="expClaimAmt">🪙 0 · ⭐ 0</em></button>
+        <button class="exp-return" id="expReturnBtn">⏹️ 원정 귀환</button>
+      </div>
     </footer>
   </section>
 
