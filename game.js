@@ -258,18 +258,18 @@ const MG_INFO = {
   math:   { ico: '➗', name: '사칙연산 퀴즈',      desc: '식을 계산해 알맞은 답을 고르세요', hints: ['한 자리 덧셈·뺄셈', '두 자리·곱셈', '3항 복합 식·나눗셈', '4항 혼합 식 · ×÷ 먼저'], limits: [7, 7.5, 8, 9] },
   pairs:  { ico: '🃏', name: '카드 짝 맞추기',     desc: '같은 그림 카드 두 장을 짝지어요', hints: ['4장 · 2쌍', '6장 · 3쌍', '8장 · 4쌍', '16장 · 8쌍'], limits: [8, 9, 10, 16] },
   seq:    { ico: '🔢', name: '순서대로 누르기',    desc: '1부터 순서대로 빠짐없이 눌러요', hints: ['1~4 순서대로', '1~6 순서대로', '1~9 순서대로', '1~12 · 3표기 혼용'], limits: [7, 8, 9.5, 12.5] },
-  color:  { ico: '🎨', name: '다른 색 칸 찾기',    desc: '미세하게 다른 색 1칸을 찾아요', hints: ['2×2 · 다른 색 1칸', '3×3 · 다른 색 1칸', '4×4 · 미세한 색 차이', '5×5 · 극미세한 색 차이'], limits: [7, 7.5, 8, 9.5] },
+  color:  { ico: '🎨', name: '다른 색 칸 찾기',    desc: '미세하게 다른 색 1칸을 찾아요 (기회 3번)', hints: ['2×2 · 다른 색 1칸 · 기회 3번', '3×3 · 다른 색 1칸 · 기회 3번', '4×4 · 미세한 색 차이 · 기회 3번', '5×5 · 극미세한 색 차이 · 기회 3번'], limits: [7, 7.5, 8, 9.5] },
   mole:   { ico: '🔨', name: '몬스터 두더지 잡기', desc: '튀어나온 몬스터를 재빨리 잡아요', hints: ['몬스터 3마리 잡기', '몬스터 5마리 잡기', '몬스터 7마리 + 💣 폭탄 주의', '몬스터 9마리 + 💣 6개 · 빠른 속도'], limits: [7.5, 8.5, 9.5, 12.5] },
   simon:  { ico: '💡', name: '반짝이 순서 기억',   desc: '반짝인 순서를 그대로 따라 눌러요', hints: ['3칸 순서 기억', '4칸 순서 기억', '5칸 순서 기억', '7칸 순서 · 빠른 반짝임'], limits: [8, 9, 10, 12] },
   odd:    { ico: '🔍', name: '숨은 다른 그림 찾기', desc: '비슷한 그림 사이 다른 그림 1개를 찾아요', hints: ['3×3 · 다른 그림 1개', '4×4 · 다른 그림 1개', '5×4 · 다른 그림 1개', '5×5 · 한 획 차이 극미세'], limits: [7, 7.5, 8.5, 10] },
   arrow:  { ico: '🧭', name: '화살표 방향 누르기', desc: '표시된 화살표 순서대로 방향키를 눌러요', hints: ['화살표 4개 순서대로', '화살표 6개 순서대로', '화살표 8개 순서대로', '화살표 12개 순서대로'], limits: [7.5, 8.5, 9.5, 11.5] },
-  luck3:  { ico: '🎴', name: '운빨 3카드 뽑기',    desc: '운 좋게 성공 카드를 뽑아요', hints: ['3장 중 성공 2 · 꽝 1', '3장 중 성공 2 · 꽝 1', '4장 중 성공 2 · 꽝 2', '5장 중 성공 2 · 꽝 3'], limits: [5, 5, 5, 5] },
-  beat:   { ico: '🥁', name: '리듬 박자 따라 치기', desc: '시범 리듬의 박자를 그대로 따라 쳐요', hints: ['4박 리듬 · 기회 2번', '5박 리듬 · 기회 2번', '6박 리듬 · 기회 2번', '7박 리듬 · 정밀 판정'], limits: [10, 11, 12, 13.5] },
-  sudoku: { ico: '🧩', name: '미니 스도쿠',        desc: '빈칸에 들어갈 숫자를 하나 고르세요', hints: ['4×4 · 빈칸 1개 · 기회 1번', '4×4 · 빈칸 1개 · 가로만 힌트', '4×4 · 빈칸 1개 · 힌트 없음', '6×6 · 빈칸 1개 · 힌트 없음'], limits: [8.5, 9, 10, 9] },
-  tetris: { ico: '🧱', name: '테트리스 빈칸 채우기', desc: '빈 구멍에 딱 맞는 조각을 골라요', hints: ['빈칸에 맞는 조각 3개 중 선택', '빈칸에 맞는 조각 4개 중 선택', '비슷한 회전 조각 4개 중 선택', '5×5 · 회전·대칭 조각 5개 중 선택'], limits: [8, 8.5, 9.5, 10.5] },
-  pipe:   { ico: '〰️', name: '파이프 길 잇기',     desc: '파이프를 돌려 💧에서 🏁까지 이어요', hints: ['3×3 · 1~2칸 회전', '3×3 · 2~3칸 회전', '4×4 · 3~4칸 회전', '5×5 · 5~7칸 회전'], limits: [8.5, 9.5, 11, 13] },
+  luck3:  { ico: '🎴', name: '운빨 3카드 뽑기',    desc: '카드를 뒤집어 성공/꽝을 확인해요', hints: ['3장 중 성공 2 · 꽝 1', '3장 중 성공 2 · 꽝 1', '4장 중 성공 2 · 꽝 2', '5장 중 성공 2 · 꽝 3'], limits: [5, 5, 5, 5] },
+  beat:   { ico: '🥁', name: '리듬 박자 따라 치기', desc: '20가지 리듬 패턴 중 하나를 시범대로 따라 쳐요', hints: ['4박 리듬 · 20패턴 중 랜덤 · 기회 2번', '5박 리듬 · 20패턴 중 랜덤 · 기회 2번', '6박 리듬 · 20패턴 중 랜덤 · 기회 2번', '7박 리듬 · 20패턴 · 정밀 판정'], limits: [10, 11, 12, 13.5] },
+  sudoku: { ico: '🔳', name: '미니 스도쿠',        desc: '4×4 빈칸(?)에 들어갈 숫자를 하나 고르세요', hints: ['4×4 · 숫자 15개 공개 · 빈칸 1개', '4×4 · 숫자 11~12개 공개 · 빈칸 1개', '4×4 · 숫자 9~10개 공개 · 빈칸 1개', '4×4 · 숫자 7~8개 공개 · 빈칸 1개'], limits: [8.5, 9, 10, 11] },
+  shape:  { ico: '🧩', name: '도형 빈칸 채우기',    desc: '빈칸 모양과 똑같은 도형을 골라요', hints: ['쉬운 도형 · 보기 3개', '헷갈리는 도형 · 보기 4개', '미세하게 다른 도형 · 보기 4개', '5×5 판 · 매우 비슷한 도형 5개'], limits: [8, 8.5, 9.5, 10.5] },
+  pipe:   { ico: '〰️', name: '파이프 길 잇기',     desc: '파이프를 돌려 💧에서 🏁까지 이어요 (모든 칸 파이프)', hints: ['3×3 · 전체 타일 · 1~2칸 회전', '3×3 · 전체 타일 · 2~3칸 회전', '4×4 · 전체 타일 · 3~4칸 회전', '5×5 · 전체 타일 · 5~7칸 회전'], limits: [8.5, 9.5, 11, 13] },
 };
-const MG_KEYS = ['mine', 'math', 'pairs', 'seq', 'color', 'mole', 'simon', 'odd', 'arrow', 'luck3', 'beat', 'sudoku', 'tetris', 'pipe'];
+const MG_KEYS = ['mine', 'math', 'pairs', 'seq', 'color', 'mole', 'simon', 'odd', 'arrow', 'luck3', 'beat', 'sudoku', 'shape', 'pipe'];
 /* v9: 난이도는 맵(장)이 아니라 현재 바퀴 수(run.lap, 1부터) 기준 — 어느 맵이든 동일
    1번째 바퀴 = 1단계(쉬움) · 2번째 바퀴 = 2단계(보통) · 3번째 바퀴 = 3단계(어려움) · 4번째 바퀴 이상 = 4단계(매우 어려움) */
 function mgTierOfLap(lap) {
@@ -2861,7 +2861,7 @@ function playMinigame(forceType, opts) {
       case 'luck3': mgBuildLuck3(); break;
       case 'beat': mgBuildBeat(); break;
       case 'sudoku': mgBuildSudoku(); break;
-      case 'tetris': mgBuildTetris(); break;
+      case 'shape': mgBuildShape(); break;
       case 'pipe': mgBuildPipe(); break;
     }
     mgFitPanel();                       // 내용이 붙은 뒤 한 번 더(짧은 화면에서 컨테이너가 흔들리는 경우 보정)
@@ -3152,16 +3152,29 @@ function mgBuildSeq() {
   $('#mgSeq').querySelectorAll('.sq-cell').forEach((b) => b.addEventListener('click', () => mgSeqTap(+b.dataset.v, b)));
 }
 
-/* ---- 5) 🎨 다른 색 칸 찾기 — tier1 2×2 / tier2 3×3 / tier3 4×4 / tier4 5×5(극미세 색 차이) ---- */
+/* ---- 5) 🎨 다른 색 칸 찾기 — tier1 2×2 / tier2 3×3 / tier3 4×4 / tier4 5×5(극미세 색 차이)
+   v10: 오답 기회 3번 — 틀릴 때마다 남은 기회(3→2→1)를 표시하고 3번째 오답은 즉시 실패 ---- */
+const MG_COLOR_CHANCES = 3;
 function mgColorTap(i, btn) {
   if (!MG || MG.done || !MG.color) return;
-  if (i === MG.color.target) {
+  const c = MG.color;
+  if (i === c.target) {
     SFX.mgGood();
     btn.classList.add('right');
     mgSettle(true);
+    return;
+  }
+  SFX.mgBad();
+  mgBadFlash(btn);
+  btn.classList.add('wrong');
+  btn.disabled = true;
+  c.chances = Math.max(0, c.chances - 1);
+  c.wrong = (c.wrong || 0) + 1;
+  if (c.chances <= 0) {
+    shake($('#mgPanel'), 6);
+    mgSettle(false, '❌ 기회 3번을 모두 썼어요!');
   } else {
-    SFX.mgBad();
-    mgBadFlash(btn);
+    mgNote(`❌ 틀렸어요! 남은 기회 ${c.chances}/${MG_COLOR_CHANCES}`);
   }
 }
 function mgBuildColor() {
@@ -3171,7 +3184,7 @@ function mgBuildColor() {
   const h = ri(0, 359), sat = ri(62, 84), l = ri(46, 62);
   const l2 = clamp(l + (Math.random() < 0.5 ? diff : -diff), 26, 82);
   const target = ri(0, N * N - 1);
-  MG.color = { N, target };
+  MG.color = { N, target, chances: MG_COLOR_CHANCES, wrong: 0 };
   const w = N === 2 ? 132 : N === 3 ? 156 : N === 4 ? 168 : 188;
   const cells = [];
   for (let i = 0; i < N * N; i++) {
@@ -3179,7 +3192,7 @@ function mgBuildColor() {
     cells.push(`<button type="button" class="cl-cell" data-i="${i}" data-target="${i === target ? 1 : 0}" style="background:${bg}"></button>`);
   }
   $('#mgBody').innerHTML = `<div class="mg-color" id="mgColor" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${w}px)">${cells.join('')}</div>
-    <div class="mg-note" id="mgNote">다른 색 1칸을 찾아 누르세요!</div>`;
+    <div class="mg-note" id="mgNote">다른 색 1칸을 찾아 누르세요! · 기회 ${MG_COLOR_CHANCES}번</div>`;
   $('#mgColor').querySelectorAll('.cl-cell').forEach((b) => b.addEventListener('click', () => mgColorTap(+b.dataset.i, b)));
 }
 
@@ -3398,31 +3411,74 @@ function mgBuildArrow() {
   $('#mgDpad').querySelectorAll('.ar-btn').forEach((b) => b.addEventListener('click', () => mgArrowTap(b.dataset.d, b)));
 }
 
-/* ---- 10) 🎴 운빨 3카드 뽑기 — tier1~2 3장(성공2·꽝1) / tier3 4장(성공2·꽝2) / tier4 5장(성공2·꽝3), 완전 랜덤 ---- */
+/* ---- 10) 🎴 운빨 3카드 뽑기 — tier1~2 3장(성공2·꽝1) / tier3 4장(성공2·꽝2) / tier4 5장(성공2·꽝3), 완전 랜덤
+   v10: 카드를 고르면 반드시 뒤집기(flip) 연출로 앞면에 🎉 성공! / 💣 꽝! 을 보여 준 뒤 결과를 확정한다 ---- */
+const MG_LUCK_FLIP_MS = 700;
 function mgLuckTap(i, btn) {
   if (!MG || MG.done || !MG.luck3 || MG.luck3.picked) return;
   const l = MG.luck3;
   l.picked = true;
   const kind = l.cards[i];
-  btn.classList.add('open', kind);
-  btn.textContent = kind === 'good' ? '✨' : '💀';
-  if (kind === 'good') { SFX.mgGood(); mgSettle(true); }
-  else { SFX.mgBad(); mgSettle(false, '💀 꽝… 운이 없었어요!'); }
+  l.revealed = kind;
+  l.pickIndex = i;
+  const front = btn.querySelector('.lk-front') || btn;
+  front.textContent = kind === 'good' ? '🎉 성공!' : '💣 꽝!';
+  btn.classList.add('flip', kind);
+  btn.dataset.flipped = '1';
+  btn.disabled = false;
+  SFX.ui();
+  mgNote('카드를 뒤집는 중…');
+  // 카드가 완전히 뒤집혀 앞면이 보인 뒤(짧은 딜레이) 성공/실패를 확정
+  l.endTimer = mgLater(() => {
+    if (!MG || !MG.luck3) return;
+    if (kind === 'good') { SFX.mgGood(); mgSettle(true); }
+    else { SFX.mgBad(); mgSettle(false, '💣 꽝… 운이 없었어요!'); }
+  }, MG_LUCK_FLIP_MS);
 }
 function mgBuildLuck3() {
   const tier = MG.tier;
   const n = tier === 4 ? 5 : tier === 3 ? 4 : 3;
   const bad = n - 2;
   const cards = mgShuffle(Array.from({ length: n }, (_, i) => (i < 2 ? 'good' : 'bad')));
-  MG.luck3 = { cards, picked: false };
+  MG.luck3 = { cards, picked: false, revealed: null, pickIndex: -1, endTimer: 0 };
   const lw = n === 5 ? 262 : n === 4 ? 214 : 200;
-  $('#mgBody').innerHTML = `<div class="mg-luck" id="mgLuck" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${lw}px)">${cards.map((c, i) => `<button type="button" class="lk-card" data-i="${i}" data-kind="${c}">🎴</button>`).join('')}</div>
+  $('#mgBody').innerHTML = `<div class="mg-luck lk-n${n}" id="mgLuck" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${lw}px)">${cards.map((c, i) => `<button type="button" class="lk-card" data-i="${i}" data-kind="${c}"><span class="lk-inner"><span class="lk-face lk-back">🎴</span><span class="lk-face lk-front"></span></span></button>`).join('')}</div>
     <div class="mg-note" id="mgNote">운빨! 카드를 골라 보세요 · 성공 2 · 꽝 ${bad}</div>`;
   $('#mgLuck').querySelectorAll('.lk-card').forEach((b) => b.addEventListener('click', () => mgLuckTap(+b.dataset.i, b)));
 }
 
-/* ---- 11) 🥁 리듬 박자 따라 치기 — 시범 리듬을 먼저 보여 주고, 2번 중 1번 성공 (허용 오차 tier1~3 ±260ms · tier4 ±200ms) ---- */
+/* ---- 11) 🥁 리듬 박자 따라 치기 — 시범 리듬을 먼저 보여 주고, 2번 중 1번 성공 (허용 오차 tier1~3 ±260ms · tier4 ±200ms)
+   v10: 20가지 리듬 패턴(기본 박자·엇박·2/3연타·쉼표 변주 등)을 매 판 랜덤 출제.
+   패턴 u 의 숫자는 기본 박(1단위 = 280ms · 4단계 260ms) 배수이며, 필요한 박자 간격 수(beats-1)만큼 반복 확장한다.
+   박자 수(4/5/6/7박)와 허용 오차는 기존 난이도를 그대로 유지한다. ---- */
 const MG_BEAT_TOL = 260;
+const MG_BEAT_PATTERNS = [
+  { id: 'basic',   name: '기본 박자',        u: [2] },
+  { id: 'dbl',     name: '2연타',           u: [1, 1, 2] },
+  { id: 'tri',     name: '3연타',           u: [1, 1, 1, 2] },
+  { id: 'backdbl', name: '뒤 2연타',        u: [2, 1, 1] },
+  { id: 'off',     name: '엇박 교대',        u: [2, 1, 2, 1] },
+  { id: 'fastst',  name: '빠른 시작',        u: [1, 2, 2] },
+  { id: 'lateend', name: '늦은 마무리',      u: [2, 2, 1] },
+  { id: 'lg',      name: '긴박-기본',        u: [3, 2] },
+  { id: 'gl',      name: '기본-긴박(쉼표)',  u: [2, 3] },
+  { id: 'dblr',    name: '2연타+쉼표',       u: [1, 1, 3] },
+  { id: 'midr',    name: '사이 쉼표',        u: [1, 3, 1] },
+  { id: 'lgf',     name: '긴박-기본-빠름',   u: [3, 2, 1] },
+  { id: 'fgl',     name: '빠름-기본-긴박',   u: [1, 2, 3] },
+  { id: 'glf',     name: '기본-긴박-빠름',   u: [2, 3, 1] },
+  { id: 'fg2',     name: '빠름-기본 2박',    u: [1, 2] },
+  { id: 'lfalt',   name: '긴박-빠름 교대',   u: [3, 1] },
+  { id: 'flg',     name: '빠름-긴박-기본',   u: [1, 3, 2] },
+  { id: 'fll',     name: '빠름 뒤 연속 긴박', u: [1, 3, 3] },
+  { id: 'gfl',     name: '기본-빠름-긴박',   u: [2, 1, 3] },
+  { id: 'ggl',     name: '기본-기본-긴박',   u: [2, 2, 3] },
+];
+function mgBeatPatternGaps(pat, beats, tier) {
+  const unit = tier >= 4 ? 260 : 280;
+  const G = Math.max(1, beats - 1);
+  return Array.from({ length: G }, (_, i) => pat.u[i % pat.u.length] * unit);
+}
 function mgBeatArmWatchdog() {
   const b = MG && MG.beat;
   if (!b) return;
@@ -3519,17 +3575,15 @@ function mgBeatTap() {
 }
 function mgBuildBeat() {
   const tier = MG.tier;
-  const gaps = tier === 1 ? [560, 560, 560]
-    : tier === 2 ? [560, 560, 300, 560]
-      : tier === 3 ? [540, 540, 300, 300, 540]
-        : [520, 520, 260, 260, 520, 260];
-  const beats = gaps.length + 1;
+  const beats = tier === 1 ? 4 : tier === 2 ? 5 : tier === 3 ? 6 : 7;
+  const pattern = pick(MG_BEAT_PATTERNS);
+  const gaps = mgBeatPatternGaps(pattern, beats, tier);
   const tol = tier === 4 ? 200 : MG_BEAT_TOL;
-  MG.beat = { gaps, beats, chances: 2, hit: 0, phase: 'demo', lastTap: 0, wd: 0, tol };
+  MG.beat = { gaps, beats, chances: 2, hit: 0, phase: 'demo', lastTap: 0, wd: 0, tol, pattern: pattern.name, patternId: pattern.id, patternU: pattern.u.slice() };
   $('#mgBody').innerHTML = `<div class="mg-beat-dots" id="mgBeatDots">${Array.from({ length: beats }, (_, i) => `<span class="bt-dot" data-i="${i}">${i + 1}</span>`).join('')}</div>
     <button type="button" class="mg-tap" id="mgBeatTap" disabled>🥁 탭!</button>
     <button type="button" class="mg-beat-again" id="mgBeatAgain">🔊 시범 다시 듣기</button>
-    <div class="mg-note" id="mgNote">시범 리듬을 먼저 들어 보세요…</div>`;
+    <div class="mg-note" id="mgNote">시범 리듬을 먼저 들어 보세요… (${beats}박 · ${pattern.name})</div>`;
   $('#mgBeatTap').addEventListener('click', mgBeatTap);
   $('#mgBeatAgain').addEventListener('click', () => {
     if (!MG || MG.done || !MG.beat || MG.beat.phase === 'demo' || MG.beat.phase === 'fail') return;
@@ -3539,8 +3593,11 @@ function mgBuildBeat() {
   mgBeatStartDemo();
 }
 
-/* ---- 12) 🧩 미니 스도쿠 — 완성판에서 빈칸 딱 1개 · 기회 1번
-   1단계: 4×4 가로·세로줄 표시 / 2단계: 4×4 가로줄만 / 3단계: 4×4 표시 없음 / 4단계: 6×6(2×3 블록) 표시 없음 · 빠른 제한시간 ---- */
+/* ---- 12) 🔳 미니 스도쿠 — v10: 모든 단계 4×4(2×2 블록 4개) 고정 · 빈칸(?) 1개 · 기회 1번
+   난이도는 공개하는 숫자(힌트) 개수로 조절한다.
+   1단계 15개 공개 / 2단계 11~12개 / 3단계 9~10개 / 4단계 7~8개
+   공개되지 않은 칸은 회색 빈칸으로 두되, 공개된 숫자만으로도 '?' 칸의 정답이 유일하게 1개가 되도록
+   퍼즐 생성 시마다 유일해(해의 개수 1)를 반드시 검증한다. ---- */
 function mgSudokuOk(g, pos, v, N, boxR, boxC) {
   const r = Math.floor(pos / N), c = pos % N;
   for (let i = 0; i < N; i++) {
@@ -3570,15 +3627,73 @@ function mgSudokuFull(N, boxR, boxC) {
   fill();
   return g;
 }
-function mgSudokuMake(N, boxR, boxC) {
-  N = N || 4;
-  boxR = boxR || 2;
-  boxC = boxC || 2;
+/* 퍼즐(빈칸 0)의 해가 몇 개인지 센다 — limit 개에 도달하면 즉시 중단 */
+function mgSudokuCount(g, N, boxR, boxC, limit) {
+  const lim = limit || 2;
+  const grid = g.slice();
+  let count = 0;
+  const okv = (pos, v) => {
+    const r = Math.floor(pos / N), c = pos % N;
+    for (let i = 0; i < N; i++) {
+      if (grid[r * N + i] === v) return false;
+      if (grid[i * N + c] === v) return false;
+    }
+    const r0 = Math.floor(r / boxR) * boxR, c0 = Math.floor(c / boxC) * boxC;
+    for (let y = r0; y < r0 + boxR; y++) for (let x = c0; x < c0 + boxC; x++) if (grid[y * N + x] === v) return false;
+    return true;
+  };
+  const solve = () => {
+    if (count >= lim) return;
+    let pos = -1;
+    for (let i = 0; i < grid.length; i++) if (!grid[i]) { pos = i; break; }
+    if (pos < 0) { count++; return; }
+    for (let v = 1; v <= N; v++) {
+      if (okv(pos, v)) {
+        grid[pos] = v;
+        solve();
+        grid[pos] = 0;
+        if (count >= lim) return;
+      }
+    }
+  };
+  solve();
+  return count;
+}
+/* 단계별 공개 숫자 개수 범위 (4×4 나머지 15칸 중) */
+function mgSudokuRevealRange(tier) {
+  return tier === 1 ? [15, 15] : tier === 2 ? [11, 12] : tier === 3 ? [9, 10] : [7, 8];
+}
+function mgSudokuMake(tier) {
+  const N = 4, boxR = 2, boxC = 2;
+  const [rMin, rMax] = mgSudokuRevealRange(tier || 1);
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const full = mgSudokuFull(N, boxR, boxC);
+    const answerPos = ri(0, N * N - 1); // 목표 빈칸 '?' 는 항상 1개
+    const target = ri(rMin, rMax);
+    const puzzle = full.slice();
+    puzzle[answerPos] = 0;
+    const hideN = 15 - target; // 나머지 15칸 중 추가로 숨길 칸 수
+    const candidates = mgShuffle(Array.from({ length: N * N }, (_, i) => i).filter((i) => i !== answerPos));
+    let hidden = 0;
+    for (const pos of candidates) {
+      if (hidden >= hideN) break;
+      const keep = puzzle[pos];
+      puzzle[pos] = 0;
+      // 숨긴 뒤에도 해가 정확히 1개(= full)면 → 공개 숫자만으로도 정답이 유일하게 결정된다
+      if (mgSudokuCount(puzzle, N, boxR, boxC, 2) === 1) hidden++;
+      else puzzle[pos] = keep;
+    }
+    const clues = puzzle.filter((v) => v).length;
+    if (hidden >= hideN && clues >= rMin && clues <= rMax) {
+      return { N, boxR, boxC, full, puzzle, blanks: 1, answerPos, clues, revealed: clues, hidden: 15 - clues };
+    }
+  }
+  // 안전 폴백: 15개 공개(빈칸 1개) — 항상 유일해
   const full = mgSudokuFull(N, boxR, boxC);
+  const answerPos = ri(0, N * N - 1);
   const puzzle = full.slice();
-  const answerPos = ri(0, N * N - 1); // 빈칸은 딱 1개
   puzzle[answerPos] = 0;
-  return { N, boxR, boxC, full, puzzle, blanks: 1, answerPos };
+  return { N, boxR, boxC, full, puzzle, blanks: 1, answerPos, clues: 15, revealed: 15, hidden: 0 };
 }
 function mgSudokuGridHTML() {
   const s = MG.sudoku;
@@ -3589,17 +3704,22 @@ function mgSudokuGridHTML() {
     const r = Math.floor(i / N), c = i % N;
     const given = puzzle[i] !== 0;
     const val = grid[i];
+    const isAnswer = i === s.answerPos;
     const cls = ['sd-cell'];
-    if (s.guide !== 'none') {
-      if (r === cr) cls.push('gr-row');
-      if (s.guide === 'cross' && c === cc) cls.push('gr-col');
-    }
-    if (given) cls.push('given');
-    else if (val) cls.push('filled');
-    else { cls.push('blank'); if (i === s.cur) cls.push('cur'); }
+    if (given) {
+      // 힌트 줄 강조는 공개된 숫자 칸에만
+      if (s.guide !== 'none') {
+        if (r === cr) cls.push('gr-row');
+        if (s.guide === 'cross' && c === cc) cls.push('gr-col');
+      }
+      cls.push('given');
+    } else if (val) cls.push('filled');
+    else if (isAnswer) { cls.push('blank'); if (i === s.cur) cls.push('cur'); }
+    else cls.push('hidden-cell');
     if (c % boxC === boxC - 1 && c !== N - 1) cls.push('br');
     if (r % boxR === boxR - 1 && r !== N - 1) cls.push('bb');
-    out.push(`<div class="${cls.join(' ')}" data-i="${i}">${val || '?'}</div>`);
+    const text = val ? String(val) : (isAnswer ? '?' : '');
+    out.push(`<div class="${cls.join(' ')}" data-i="${i}">${text}</div>`);
   }
   return out.join('');
 }
@@ -3626,65 +3746,126 @@ function mgSudokuTap(n) {
   }
 }
 function mgBuildSudoku() {
-  const six = MG.tier === 4;
-  const made = six ? mgSudokuMake(6, 2, 3) : mgSudokuMake(4, 2, 2);
+  const made = mgSudokuMake(MG.tier);
   const guide = MG.tier === 1 ? 'cross' : MG.tier === 2 ? 'row' : 'none';
   MG.sudoku = { ...made, grid: made.puzzle.slice(), cur: made.answerPos, guide };
   const N = made.N;
-  const note = six
-    ? '6×6 빈칸에 들어갈 1~6 · 힌트 없음 · 기회 1번'
-    : guide === 'cross'
-      ? '노란 가로·세로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
-      : guide === 'row'
-        ? '노란 가로줄을 보세요! 빈칸에 들어갈 1~4 · 기회 1번'
-        : '빈칸에 들어갈 1~4 · 기회 1번';
+  const hintTxt = guide === 'cross' ? '노란 가로·세로줄 힌트! ' : guide === 'row' ? '노란 가로줄 힌트! ' : '';
+  const note = `${hintTxt}4×4 · 공개 숫자 ${made.clues}개 · 빈칸(?)에 들어갈 1~4 · 기회 1번`;
   $('#mgBody').innerHTML = `<div class="mg-sudoku-wrap" id="mgSudokuWrap"><div class="mg-sudoku sd-n${N}" id="mgSudoku" style="grid-template-columns:repeat(${N},1fr)">${mgSudokuGridHTML()}</div></div>
     <div class="mg-sd-nums" id="mgSdNums">${Array.from({ length: N }, (_, i) => `<button type="button" class="sd-num" data-n="${i + 1}">${i + 1}</button>`).join('')}</div>
     <div class="mg-note" id="mgNote">${note}</div>`;
   $('#mgSdNums').querySelectorAll('.sd-num').forEach((b) => b.addEventListener('click', () => mgSudokuTap(+b.dataset.n)));
 }
 
-/* ---- 13) 🧱 테트리스 빈칸 채우기 — 상단 판의 빈 구멍에 딱 맞는 조각 선택
-   tier1~2 4×4 보기 3·4개 / tier3 유사·회전 조각 4개 / tier4 5×5 · 회전·대칭 조각 5개 ---- */
-const MG_TB_SHAPES = {
-  I: [[0, 0], [1, 0], [2, 0], [3, 0]],
-  O: [[0, 0], [1, 0], [0, 1], [1, 1]],
-  T: [[0, 0], [1, 0], [2, 0], [1, 1]],
-  L: [[0, 0], [1, 0], [2, 0], [2, 1]],
-  J: [[0, 0], [1, 0], [2, 0], [0, 1]],
-  S: [[1, 0], [2, 0], [0, 1], [1, 1]],
-  Z: [[0, 0], [1, 0], [1, 1], [2, 1]],
-};
-function mgTbNorm(cells) {
+/* ---- 13) 🧩 도형 빈칸 채우기 (v10 — 기존 블록 빈칸 채우기 교체)
+   상단 판의 빈칸(구멍) 모양과 똑같은 도형을 보기에서 고른다.
+   최소 10가지 이상(12종)의 도형 문제 템플릿을 준비하고,
+   오답 보기는 정답과 매우 유사한 변형(1칸 빼기·1칸 더하기·요철 1칸 이동·좌우 반전·회전)만 배치한다. ---- */
+const MG_SHAPE_TEMPLATES = [
+  { id: 'l4',    name: 'L 조각',      cells: [[0, 0], [0, 1], [0, 2], [1, 2]] },
+  { id: 'j4',    name: 'J 조각',      cells: [[1, 0], [1, 1], [1, 2], [0, 2]] },
+  { id: 't4',    name: 'T 조각',      cells: [[0, 0], [1, 0], [2, 0], [1, 1]] },
+  { id: 's4',    name: 'S 조각',      cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },
+  { id: 'z4',    name: 'Z 조각',      cells: [[0, 0], [1, 0], [1, 1], [2, 1]] },
+  { id: 'p5',    name: 'P 조각',      cells: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]] },
+  { id: 'u5',    name: 'U 조각',      cells: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]] },
+  { id: 'plus5', name: '십자 조각',   cells: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]] },
+  { id: 'w5',    name: 'W 조각',      cells: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]] },
+  { id: 'f5',    name: 'F 조각',      cells: [[0, 0], [1, 0], [1, 1], [1, 2], [2, 1]] },
+  { id: 'hook5', name: '갈고리 조각', cells: [[0, 0], [1, 0], [0, 1], [0, 2], [1, 2]] },
+  { id: 'tee6',  name: '기둥 조각',   cells: [[0, 0], [1, 0], [2, 0], [1, 1], [1, 2], [2, 2]] },
+];
+function mgShapeNorm(cells) {
   const minX = Math.min(...cells.map((c) => c[0]));
   const minY = Math.min(...cells.map((c) => c[1]));
   return cells.map(([x, y]) => [x - minX, y - minY]).sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));
 }
-function mgTbKey(cells) {
-  return mgTbNorm(cells).map((c) => c.join(',')).join(';');
+function mgShapeKey(cells) {
+  return mgShapeNorm(cells).map((c) => c.join(',')).join(';');
 }
-function mgTbRot(cells) { return mgTbNorm(cells.map(([x, y]) => [y, -x])); }
-function mgTbMirror(cells) { return mgTbNorm(cells.map(([x, y]) => [-x, y])); }
-function mgTbVariants(name, limit) {
-  const base = MG_TB_SHAPES[name];
-  const seen = new Set([mgTbKey(base)]);
-  const out = [];
-  const mirrors = [base, mgTbMirror(base)];
-  for (const m of mirrors) {
-    let c = mgTbNorm(m);
-    for (let r = 0; r < 4; r++) {
-      c = mgTbRot(c);
-      const k = mgTbKey(c);
-      if (!seen.has(k)) { seen.add(k); out.push(c); if (out.length >= limit) return out; }
-    }
-  }
-  return out;
-}
-function mgTbBounds(cells) {
+function mgShapeRot(cells) { return mgShapeNorm(cells.map(([x, y]) => [y, -x])); }
+function mgShapeBounds(cells) {
   return { w: Math.max(...cells.map((c) => c[0])) + 1, h: Math.max(...cells.map((c) => c[1])) + 1 };
 }
-function mgTbTap(btn) {
-  if (!MG || MG.done || !MG.tetris) return;
+function mgShapeConnected(cells) {
+  if (!cells.length) return false;
+  const set = new Set(cells.map((c) => c.join(',')));
+  const seen = new Set([cells[0].join(',')]);
+  const q = [cells[0]];
+  while (q.length) {
+    const [x, y] = q.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = (x + dx) + ',' + (y + dy);
+      if (set.has(k) && !seen.has(k)) { seen.add(k); q.push([x + dx, y + dy]); }
+    }
+  }
+  return seen.size === set.size;
+}
+/* 정답 도형과 '매우 유사한' 오답 변형 목록 — 1칸 차이 / 요철 1칸 이동 / 좌우 반전 / 회전 */
+function mgShapeVariants(cells) {
+  const base = mgShapeNorm(cells);
+  const baseKey = mgShapeKey(base);
+  const out = new Map();
+  const add = (arr, type) => {
+    if (!arr || arr.length < 3 || !mgShapeConnected(arr)) return;
+    const n = mgShapeNorm(arr);
+    const k = mgShapeKey(n);
+    if (k === baseKey || out.has(k)) return;
+    out.set(k, { cells: n, key: k, type });
+  };
+  const set = new Set(base.map((c) => c.join(',')));
+  // 1) 1칸 빼기 (연결이 유지되는 칸만)
+  for (let i = 0; i < base.length; i++) add(base.filter((_, j) => j !== i), 'remove');
+  // 2) 1칸 더하기 (도형에 맞닿은 빈 칸만)
+  const bb = mgShapeBounds(base);
+  for (let y = 0; y <= bb.h; y++) {
+    for (let x = 0; x <= bb.w; x++) {
+      if (set.has(x + ',' + y)) continue;
+      if (base.some(([cx, cy]) => Math.abs(cx - x) + Math.abs(cy - y) === 1)) add(base.concat([[x, y]]), 'add');
+    }
+  }
+  // 3) 요철(돌출 칸) 1칸 이동
+  for (let i = 0; i < base.length; i++) {
+    const rest = base.filter((_, j) => j !== i);
+    const [cx, cy] = base[i];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (set.has(nx + ',' + ny)) continue;
+      if (!rest.some(([rx, ry]) => Math.abs(rx - nx) + Math.abs(ry - ny) === 1)) continue;
+      add(rest.concat([[nx, ny]]), 'move');
+    }
+  }
+  // 4) 좌우 반전
+  const b2 = mgShapeBounds(base);
+  add(base.map(([x, y]) => [b2.w - 1 - x, y]), 'mirror');
+  // 5) 회전 (90·180·270도)
+  let rot = base;
+  for (let r = 1; r <= 3; r++) { rot = mgShapeRot(rot); add(rot, 'rot'); }
+  return Array.from(out.values());
+}
+function mgShapePickDistractors(correct, n, tier) {
+  const all = mgShapeVariants(correct);
+  // 1단계는 1칸 차이를 먼저, 3~4단계는 이동·반전·회전처럼 더 헷갈리는 변형을 먼저 배치
+  const groups = tier === 1 ? [['remove', 'add'], ['move', 'mirror', 'rot']]
+    : tier === 2 ? [['add', 'remove', 'mirror', 'rot'], ['move']]
+      : [['move', 'mirror', 'rot'], ['remove', 'add']];
+  const used = new Set();
+  const out = [];
+  const take = (types) => {
+    const pool = mgShuffle(all.filter((v) => types.includes(v.type) && !used.has(v.key)));
+    for (const v of pool) {
+      if (out.length >= n) break;
+      used.add(v.key);
+      out.push(v);
+    }
+  };
+  for (const g of groups) take(g);
+  if (out.length < n) take(['remove', 'add', 'move', 'mirror', 'rot']);
+  return out.slice(0, n);
+}
+function mgShapeTap(btn) {
+  if (!MG || MG.done || !MG.shape) return;
   if (btn.dataset.correct === '1') {
     SFX.mgGood();
     btn.classList.add('right');
@@ -3692,64 +3873,55 @@ function mgTbTap(btn) {
   } else {
     SFX.mgBad();
     mgBadFlash(btn);
-    mgNote('다시! 빈 구멍의 모양과 똑같은 조각을 고르세요');
+    mgNote('다시! 빈칸 모양과 똑같은 도형을 고르세요');
   }
 }
-function mgBuildTetris() {
+function mgBuildShape() {
   const tier = MG.tier;
   const optionN = tier === 1 ? 3 : tier === 2 ? 4 : tier === 3 ? 4 : 5;
   const BW = tier === 4 ? 5 : 4, BH = tier === 4 ? 5 : 4;
-  const names = Object.keys(MG_TB_SHAPES);
-  let correctName = pick(names);
-  if (tier === 3) correctName = pick(['T', 'L', 'J', 'S', 'Z']);
-  if (tier === 4) correctName = pick(['L', 'J', 'S', 'Z']);
-  const correct = mgTbNorm(MG_TB_SHAPES[correctName]);
-  const correctKey = mgTbKey(correct);
-  const options = [{ cells: correct, correct: true }];
-  const usedKeys = new Set([correctKey]);
-  if (tier >= 3) {
-    // 3단계: 같은 조각의 회전 3개 / 4단계: 회전 3개 + 대칭 1개
-    for (const v of mgTbVariants(correctName, tier === 4 ? 4 : 3)) {
-      options.push({ cells: v, correct: false });
-      usedKeys.add(mgTbKey(v));
-    }
+  const tpl = pick(MG_SHAPE_TEMPLATES);
+  let correct = mgShapeNorm(tpl.cells);
+  const rotN = ri(0, 3);
+  for (let i = 0; i < rotN; i++) correct = mgShapeRot(correct);
+  if (Math.random() < 0.5) {
+    const b = mgShapeBounds(correct);
+    correct = mgShapeNorm(correct.map(([x, y]) => [b.w - 1 - x, y]));
   }
-  let guard = 0;
-  while (options.length < optionN && guard++ < 50) {
-    const nm = pick(names);
-    const c = mgTbNorm(MG_TB_SHAPES[nm]);
-    const k = mgTbKey(c);
-    if (usedKeys.has(k)) continue;
-    usedKeys.add(k);
-    options.push({ cells: c, correct: false });
-  }
+  const correctKey = mgShapeKey(correct);
+  const distractors = mgShapePickDistractors(correct, optionN - 1, tier);
+  const options = [{ cells: correct, correct: true, type: 'correct', key: correctKey }]
+    .concat(distractors.map((d) => ({ cells: d.cells, correct: false, type: d.type, key: d.key })));
   mgShuffle(options);
-  const bb = mgTbBounds(correct);
+  const bb = mgShapeBounds(correct);
   const hx = ri(0, BW - bb.w);
   const hy = ri(0, BH - bb.h);
   const holeSet = new Set(correct.map(([x, y]) => (hy + y) * BW + (hx + x)));
   const palette = ['#ff7a9c', '#ffd166', '#7bdff2', '#b28dff', '#7ee081', '#ffa45c'];
   const board = [];
   for (let i = 0; i < BW * BH; i++) {
-    if (holeSet.has(i)) board.push(`<div class="tb-cell hole" data-hole="1"></div>`);
-    else board.push(`<div class="tb-cell fill" style="--c:${palette[(Math.floor(i / BW) + (i % BW)) % palette.length]}"></div>`);
+    if (holeSet.has(i)) board.push(`<div class="sh-cell hole" data-hole="1"></div>`);
+    else board.push(`<div class="sh-cell fill" style="--c:${palette[(Math.floor(i / BW) + (i % BW)) % palette.length]}"></div>`);
   }
   const optHTML = options.map((o, oi) => {
-    const b = mgTbBounds(o.cells);
+    const b = mgShapeBounds(o.cells);
     const set = new Set(o.cells.map(([x, y]) => y * b.w + x));
     let mini = '';
     for (let i = 0; i < b.w * b.h; i++) mini += `<i class="${set.has(i) ? 'on' : 'off'}"></i>`;
-    return `<button type="button" class="tb-opt" data-oi="${oi}" data-correct="${o.correct ? 1 : 0}" data-shape="${o.cells.map((c) => c.join(',')).join(';')}"><span class="tb-mini" style="grid-template-columns:repeat(${b.w},1fr)">${mini}</span></button>`;
+    return `<button type="button" class="sh-opt" data-oi="${oi}" data-correct="${o.correct ? 1 : 0}" data-type="${o.type}" data-shape="${o.cells.map((c) => c.join(',')).join(';')}"><span class="sh-mini" style="grid-template-columns:repeat(${b.w},1fr)">${mini}</span></button>`;
   }).join('');
-  MG.tetris = { correctName, optionN, BW, BH };
-  $('#mgBody').innerHTML = `<div class="mg-tb-board" id="mgTbBoard" style="grid-template-columns:repeat(${BW},1fr);width:min(100%,${BW === 5 ? 144 : 118}px)">${board.join('')}</div>
-    <div class="mg-tb-opts" id="mgTbOpts">${optHTML}</div>
-    <div class="mg-note" id="mgNote">빈 구멍에 딱 들어맞는 조각을 고르세요!</div>`;
-  $('#mgTbOpts').querySelectorAll('.tb-opt').forEach((b) => b.addEventListener('click', () => mgTbTap(b)));
+  MG.shape = { templateId: tpl.id, templateName: tpl.name, correctKey, optionN, BW, BH, optionTypes: options.map((o) => o.type), optionKeys: options.map((o) => o.key) };
+  $('#mgBody').innerHTML = `<div class="mg-shape-board" id="mgShapeBoard" style="grid-template-columns:repeat(${BW},1fr);width:min(100%,${BW === 5 ? 144 : 118}px)">${board.join('')}</div>
+    <div class="mg-shape-opts" id="mgShapeOpts">${optHTML}</div>
+    <div class="mg-note" id="mgNote">빈칸 모양과 똑같은 도형을 고르세요!</div>`;
+  $('#mgShapeOpts').querySelectorAll('.sh-opt').forEach((b) => b.addEventListener('click', () => mgShapeTap(b)));
 }
 
-/* ---- 14) 〰️ 파이프 길 잇기 — 💧→🏁 파이프 타일을 탭해 90° 회전
-   tier1 3×3·1~2칸 / tier2 3×3·2~3칸 / tier3 4×4·3~4칸 / tier4 5×5·5~7칸 ---- */
+/* ---- 14) 〰️ 파이프 길 잇기 — v10
+   격자의 모든 칸(빈 공간 포함)을 파이프 타일로 빈틈없이 채우고,
+   💧(입구)에서 🏁(출구)까지 물이 끊기지 않고 이어지면(BFS 연결 판정) 어떤 경로든 즉시 클리어.
+   생성 시 출제 경로의 유효한 회전 해법이 최소 1개 이상 항상 존재한다. ---- */
+const MG_PIPE_DECOYS = [3, 6, 12, 9, 5, 10, 7, 14, 13, 11, 15];
 function mgPipeRot(bits, times = 1) {
   let v = bits;
   for (let i = 0; i < ((times % 4) + 4) % 4; i++) v = ((v << 1) | (v >> 3)) & 15;
@@ -3792,16 +3964,19 @@ function mgPipeGenPath(N) {
   for (let r = 1; r < N; r++) fallback.push(r * N + (N - 1));
   return fallback;
 }
-function mgPipeConnected() {
+/* 입구(0)에서 물이 닿는 모든 칸을 BFS로 구한다 — 출구가 포함되면 연결 성공 */
+function mgPipeReach(bitsIn, NIn) {
   const p = MG && MG.pipe;
-  if (!p) return false;
-  const { N, bits } = p;
+  const N = NIn || (p ? p.N : 0);
+  const bits = bitsIn || (p ? p.bits : null);
+  const seen = new Set();
+  if (!N || !bits || !bits.length) return seen;
   const goal = N * N - 1;
-  const seen = new Set([0]);
+  seen.add(0);
   const q = [0];
   while (q.length) {
     const cur = q.shift();
-    if (cur === goal) return true;
+    if (cur === goal) continue;
     const r = Math.floor(cur / N), c = cur % N, b = bits[cur];
     const checks = [
       [b & 1, r - 1, c, 4], [b & 2, r, c + 1, 8], [b & 4, r + 1, c, 1], [b & 8, r, c - 1, 2],
@@ -3815,12 +3990,16 @@ function mgPipeConnected() {
       q.push(nb);
     }
   }
-  return seen.has(goal);
+  return seen;
+}
+function mgPipeConnected() {
+  const p = MG && MG.pipe;
+  if (!p) return false;
+  return mgPipeReach(p.bits, p.N).has(p.N * p.N - 1);
 }
 function mgPipeTileHTML(i) {
   const p = MG.pipe;
   const b = p.bits[i];
-  if (!b) return `<div class="pp-cell empty" data-i="${i}"></div>`;
   const isStart = i === 0, isGoal = i === p.N * p.N - 1;
   const arms = (b & 1 ? '<i class="pp-arm n"></i>' : '') + (b & 2 ? '<i class="pp-arm e"></i>' : '') + (b & 4 ? '<i class="pp-arm s"></i>' : '') + (b & 8 ? '<i class="pp-arm w"></i>' : '');
   return `<button type="button" class="pp-cell pp-tile pp-n${p.N}${isStart ? ' start' : ''}${isGoal ? ' goal' : ''}" data-i="${i}" data-bits="${b}"><span class="pp-core"></span>${arms}${isStart ? '<b class="pp-mark">💧</b>' : isGoal ? '<b class="pp-mark">🏁</b>' : ''}</button>`;
@@ -3834,47 +4013,70 @@ function mgPipeTap(i) {
   const el = $(`#mgPipe .pp-cell[data-i="${i}"]`);
   if (el) el.outerHTML = mgPipeTileHTML(i);
   p.moves++;
-  if (mgPipeConnected()) {
+  const reach = mgPipeReach(p.bits, p.N);
+  if (reach.has(p.N * p.N - 1)) {
+    // 출제 경로든 다른 경로든, 💧와 🏁이 BFS로 연결되면 즉시 클리어
     p.bits.forEach((b, idx) => {
       const c = $(`#mgPipe .pp-cell[data-i="${idx}"]`);
-      if (c && b) c.classList.add('flow');
+      if (c && reach.has(idx)) c.classList.add('flow');
     });
     mgSettle(true);
   } else {
-    mgNote(`파이프를 돌려 💧 → 🏁 길을 이으세요! (${p.scrambled}칸 회전)`);
+    mgNote(`파이프를 돌려 💧 → 🏁 길을 이으세요! (전체 ${p.N * p.N}칸 타일 · ${p.scrambled}칸 회전)`);
   }
 }
 function mgBuildPipe() {
   const tier = MG.tier;
   const N = tier <= 2 ? 3 : tier === 3 ? 4 : 5;
   const K = tier === 1 ? ri(1, 2) : tier === 2 ? ri(2, 3) : tier === 3 ? ri(3, 4) : ri(5, 7);
-  const path = mgPipeGenPath(N);
-  const sol = Array(N * N).fill(0);
-  path.forEach((cur, idx) => {
-    let b = 0;
-    if (idx > 0) b |= mgPipeDirBetween(cur, path[idx - 1], N);
-    if (idx < path.length - 1) b |= mgPipeDirBetween(cur, path[idx + 1], N);
-    sol[cur] = b;
-  });
-  const bits = sol.slice();
-  const picks = mgShuffle(path.slice()).slice(0, Math.min(K, path.length));
-  picks.forEach((idx) => {
-    if (!sol[idx]) return;
-    let times = ri(1, 3);
+  const makeSol = (path) => {
+    const sol = Array(N * N).fill(0);
+    path.forEach((cur, idx) => {
+      let b = 0;
+      if (idx > 0) b |= mgPipeDirBetween(cur, path[idx - 1], N);
+      if (idx < path.length - 1) b |= mgPipeDirBetween(cur, path[idx + 1], N);
+      sol[cur] = b;
+    });
+    return sol;
+  };
+  let built = null;
+  for (let attempt = 0; attempt < 40 && !built; attempt++) {
+    const path = mgPipeGenPath(N);
+    const sol = makeSol(path);
+    // 1) 모든 칸을 파이프 타일로 꽉 채운다 — 경로 밖 칸도 빈 공간 없이 연결된 파이프 타일(장식)
+    const bits = Array(N * N).fill(0);
+    for (let i = 0; i < N * N; i++) bits[i] = sol[i] || pick(MG_PIPE_DECOYS);
+    // 2) 경로 위 K칸을 돌려 놓는다 (해법: 경로 칸을 sol 방향으로 되돌리면 항상 연결됨)
+    const picks = mgShuffle(path.slice()).slice(0, Math.min(K, path.length));
+    picks.forEach((idx) => {
+      let times = ri(1, 3);
+      let guard = 0;
+      while (mgPipeRot(sol[idx], times) === sol[idx] && guard++ < 4) times = ri(1, 3);
+      if (mgPipeRot(sol[idx], times) === sol[idx]) return;
+      bits[idx] = mgPipeRot(sol[idx], times);
+    });
+    // 3) 장식 타일을 통한 우연한 연결까지 포함해, 처음부터 연결돼 있으면 경로 칸을 더 틀어 끊는다
     let guard = 0;
-    while (mgPipeRot(sol[idx], times) === sol[idx] && guard++ < 4) times = ri(1, 3);
-    if (mgPipeRot(sol[idx], times) === sol[idx]) return;
-    bits[idx] = mgPipeRot(sol[idx], times);
-  });
-  if (mgPipeConnected()) {
-    // 혹시 처음부터 연결돼 있으면 한 칸 더 틀어 놓는다
-    const idx = pick(picks);
-    bits[idx] = mgPipeRot(bits[idx], 1);
+    while (mgPipeReach(bits, N).has(N * N - 1) && guard++ < 24) {
+      const idx = pick(path);
+      bits[idx] = mgPipeRot(bits[idx], 1);
+    }
+    if (!mgPipeReach(bits, N).has(N * N - 1)) built = { N, path, sol, bits, scrambled: picks.length, moves: 0 };
   }
-  MG.pipe = { N, path, sol, bits, scrambled: picks.length, moves: 0 };
-  const w = N === 3 ? 150 : N === 4 ? 176 : 196;
-  $('#mgBody').innerHTML = `<div class="mg-pipe" id="mgPipe" style="grid-template-columns:repeat(${N},1fr);width:min(100%,${w}px)">${bits.map((_, i) => mgPipeTileHTML(i)).join('')}</div>
-    <div class="mg-note" id="mgNote">파이프를 탭해 90° 회전! 💧 → 🏁 길을 이으세요 (${picks.length}칸 회전)</div>`;
+  if (!built) {
+    // 최후 안전장치: 완성 경로 상태에서 시작 칸을 1칸 돌려 연결을 끊는다 (해법은 항상 존재)
+    const path = mgPipeGenPath(N);
+    const sol = makeSol(path);
+    const bits = Array(N * N).fill(0);
+    for (let i = 0; i < N * N; i++) bits[i] = sol[i] || pick(MG_PIPE_DECOYS);
+    bits[0] = mgPipeRot(sol[0], 1);
+    built = { N, path, sol, bits, scrambled: 1, moves: 0 };
+  }
+  MG.pipe = built;
+  const NN = built.N;
+  const w = NN === 3 ? 150 : NN === 4 ? 176 : 196;
+  $('#mgBody').innerHTML = `<div class="mg-pipe" id="mgPipe" style="grid-template-columns:repeat(${NN},1fr);width:min(100%,${w}px)">${built.bits.map((_, i) => mgPipeTileHTML(i)).join('')}</div>
+    <div class="mg-note" id="mgNote">파이프를 탭해 90° 회전! 💧 → 🏁 길을 이으세요 (전체 ${NN * NN}칸 타일 · ${built.scrambled}칸 회전)</div>`;
   $('#mgPipe').addEventListener('click', (e) => {
     const b = e.target.closest ? e.target.closest('.pp-cell.pp-tile') : null;
     if (b) mgPipeTap(+b.dataset.i);
@@ -5158,6 +5360,15 @@ function init() {
         }),
       },
       theme: () => ({ dataTheme: $('#game').dataset.theme, chapterClass: $('#game').className, info: run ? chapterInfo(run.chapter) : null }),
+      /* v10 미니게임 카탈로그 — 테스트·검수용 (패턴/도형 템플릿 목록) */
+      mgCatalog: () => ({
+        keys: MG_KEYS.slice(),
+        info: MG_INFO,
+        colorChances: MG_COLOR_CHANCES,
+        luckFlipMs: MG_LUCK_FLIP_MS,
+        beatPatterns: MG_BEAT_PATTERNS.map((p) => ({ id: p.id, name: p.name, u: p.u.slice() })),
+        shapeTemplates: MG_SHAPE_TEMPLATES.map((t) => ({ id: t.id, name: t.name })),
+      }),
       shards(n) { save.shards += n; saveGame(); renderLobby(); syncLab(); },
       charDraw(times) { return doCharDraw(times || 1); },
       charUpgrade(id) { upgradeChar(id); },

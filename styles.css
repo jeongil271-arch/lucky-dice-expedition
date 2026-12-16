@@ -1391,6 +1391,7 @@ h1,h2,h3,p{margin:0;}
 .cl-cell{aspect-ratio:1;border-radius:10px;border:1.5px solid rgba(255,255,255,.22);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);}
 .cl-cell:active{transform:scale(.95);}
 .cl-cell.right{outline:3px solid #fff;box-shadow:0 0 16px #fff;}
+.cl-cell.wrong{outline:2px solid rgba(255,110,130,.85);opacity:.42;filter:grayscale(.45);}
 
 /* 6) 몬스터 두더지 잡기 */
 .mg-mole{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:min(100%,178px);}
@@ -1457,17 +1458,39 @@ h1,h2,h3,p{margin:0;}
 }
 .ar-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #3a2590;}
 
-/* 10) 운빨 카드 */
+/* 10) 운빨 카드 — v10: 선택 시 3D 뒤집기(flip) 후 앞면에 성공/꽝 표시 */
 .mg-luck{display:grid;gap:8px;width:min(100%,214px);}
 .lk-card{
-  aspect-ratio:3/4;border-radius:12px;font-size:26px;line-height:1;
-  background:linear-gradient(180deg,#8f74ff,#5a3fd0);border:2px solid rgba(255,255,255,.35);
-  box-shadow:0 4px 0 #3a2590;display:flex;align-items:center;justify-content:center;
-  transition:transform .1s ease;
+  aspect-ratio:3/4;border-radius:12px;padding:0;line-height:1;background:transparent;border:none;
+  box-shadow:none;display:block;perspective:600px;transition:transform .1s ease;
+  -webkit-tap-highlight-color:transparent;
 }
 .lk-card:active{transform:scale(.94);}
-.lk-card.open.good{background:linear-gradient(180deg,#ffe08a,#ffb52e);border-color:#fff;box-shadow:0 0 16px rgba(255,200,70,.85);}
-.lk-card.open.bad{background:linear-gradient(180deg,#5b4a78,#2a1d45);border-color:#ff8fa0;}
+.lk-inner{
+  position:absolute;inset:0;display:block;transform-style:preserve-3d;
+  transition:transform .52s cubic-bezier(.25,.8,.3,1.12);
+}
+.lk-card.flip .lk-inner{transform:rotateY(180deg);}
+.lk-face{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  border-radius:12px;border:2px solid rgba(255,255,255,.35);
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+}
+.lk-back{
+  background:linear-gradient(180deg,#8f74ff,#5a3fd0);box-shadow:0 4px 0 #3a2590;font-size:26px;
+}
+.lk-front{
+  transform:rotateY(180deg);font-size:13px;font-weight:800;line-height:1.15;padding:2px;letter-spacing:-.3px;
+  background:linear-gradient(180deg,#ffe08a,#ffb52e);border-color:#fff;color:#5a2d00;
+}
+.lk-card.good .lk-front{background:linear-gradient(180deg,#ffe08a,#ffb52e);border-color:#fff;color:#5a2d00;box-shadow:0 0 16px rgba(255,200,70,.85);}
+.lk-card.bad .lk-front{background:linear-gradient(180deg,#5b4a78,#2a1d45);border-color:#ff8fa0;color:#fff;}
+.mg-luck.lk-n4 .lk-front{font-size:12px;}
+.mg-luck.lk-n5 .lk-front{font-size:10px;}
+@media (max-height:740px){
+  .lk-n4 .lk-front{font-size:11px;}
+  .lk-n5 .lk-front{font-size:9px;}
+}
 
 /* 11) 리듬 박자 따라 치기 */
 .mg-beat-dots{display:flex;justify-content:center;gap:7px;padding:2px 0;}
@@ -1487,22 +1510,21 @@ h1,h2,h3,p{margin:0;}
 /* 12) 미니 스도쿠 */
 .mg-sudoku-wrap{display:flex;justify-content:center;width:100%;}
 .mg-sudoku{display:grid;gap:3px;width:184px;max-width:100%;padding:5px;background:rgba(0,0,0,.35);border-radius:12px;border:1px solid rgba(255,255,255,.16);}
-.mg-sudoku.sd-n6{width:min(100%,184px);gap:2px;}
 .sd-cell{
   aspect-ratio:1;border-radius:6px;font-size:19px;font-weight:700;line-height:1;
   display:flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.08);color:#ffe9a8;
 }
-.mg-sudoku.sd-n6 .sd-cell{font-size:13px;border-radius:5px;}
 .sd-cell.blank{color:#9c8bc4;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.28);}
 .sd-cell.cur{border:2px solid #ffd23d;color:#fff;background:rgba(255,210,61,.24);box-shadow:0 0 10px rgba(255,210,61,.8);}
+.sd-cell.hidden-cell{background:rgba(255,255,255,.025);border:1px dashed rgba(255,255,255,.1);color:transparent;}
 .sd-cell.filled{background:linear-gradient(180deg,#7dffbe,#2fd07e);color:#0b4a2c;border-color:#fff;}
 .sd-cell.br{border-right:2px solid rgba(255,210,61,.75);}
 .sd-cell.bb{border-bottom:2px solid rgba(255,210,61,.75);}
-/* 스도쿠 힌트줄 — 1단계 가로+세로 · 2단계 가로만 */
-.sd-cell.gr-row:not(.blank){background:rgba(255,210,61,.14);box-shadow:inset 0 0 0 1.5px rgba(255,210,61,.5);}
-.sd-cell.gr-col:not(.blank){background:rgba(120,210,255,.14);box-shadow:inset 0 0 0 1.5px rgba(120,210,255,.45);}
-.sd-cell.gr-row.gr-col:not(.blank){background:linear-gradient(135deg,rgba(255,210,61,.18),rgba(120,210,255,.18));}
+/* 스도쿠 힌트줄 — 공개된 숫자 칸에만: 1단계 가로+세로 · 2단계 가로만 */
+.sd-cell.gr-row.given{background:rgba(255,210,61,.14);box-shadow:inset 0 0 0 1.5px rgba(255,210,61,.5);}
+.sd-cell.gr-col.given{background:rgba(120,210,255,.14);box-shadow:inset 0 0 0 1.5px rgba(120,210,255,.45);}
+.sd-cell.gr-row.gr-col.given{background:linear-gradient(135deg,rgba(255,210,61,.18),rgba(120,210,255,.18));}
 .mg-sd-nums{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;}
 .sd-num{
   width:36px;height:36px;border-radius:11px;font-size:16px;font-weight:700;color:#fff;
@@ -1510,22 +1532,22 @@ h1,h2,h3,p{margin:0;}
 }
 .sd-num:active{transform:translateY(2px);box-shadow:0 1px 0 #3a2590;}
 
-/* 13) 테트리스 빈칸 채우기 */
-.mg-tb-board{display:grid;gap:3px;width:min(100%,118px);padding:5px;background:rgba(0,0,0,.4);border-radius:11px;border:1px solid rgba(255,255,255,.16);}
-.tb-cell{aspect-ratio:1;border-radius:5px;}
-.tb-cell.fill{background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22);}
-.tb-cell.hole{background:rgba(0,0,0,.5);border:1.5px dashed #ffd23d;box-shadow:inset 0 0 8px rgba(255,210,61,.35);}
-.mg-tb-opts{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;}
-.tb-opt{
+/* 13) 도형 빈칸 채우기 (v10 — 기존 블록 빈칸 채우기 교체) */
+.mg-shape-board{display:grid;gap:3px;width:min(100%,118px);padding:5px;background:rgba(0,0,0,.4);border-radius:11px;border:1px solid rgba(255,255,255,.16);}
+.sh-cell{aspect-ratio:1;border-radius:5px;}
+.sh-cell.fill{background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22);}
+.sh-cell.hole{background:rgba(0,0,0,.5);border:1.5px dashed #ffd23d;box-shadow:inset 0 0 8px rgba(255,210,61,.35);}
+.mg-shape-opts{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;}
+.sh-opt{
   padding:7px;border-radius:12px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.22);
   display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
 }
-.tb-opt:active{transform:scale(.94);}
-.tb-opt.right{background:rgba(125,255,190,.3);border-color:#fff;}
-.tb-mini{display:grid;gap:2px;}
-.tb-mini i{display:block;width:11px;height:11px;border-radius:3px;}
-.tb-mini i.on{background:linear-gradient(180deg,#ffd764,#f7ae1a);box-shadow:0 1px 0 #b07f00;}
-.tb-mini i.off{background:transparent;}
+.sh-opt:active{transform:scale(.94);}
+.sh-opt.right{background:rgba(125,255,190,.3);border-color:#fff;}
+.sh-mini{display:grid;gap:2px;}
+.sh-mini i{display:block;width:11px;height:11px;border-radius:3px;}
+.sh-mini i.on{background:linear-gradient(180deg,#ffd764,#f7ae1a);box-shadow:0 1px 0 #b07f00;}
+.sh-mini i.off{background:transparent;}
 
 /* 14) 파이프 길 잇기 */
 .mg-pipe{display:grid;gap:3px;width:min(100%,150px);}
@@ -1557,7 +1579,6 @@ h1,h2,h3,p{margin:0;}
   .sq-cell{font-size:17px;}  .ml-hole{font-size:20px;}
   .sm-pad{border-radius:13px;}
   .mg-sudoku{width:164px;max-width:100%;}
-  .mg-sudoku.sd-n6{width:min(100%,168px);}
   .sd-num{width:32px;height:32px;font-size:15px;}
   .od-cell{font-size:19px;}
   .mg-odd.od-c3 .od-cell{font-size:23px;}
@@ -1566,9 +1587,9 @@ h1,h2,h3,p{margin:0;}
   .mg-dpad{gap:5px;padding:5px;width:min(100%,176px);border-radius:16px;}
   .ar-btn{height:44px;font-size:21px;}
   .ar-chip{width:25px;height:25px;font-size:15px;}
-  .mg-tb-board{width:min(100%,104px);}
-  .mg-tb-opts{gap:6px;}
-  .tb-mini i{width:10px;height:10px;}
+  .mg-shape-board{width:min(100%,104px);}
+  .mg-shape-opts{gap:6px;}
+  .sh-mini i{width:10px;height:10px;}
   .mg-pipe{width:min(100%,136px);}
   .lk-card{font-size:22px;}
   .mg-simon{width:min(100%,140px);}
@@ -2403,8 +2424,6 @@ h1,h2,h3,p{margin:0;}
 .mn-cell.open.n5{color:#ff9de0;}
 .mn-cell.open.n6{color:#c9a3ff;}
 /* 6×6 스도쿠는 조금 더 크게 (390 뷰포트 기준 30px 칸) */
-.mg-sudoku.sd-n6{width:min(100%,212px);gap:2px;}
-.mg-sudoku.sd-n6 .sd-cell{font-size:14px;}
 
 /* ---- 로비 하단 🧪 미니게임 테스트 진입 버튼 ---- */
 .mg-test-entry{
@@ -2519,5 +2538,4 @@ h1,h2,h3,p{margin:0;}
   .mgt-card .mc-main small{font-size:8.5px;}
   .mgt-card .mc-spec{font-size:8px;max-width:104px;padding:2px 6px;}
   .mgt-foot{padding-top:5px;font-size:9px;}
-  .mg-sudoku.sd-n6{width:min(100%,188px);}
 }
