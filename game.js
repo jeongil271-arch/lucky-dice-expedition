@@ -716,6 +716,13 @@ function loadGame() {
       // v12: 스테이지 — 기존 세이브는 chapter 값을 스테이지로 이어 받는다
       r.stage = clamp(Math.round(r.stage || r.chapter || 1), 1, 9999);
       r.chapter = r.stage;
+      r.status = { ...newStatus(), ...(r.status || {}) };
+      if (!Array.isArray(r.status.seal)) r.status.seal = [];
+      r.tiles = Array.isArray(r.tiles) && r.tiles.length === 16 ? r.tiles : boardTilesFor(r.stage);
+      r.tilesStage = r.stage;
+      if (typeof r.shield !== 'number') r.shield = 0;
+      if (typeof r.reflect !== 'number') r.reflect = 0;
+      if (typeof r.purifyImmune !== 'number') r.purifyImmune = 0;
       m.run = r;
     }
     /* v12: 스테이지·전직·성장·강화석·열쇠 — 기존 세이브(v5)에는 stage가 없으므로 best를 이어받는다 */
@@ -1205,7 +1212,7 @@ function renderStatusPill() {
   const g = z.gimmick;
   if (!g || g === 'none') { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  el.innerHTML = `${z.emoji} ${z.name} 기믹 <small>${z.note}</small>`;
+  el.innerHTML = `<span class="gp-ico">${z.emoji}</span><b>${z.name}</b><small>${z.note}</small>`;
 }
 function renderStatusBadges() {
   const host = $('#statusRow');
@@ -5642,9 +5649,9 @@ const EXP_REGIONS = [
     desc: '태초의 신 연동 · 최고 효율 종합 파밍 지역' },
 ];
 const EXP_PARTS = [
-  { part: 1, name: '1부 · 대륙', ico: '🌿', desc: '대륙과 사천왕' },
-  { part: 2, name: '2부 · 마계', ico: '🕸️', desc: '마계 침공 방어' },
-  { part: 3, name: '3부 · 신계', ico: '✨', desc: '신계의 심판' },
+  { part: 1, name: '1부 · 대륙', ico: '🌿', desc: '5개 지역 · 사천왕' },
+  { part: 2, name: '2부 · 마계', ico: '🕸️', desc: '4개 지역 · 마계 침공' },
+  { part: 3, name: '3부 · 신계', ico: '✨', desc: '4개 지역 · 신계의 심판' },
 ];
 const EXP_TOKEN_INFO = {
   equip: { ico: '🎒', name: '장비 조각', desc: '장비 1종 즉시 획득' },
