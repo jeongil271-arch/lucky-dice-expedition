@@ -54,18 +54,44 @@ const CHARS = [
     passive: '벽력일섬 · 기본 능력치 1.45배, 공격력 +32%, 치명타 +15%, 피해 감소 18%', eff: { atk: 0.32, crit: 15, red: 0.18 } },
   { id: 'goldenphoenix', name: '황금 불사조', img: 'assets/goldenphoenix.png', tier: 'hidden',
     passive: '불멸의 성염 · 기본 능력치 1.45배, 체력 +30%, 공격력 +25%, 승리 시 체력 15% 회복, 골드 +30%', eff: { hp: 0.30, atk: 0.25, healOnWin: 0.15, gold: 0.30 } },
+  /* v13: 초월 신수 — 뽑기에는 절대 나오지 않는다. 전설(히든) 신수 3종 합성으로만 획득 */
+  { id: 'nebuladragon', name: '성운 창세룡', img: 'assets/nebuladragon.png', tier: 'transcendent',
+    passive: '성운 창세 · 기본 능력치 2.20배, 공격력 +25%, 치명타 +15%, 스킬 피해 +25%', eff: { atk: 0.25, crit: 15, skillDmg: 0.25 } },
 ];
 
-/* 캐릭터 성장 규칙 — 뽑기·카드 강화 */
+/* v13: 전설(히든) 신수 3종 합성 → 초월 신수 《성운 창세룡》 (성공 30% · 실패 시 재료 3종 소멸) */
+const FUSE_MATERIALS = ['crystaldragon', 'thundertiger', 'goldenphoenix'];
+const FUSE_TARGET = 'nebuladragon';
+const FUSE_SUCCESS_RATE = 0.30;
+const FUSE_WARN_TEXT = '전설 신수 3종(수정 용·천둥 백호·황금 불사조)을 합성하여 《성운 창세룡》을 소환합니다. 성공 확률은 30%이며, 실패 시 재료 신수 3종이 모두 소멸됩니다. 합성하시겠습니까?';
+
+/* 캐릭터 성장 규칙 — 뽑기·카드 강화
+   · 초월 신수 Lv.1 2.20배 ~ Lv.5 3.00배 (히든 Lv.5 1.85배를 압도) */
 const CHAR_TIER = {
-  normal: { base: 1.00, per: 0.06, rate: 9.4, label: '일반' },
-  hidden: { base: 1.45, per: 0.10, rate: 2.0, label: '히든' },
+  normal: { base: 1.00, per: 0.06, label: '일반' },
+  hidden: { base: 1.45, per: 0.10, label: '히든' },
+  transcendent: { base: 2.20, per: 0.20, label: '초월' },
 };
 const CHAR_MAX_LV = 5;
 /* 현재 Lv → 다음 Lv에 필요한 카드 수 */
 const CHAR_CARD_NEED = { 1: 2, 2: 4, 3: 6, 4: 10 };
 const CHAR_DRAW_COST = { 1: 25, 5: 110 };
-const CHAR_RATE_TEXT = '일반 9.4% ×10종 · 히든 2.0% ×3종 (히든 합계 6%)';
+/* v13 캐릭터 뽑기 확률표 — 전설(히든) 신수 3종 각 0.05%(합계 0.15%),
+   나머지 99.85%를 1줄 5종 : 2줄 5종 = 5 : 1 로 분배
+   1줄 개당 = 99.85 × (5/6) ÷ 5 = 16.641666…%  /  2줄 개당 = 99.85 × (1/6) ÷ 5 = 3.328333…%
+   1줄 = 구름멍·만두냥·토리봇·뾰족콩·쿠키멍, 2줄 = 푸딩펭·모찌토끼·꿀벌곰·별사탕여우·말차개굴 */
+const CHAR_RATE_LEGEND = 0.05;
+const CHAR_RATE_REST = 100 - CHAR_RATE_LEGEND * 3;
+const CHAR_RATE_LINE1 = (CHAR_RATE_REST * (5 / 6)) / 5;
+const CHAR_RATE_LINE2 = (CHAR_RATE_REST * (1 / 6)) / 5;
+const CHAR_LINE1 = ['cloudpup', 'dumplingcat', 'acornsquirrel', 'cactusdino', 'cookiepup'];
+const CHAR_LINE2 = ['puddingpeng', 'mochibunny', 'honeybear', 'starfox', 'matchafrog'];
+const CHAR_GACHA_TABLE = [
+  ...CHAR_LINE1.map((id) => ({ id, rate: CHAR_RATE_LINE1, line: 1 })),
+  ...CHAR_LINE2.map((id) => ({ id, rate: CHAR_RATE_LINE2, line: 2 })),
+  ...FUSE_MATERIALS.map((id) => ({ id, rate: CHAR_RATE_LEGEND, line: 3 })),
+];
+const CHAR_RATE_TEXT = `1줄 ${CHAR_RATE_LINE1.toFixed(2)}% ×5 · 2줄 ${CHAR_RATE_LINE2.toFixed(2)}% ×5 · 전설 신수 ${CHAR_RATE_LEGEND.toFixed(2)}% ×3 (합계 100%)`;
 
 const TILES = [
   { t: 'start', ico: '🏁', lb: '출발' },
@@ -3334,15 +3360,18 @@ function charCardHTML(c) {
   const need = CHAR_CARD_NEED[lv] || 0;
   const cards = charCards(c.id);
   const canUp = owned && charCanUpgrade(c.id);
-  const hidden = c.tier === 'hidden';
-  return `<div class="char-card${sel ? ' sel' : ''}${owned ? '' : ' locked'}${hidden ? ' tier-hidden' : ''}" data-char="${c.id}" role="button" tabindex="0">
-    ${hidden ? '<span class="hd-badge">히든</span>' : ''}
+  const tier = c.tier || 'normal';
+  const hidden = tier === 'hidden';
+  const trans = tier === 'transcendent';
+  const mythic = hidden || trans;
+  return `<div class="char-card${sel ? ' sel' : ''}${owned ? '' : ' locked'}${mythic ? ' tier-hidden' : ''}${trans ? ' tier-trans' : ''}" data-char="${c.id}" role="button" tabindex="0">
+    ${mythic ? `<span class="hd-badge${trans ? ' tr' : ''}">${trans ? '초월' : '히든'}</span>` : ''}
     <img src="${c.img}" alt="${c.name}" />
     <span class="nm">${c.name}</span>
     ${owned
       ? `<span class="lv">Lv.${lv}${lv >= CHAR_MAX_LV ? ' MAX' : ''}</span>
          ${lv < CHAR_MAX_LV ? `<span class="cards">카드 ${Math.min(cards, need)}/${need}</span>` : ''}`
-      : `<span class="lock">${hidden ? '뽑기 전용' : '⭐ ' + c.cost}</span>`}
+      : `<span class="lock">${trans ? '합성 전용' : hidden ? '뽑기 전용' : '⭐ ' + c.cost}</span>`}
     ${canUp ? `<button class="char-up" data-upchar="${c.id}" type="button">⬆ 강화</button>` : ''}
   </div>`;
 }
@@ -3362,6 +3391,10 @@ function renderCharRow(row, list) {
         saveGame();
         renderLobby();
         renderCharFigs(true);
+      } else if (c.tier === 'transcendent') {
+        SFX.lose();
+        toast('《성운 창세룡》은 전설 신수 3종 합성으로만 만날 수 있어요', 2000);
+        return;
       } else if (c.tier === 'hidden') {
         SFX.lose();
         toast('히든 신수는 캐릭터 뽑기에서만 만날 수 있어요', 1800);
@@ -3390,14 +3423,22 @@ function renderCharRow(row, list) {
   });
 }
 
-function drawChars(times) {
+/* v13: 확률표(CHAR_GACHA_TABLE) 한 곳만 보고 뽑는다.
+   초월 신수는 표에 없으므로 뽑기에서 절대 나오지 않는다. */
+function rollCharId() {
+  let x = Math.random() * 100;
+  for (const t of CHAR_GACHA_TABLE) {
+    x -= t.rate;
+    if (x < 0) return t.id;
+  }
+  return CHAR_GACHA_TABLE[CHAR_GACHA_TABLE.length - 1].id;
+}
+
+function drawCharGacha(times) {
   const results = [];
   for (let i = 0; i < times; i++) {
-    const roll = Math.random() * 100;
-    const tier = roll < CHAR_TIER.normal.rate * 10 ? 'normal' : 'hidden';
-    const pool = CHARS.filter((c) => (c.tier || 'normal') === tier);
-    const c = pick(pool);
-    const hidden = tier === 'hidden';
+    const c = CHARS.find((x) => x.id === rollCharId()) || CHARS[0];
+    const hidden = (c.tier || 'normal') !== 'normal';
     if (!save.chars.includes(c.id)) {
       save.chars.push(c.id);
       save.charLv[c.id] = 1;
@@ -3418,6 +3459,7 @@ function drawChars(times) {
   }
   return results;
 }
+const drawChars = drawCharGacha;   // v13: 기존 이름 호환
 
 function upgradeChar(id) {
   const c = CHARS.find((x) => x.id === id);
@@ -3439,6 +3481,157 @@ function upgradeChar(id) {
   renderCharFigs(true);
   syncLab();
   if (run) updateHud();
+}
+
+/* =========================================================
+   v13: 전설 신수 3종 합성 → 초월 신수 《성운 창세룡》
+   성공 30% — 성공 시 재료 3종 소모 + 성운 창세룡 해금(이미 보유 시 카드 +1)
+   실패 70% — 재료 3종 모두 보유 해제·카드 0장으로 초기화
+   ========================================================= */
+function fuseState() {
+  const owned = FUSE_MATERIALS.filter((id) => save.chars.includes(id));
+  return {
+    owned,
+    count: owned.length,
+    ready: owned.length === FUSE_MATERIALS.length,
+    hasTarget: save.chars.includes(FUSE_TARGET),
+  };
+}
+
+function renderFuseBar() {
+  const btn = $('#charFuse');
+  if (!btn) return;
+  const s = fuseState();
+  btn.disabled = !s.ready;
+  btn.classList.toggle('ready', s.ready);
+  const sub = $('#charFuseSub');
+  if (sub) {
+    sub.textContent = s.ready
+      ? (s.hasTarget ? '재료 3/3 · 성운 창세룡 카드 +1' : '재료 3/3 보유 · 합성 가능!')
+      : `재료 ${s.count}/3 보유 · ${FUSE_MATERIALS.map((id) => (CHARS.find((c) => c.id === id) || {}).name).join('·')}`;
+  }
+  const rate = $('#charRateLine');
+  if (rate) rate.textContent = CHAR_RATE_TEXT;
+}
+
+/* 확인 모달 — 경고 문구를 그대로 보여 주고 합성 여부를 묻는다 */
+function askFuseConfirm() {
+  return new Promise((resolve) => {
+    const ov = $('#fuseOverlay');
+    if (!ov) { resolve(false); return; }
+    $('#fuseWarn').textContent = FUSE_WARN_TEXT;
+    const mats = $('#fuseMats');
+    if (mats) {
+      mats.innerHTML = FUSE_MATERIALS.map((id) => {
+        const c = CHARS.find((x) => x.id === id) || { name: id, img: '' };
+        const own = save.chars.includes(id);
+        return `<span class="fuse-mat${own ? ' ok' : ''}">${own ? '✅' : '❌'} <img src="${c.img}" alt="" />${c.name}</span>`;
+      }).join('');
+    }
+    const yes = $('#fuseYes');
+    const no = $('#fuseNo');
+    const finish = (v) => {
+      hideOverlay('fuseOverlay');
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      resolve(v);
+    };
+    const onYes = () => finish(true);
+    const onNo = () => finish(false);
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    showOverlay('fuseOverlay');
+  });
+}
+
+function showFuseResult(success, isNew) {
+  return new Promise((resolve) => {
+    const grid = $('#gachaGrid');
+    $('#gachaTitle').textContent = success ? '🌟 초월 신수 강림!' : '💨 합성 실패';
+    $('#gachaSub').textContent = success
+      ? '《성운 창세룡》이 이 세계에 강림했습니다!'
+      : '전설 신수 3종이 우주 먼지로 흩어졌습니다…';
+    grid.innerHTML = '';
+    grid.style.gridTemplateColumns = `repeat(${success ? 1 : 3}, 1fr)`;
+    grid.style.maxWidth = success ? '124px' : '';
+    grid.style.margin = success ? '0 auto' : '';
+    const list = success
+      ? [{ img: (CHARS.find((c) => c.id === FUSE_TARGET) || {}).img, name: '성운 창세룡', label: '초월', cls: 'mythic trans', note: isNew ? 'Lv.1 해금' : '카드 +1' }]
+      : FUSE_MATERIALS.map((id) => {
+        const c = CHARS.find((x) => x.id === id) || { img: '', name: id };
+        return { img: c.img, name: c.name, label: '소멸', cls: 'lost', note: '소멸' };
+      });
+    list.forEach((e, i) => {
+      const el = document.createElement('div');
+      el.className = 'gacha-cell ' + e.cls;
+      el.style.animationDelay = i * 90 + 'ms';
+      el.innerHTML = `<img class="g-img" src="${e.img}" alt="${e.name}" />
+        <span class="g-rar hd">${e.label}</span>
+        <span class="g-nm">${e.name}</span>
+        ${e.note ? `<span class="g-lv">${e.note}</span>` : ''}`;
+      grid.appendChild(el);
+    });
+    if (success) SFX.legend(); else SFX.lose();
+    const btn = $('#gachaClose');
+    const done = () => {
+      hideOverlay('gachaOverlay');
+      btn.removeEventListener('click', done);
+      resolve();
+    };
+    btn.addEventListener('click', done);
+    showOverlay('gachaOverlay');
+  });
+}
+
+/* 합성 실행 — 성공/실패 판정과 상태 반영 */
+function fuseChars() {
+  const s = fuseState();
+  if (!s.ready) return { ok: false, reason: 'materials', count: s.count };
+  const wasEquipped = FUSE_MATERIALS.includes(save.char);
+  const hadTarget = s.hasTarget;
+  const success = Math.random() < FUSE_SUCCESS_RATE;
+  for (const id of FUSE_MATERIALS) {
+    save.chars = save.chars.filter((x) => x !== id);
+    delete save.charLv[id];
+    delete save.charCards[id];
+  }
+  if (success) {
+    if (!hadTarget) {
+      save.chars.push(FUSE_TARGET);
+      save.charLv[FUSE_TARGET] = 1;
+    } else {
+      save.charCards[FUSE_TARGET] = charCards(FUSE_TARGET) + 1;
+    }
+    if (wasEquipped) save.char = FUSE_TARGET;
+  } else if (wasEquipped) {
+    save.char = 'cloudpup';
+  }
+  saveGame();
+  return { ok: true, success, isNew: success && !hadTarget, wasEquipped, hadTarget };
+}
+
+async function doFuse() {
+  SFX.init();
+  const s = fuseState();
+  if (!s.ready) {
+    SFX.lose();
+    toast(`전설 신수 3종을 모두 보유해야 합성할 수 있어요 (${s.count}/3)`, 1800);
+    renderLobby();
+    return;
+  }
+  const yes = await askFuseConfirm();
+  if (!yes) { renderLobby(); return; }
+  const res = fuseChars();
+  renderLobby();
+  renderCharFigs(true);
+  if (typeof syncLab === 'function') syncLab();
+  if (run) updateHud();
+  if (res.ok) await showFuseResult(res.success, res.isNew);
+  renderLobby();
+  renderCharFigs(true);
+  if (typeof syncLab === 'function') syncLab();
+  if (run) updateHud();
+  return res;
 }
 
 /* =========================================================
@@ -3496,14 +3689,15 @@ function renderLobby() {
     ? `${themeOf(curCh).name} 진행 중`
     : `다음 모험 · ${themeOf(curCh).name}`;
 
-  // 캐릭터 — 일반 10 + 히든 신수 3
-  renderCharRow($('#charRow'), CHARS.filter((c) => (c.tier || 'normal') !== 'hidden'));
-  renderCharRow($('#charRowHidden'), CHARS.filter((c) => c.tier === 'hidden'));
+  // 캐릭터 — 일반 10 + 히든 신수 3 + 초월 신수 1(합성 전용)
+  renderCharRow($('#charRow'), CHARS.filter((c) => (c.tier || 'normal') === 'normal'));
+  renderCharRow($('#charRowHidden'), CHARS.filter((c) => c.tier === 'hidden' || c.tier === 'transcendent'));
+  renderFuseBar();
 
   const cur = CHARS.find((c) => c.id === save.char) || CHARS[0];
   const curLv = charLevel(cur.id);
-  const hid = cur.tier === 'hidden' ? ` · 히든 신수 ×${charMul(cur).toFixed(2)}` : ` · 능력치 ×${charMul(cur).toFixed(2)}`;
-  $('#charPassive').innerHTML = `<b>${cur.name}</b> Lv.${curLv}${hid} · ${cur.passive}`;
+  const tierLbl = cur.tier === 'transcendent' ? ' · 초월 신수' : cur.tier === 'hidden' ? ' · 히든 신수' : '';
+  $('#charPassive').innerHTML = `<b>${cur.name}</b> Lv.${curLv}${tierLbl} ×${charMul(cur).toFixed(2)} · ${cur.passive}`;
   const cdr1 = $('#charDraw1');
   const cdr5 = $('#charDraw5');
   if (cdr1) cdr1.disabled = save.shards < CHAR_DRAW_COST[1];
@@ -3695,15 +3889,16 @@ function figHTMLFor(charId, extraCls) {
   const look = charLook();
   const ch = CHARS.find((c) => c.id === charId) || CHARS[0];
   const gears = [['gw', look.w], ['ga', look.a], ['gc', look.c]];
-  const isHidden = ch.tier === 'hidden';
-  return `<div class="char-fig t${look.tier}${look.top === 4 ? ' islegend' : ''}${isHidden ? ' is-hidden' : ''}${extraCls ? ' ' + extraCls : ''}">
+  const isTrans = ch.tier === 'transcendent';
+  const isHidden = ch.tier === 'hidden' || isTrans;
+  return `<div class="char-fig t${look.tier}${look.top === 4 ? ' islegend' : ''}${isHidden ? ' is-hidden' : ''}${isTrans ? ' is-transcendent' : ''}${extraCls ? ' ' + extraCls : ''}">
     <span class="cf-halo"></span>
     <span class="cf-ring"></span>
     <span class="cf-sparks"><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <img class="cf-img" src="${ch.img}" alt="${ch.name}" />
     ${gears.map(([k, it]) => (it ? `<span class="cf-gear ${k} r${rarityIdx(it.r)}" title="${it.name}">${it.ico}</span>` : '')).join('')}
     ${look.top === 4 ? '<span class="cf-crown">👑</span>' : ''}
-    ${isHidden ? '<span class="cf-mythic">히든 신수</span>' : ''}
+    ${isTrans ? '<span class="cf-mythic tr">초월 신수</span>' : isHidden ? '<span class="cf-mythic">히든 신수</span>' : ''}
   </div>`;
 }
 
@@ -3721,7 +3916,7 @@ function renderCharFigs(force) {
   const ch = CHARS.find((c) => c.id === save.char) || CHARS[0];
   if (token) {
     token.src = ch.img;
-    token.className = 'token' + (look.tier >= 3 ? ' glow t' + look.tier : '') + (ch.tier === 'hidden' ? ' mythic' : '');
+    token.className = 'token' + (look.tier >= 3 ? ' glow t' + look.tier : '') + (ch.tier && ch.tier !== 'normal' ? ' mythic' + (ch.tier === 'transcendent' ? ' trans' : '') : '');
   }
 }
 
@@ -5470,13 +5665,15 @@ function renderCodex() {
 
   $('#codexCh').innerHTML = CHARS.map((ch) => {
     const own = save.chars.includes(ch.id);
-    const hidden = ch.tier === 'hidden';
-    // 미보유 히든 신수는 ❔ 대신 외곽 실루엣만 보여 준다 (해금하면 원래 색)
-    const sil = !own && hidden;
-    return `<div class="cx-cell char${own ? '' : ' locked'}${hidden ? ' mythic' : ''}${sil ? ' silhouette' : ''}" title="${own ? ch.name + ' Lv.' + charLevel(ch.id) : '미해금'}">
+    const tier = ch.tier || 'normal';
+    const mythic = tier !== 'normal';
+    const trans = tier === 'transcendent';
+    // 미보유 히든·초월 신수는 ❔ 대신 외곽 실루엣만 보여 준다 (해금하면 원래 색)
+    const sil = !own && mythic;
+    return `<div class="cx-cell char${own ? '' : ' locked'}${mythic ? ' mythic' : ''}${trans ? ' trans' : ''}${sil ? ' silhouette' : ''}" title="${own ? ch.name + ' Lv.' + charLevel(ch.id) : '미해금'}">
       ${own || sil ? `<img src="${ch.img}" alt="${ch.name}" />` : '<span class="cx-ico">❔</span>'}
       <span class="cx-nm">${own ? ch.name : '???'}</span>
-      ${own ? `<span class="cx-lv">Lv.${charLevel(ch.id)}</span>` : (hidden ? '<span class="cx-hd">히든</span>' : '')}
+      ${own ? `<span class="cx-lv">Lv.${charLevel(ch.id)}</span>` : (trans ? '<span class="cx-hd tr">초월</span>' : mythic ? '<span class="cx-hd">히든</span>' : '')}
     </div>`;
   }).join('');
 
@@ -6580,6 +6777,8 @@ function bindStatic() {
 
   $('#charDraw1').addEventListener('click', () => doCharDraw(1));
   $('#charDraw5').addEventListener('click', () => doCharDraw(5));
+  const fuseBtn = $('#charFuse');
+  if (fuseBtn) fuseBtn.addEventListener('click', () => { if (!fuseBtn.disabled) doFuse(); else { SFX.init(); SFX.lose(); toast(`전설 신수 3종을 모두 보유해야 합성할 수 있어요 (${fuseState().count}/3)`, 1800); } });
 
   // v4: 로비 세계 미리보기 — 누르면 그 세계를 소개한다
   document.querySelectorAll('#worldStrip .world-chip').forEach((el, i) => {
@@ -6749,6 +6948,30 @@ function init() {
         saveGame(); renderLobby(); syncLab();
         return save.chars.slice();
       },
+      /* v13: 확률·합성 검수 훅 */
+      rates: () => ({
+        table: CHAR_GACHA_TABLE.map((t) => ({ ...t })),
+        line1: CHAR_RATE_LINE1, line2: CHAR_RATE_LINE2, legend: CHAR_RATE_LEGEND,
+        sum: CHAR_GACHA_TABLE.reduce((s, t) => s + t.rate, 0),
+        text: CHAR_RATE_TEXT,
+        success: FUSE_SUCCESS_RATE, materials: FUSE_MATERIALS.slice(), target: FUSE_TARGET,
+        warn: FUSE_WARN_TEXT,
+      }),
+      rollCharId: () => rollCharId(),
+      drawCharIds(n) { const out = []; for (let i = 0; i < (n || 1); i++) out.push(rollCharId()); return out; },
+      setChars(ids) {
+        const list = (ids || []).filter((id) => CHARS.some((c) => c.id === id));
+        if (!list.includes('cloudpup')) list.unshift('cloudpup');
+        save.chars = list;
+        for (const id of list) if (!save.charLv[id]) save.charLv[id] = 1;
+        if (!list.includes(save.char)) save.char = 'cloudpup';
+        saveGame(); renderLobby(); renderCharFigs(true); syncLab();
+        return save.chars.slice();
+      },
+      setCards(id, n) { save.charCards[id] = Math.max(0, Math.round(n) || 0); saveGame(); renderLobby(); return charCards(id); },
+      setChar(id) { if (!save.chars.includes(id)) return null; save.char = id; saveGame(); renderLobby(); renderCharFigs(true); return save.char; },
+      fuse: () => doFuse(),
+      fuseState: () => fuseState(),
       /* v6 소모품 */
       items: () => ({
         counts: run ? { ...run.items } : null,

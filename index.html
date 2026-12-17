@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#1b1233" />
-<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 장비와 스킬을 뽑아 강화하며 몬스터 무리를 쓸어잡는 모바일 캐주얼 RPG. 캐릭터 13종(일반 10 + 히든 신수 3)을 뽑기·카드 강화로 성장시키고, 전투 중 미니게임을 성공하면 필살기가 발동합니다." />
+<meta name="description" content="럭키 주사위 탐험대 - 주사위를 굴려 16칸 보드를 달리고, 장비와 스킬을 뽑아 강화하며 몬스터 무리를 쓸어잡는 모바일 캐주얼 RPG. 캐릭터 14종(일반 10 + 히든 신수 3 + 초월 신수 1)을 뽑기·카드 강화로 성장시키고, 히든 신수 3종을 합성해 《성운 창세룡》을 소환합니다." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=17" />
+<link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
 <!-- ===================== v4 판타지 몬스터 SVG 스프라이트 =====================
@@ -275,15 +275,20 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><h2>탐험대원 선택</h2><span class="hint">일반 10종 · 히든 3종</span></div>
+        <div class="panel-title"><h2>탐험대원 선택</h2><span class="hint">일반 10 · 히든 3 · 초월 1</span></div>
         <div class="char-row" id="charRow"></div>
-        <div class="char-sep"><span>🌈 히든 신수</span><small>뽑기로만 획득</small></div>
+        <div class="char-sep"><span>🌈 히든 신수</span><small>뽑기 · 합성</small></div>
         <div class="char-row hidden-row" id="charRowHidden"></div>
+        <button class="char-fuse" id="charFuse" type="button">
+          <span class="cf-ico">✨</span>
+          <span class="cf-main"><b>신수 합성 (3→1)</b><small id="charFuseSub">재료 0/3 보유</small></span>
+          <span class="cf-pct">성공 30%</span>
+        </button>
         <div class="gacha-btns char-draw">
           <button class="btn half" id="charDraw1"><span>🎰 캐릭터 1회</span><em>⭐ 25</em></button>
           <button class="btn half gold" id="charDraw5"><span>🎰 캐릭터 5회</span><em>⭐ 110</em></button>
         </div>
-        <p class="rate-line">일반 9.4% ×10종 · 히든 2.0% ×3종 (히든 합계 6%)</p>
+        <p class="rate-line" id="charRateLine">1줄 16.64% ×5 · 2줄 3.33% ×5 · 전설 신수 0.05% ×3 (합계 100%)</p>
         <div class="passive" id="charPassive"></div>
       </div>
 
@@ -711,6 +716,18 @@
     </div>
   </div>
 
+  <div class="overlay" id="fuseOverlay">
+    <div class="ov-card fuse-card">
+      <div class="fuse-hero"><img src="assets/nebuladragon.png" alt="성운 창세룡" /></div>
+      <h2>✨ 신수 합성 (3 → 1)</h2>
+      <p class="fuse-warn" id="fuseWarn"></p>
+      <div class="fuse-mats" id="fuseMats"></div>
+      <div class="fuse-odds"><span class="ok">성공 30%</span><span class="ng">실패 70% · 재료 3종 소멸</span></div>
+      <button class="main-btn small" id="fuseYes">합성한다</button>
+      <button class="text-btn" id="fuseNo">취소</button>
+    </div>
+  </div>
+
   <div class="overlay" id="resultOverlay">
     <div class="ov-card">
       <div class="ov-head">
@@ -750,6 +767,6 @@
 
   <div id="toast" class="toast"></div>
 </div>
-<script src="game.js?v=17"></script>
+<script src="game.js?v=18"></script>
 </body>
 </html>
