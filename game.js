@@ -1166,8 +1166,8 @@ function updateHud() {
   if (!run) return;
   const st = getStats();
   const ch = chapterInfo(run.stage);
-  $('#chapterNum').textContent = `${ch.emoji} ${ch.stage}`;
-  $('#chapterName').textContent = `${ch.name}`;
+  $('#chapterNum').textContent = `S${ch.stage}`;
+  $('#chapterName').textContent = `${ch.emoji} ${ch.name}`;
   const zoneEl = $('#zonePill');
   if (zoneEl) zoneEl.textContent = `${PART_NAMES[ch.part].split(' · ')[0]} · ${ch.name}`;   // 파트 표시
   $('#hudShards').textContent = won(save.shards);
@@ -6082,7 +6082,7 @@ function grantKey(id) {
 }
 
 function expPickEquip() {
-  const part = partOf(save.best || 1);
+  const part = partOf(Math.max(save.bestStage || 1, save.best || 1));
   const allowed = { common: 40, rare: 32, hero: 19, legend: 7, myth: part >= 2 ? 1.6 : 0, trans: part >= 3 ? 0.6 : 0 };
   const pool = EQUIPS.filter((e) => allowed[e.r] > 0);
   const total = pool.reduce((s, e) => s + allowed[e.r], 0);

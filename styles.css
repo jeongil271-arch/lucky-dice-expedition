@@ -1990,7 +1990,7 @@ h1,h2,h3,p{margin:0;}
 /* ---- v6: 소모품 가방 (스킬 줄 아래 · 컴팩트 4칸 + 상점) ---- */
 .item-strip{
   display:flex;align-items:center;gap:5px;
-  padding:3px 12px 0;position:relative;z-index:5;flex-shrink:0;
+  padding:3px 12px 3px;position:relative;z-index:5;flex-shrink:0;
 }
 .it-slot{
   position:relative;flex:1 1 0;min-width:0;height:32px;border-radius:11px;
