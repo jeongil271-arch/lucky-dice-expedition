@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=16" />
+<link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
 <!-- ===================== v4 판타지 몬스터 SVG 스프라이트 =====================
@@ -255,6 +255,7 @@
       </div>
       <div class="lobby-res">
         <div class="chip shard"><span>⭐</span><b id="lobbyShards">0</b></div>
+        <div class="chip stone" title="장비 강화에 쓰는 강화석"><span>🪨</span><b id="lobbyStones">0</b></div>
         <button class="icon-btn" id="muteBtnLobby" aria-label="소리 켜기/끄기">🔊</button>
       </div>
     </header>
@@ -268,6 +269,9 @@
           <div class="world-chip w-starlight" data-theme="starlight" title="3장 · 별빛 마법사 탑"><span class="wc-ico">🌌</span><b>3장</b><small>별빛 탑</small></div>
           <div class="world-chip w-dragon" data-theme="dragon" title="4장 · 용의 계곡 유적"><span class="wc-ico">🔥</span><b>4장</b><small>용의 계곡</small></div>
         </div>
+        <!-- v12: 1~3부 스테이지 진행 · 전직 · 분기 열쇠 -->
+        <div class="prog-line" id="progLine"></div>
+        <div class="prog-keys" id="progKeys"></div>
       </div>
 
       <div class="panel">
@@ -295,6 +299,12 @@
           <span class="go-ico">📜</span>
           <span class="go-main"><b>장비실 · 스킬</b><small id="skillMiniSub">이펙트 미리보기</small></span>
           <span class="go-mini" id="skillMini"></span>
+          <span class="go-arrow">›</span>
+        </button>
+        <button class="gear-open" id="openJob">
+          <span class="go-ico">🧭</span>
+          <span class="go-main"><b>장비실 · 직업 (전직)</b><small id="jobMiniSub">1차 전직 · 3갈래 육성트리</small></span>
+          <span class="go-mini" id="jobMini"></span>
           <span class="go-arrow">›</span>
         </button>
         <button class="gear-open" id="openCodex">
@@ -404,6 +414,8 @@
       <div class="lt-bar"><i id="ltFill"></i></div>
       <div class="lt-bot"><span id="ltWins">⚔️ 0승</span><span id="ltBoss">보스까지 16칸</span></div>
     </div>
+    <div class="gimmick-pill hidden" id="gimmickPill"></div>
+    <div class="status-row hidden" id="statusRow"></div>
 
     <main class="board-wrap">
       <div class="board" id="board">
@@ -488,6 +500,9 @@
       <div class="exp-chars" id="expChars"></div>
 
       <div class="exp-summary" id="expSummary"></div>
+      <button class="exp-accel hidden" id="expAccelBtn">
+        <span>⚡ 원정 가속 (짧은 원정)</span><em>⭐ 5 · 10분 + 6처치 즉시</em>
+      </button>
 
       <div class="exp-tips">
         <span>⚔️ <b>장착 장비 3부위 · 스킬 4칸</b>이 원정에서 그대로 발동합니다</span>
@@ -502,6 +517,7 @@
         <div class="eh-chip"><span>⚔️</span><b id="expKills">0</b><small>처치</small></div>
         <div class="eh-chip gold"><span>🪙</span><b id="expLiveGold">0</b></div>
         <div class="eh-chip shard"><span>⭐</span><b id="expLiveShards">0</b></div>
+        <div class="eh-chip stone"><span>🪨</span><b id="expLiveStones">0</b></div>
         <div class="eh-chip time"><span>⏱</span><b id="expTime">00:00</b></div>
       </div>
 
@@ -540,11 +556,13 @@
       <button class="icon-btn" id="labBack" aria-label="돌아가기">‹</button>
       <div class="lab-title"><b id="labTitle">장비실</b><small id="labSub">장착 · 강화 · 미리보기</small></div>
       <div class="chip shard"><span>⭐</span><b id="labShards">0</b></div>
+      <div class="chip stone" title="장비 강화석"><span>🪨</span><b id="labStones">0</b></div>
     </header>
 
     <div class="lab-tabs" id="labTabs">
       <button class="lab-tab active" data-tab="eq">🎒 장비</button>
       <button class="lab-tab" data-tab="sk">📜 스킬</button>
+      <button class="lab-tab" data-tab="job">🧭 직업</button>
       <button class="lab-tab" data-tab="codex">📖 도감</button>
     </div>
 
@@ -570,8 +588,9 @@
         <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
 
         <div class="lab-sec-title">보유 장비 <span id="gearSub">보유 3/24종</span></div>
+        <div class="filter-bar" id="eqFilters"></div>
         <div class="inv-grid" id="eqInv"></div>
-        <p class="inv-hint" id="eqHint">보유 장비를 탭하면 바로 장착됩니다 · 중복 획득은 자동 강화</p>
+        <p class="inv-hint" id="eqHint">탭 = 장착 · 아래 «분해» 모드에서 탭하면 강화석으로 분해합니다 (최대 +15 강화)</p>
       </div>
 
       <!-- 스킬 탭 -->
@@ -600,8 +619,18 @@
         <p class="rate-line">일반 60% · 희귀 27% · 영웅 10% · 전설 3%</p>
 
         <div class="lab-sec-title">보유 스킬 <span id="skInvCnt"></span></div>
+        <div class="filter-bar" id="skFilters"></div>
         <div class="inv-grid" id="skInv"></div>
         <p class="inv-hint" id="skHint">스킬을 탭해 장착 · 장착 칸의 ✕로 해제 · ⬆로 강화</p>
+      </div>
+
+      <!-- v12: 직업(전직) 탭 -->
+      <div class="lab-pane hidden" id="paneJob">
+        <div class="job-intro" id="jobIntro"></div>
+        <div class="job-grid" id="jobGrid"></div>
+        <div class="job-foot" id="jobFoot"></div>
+        <div class="lab-sec-title">전직 안내</div>
+        <div class="job-guide" id="jobGuide"></div>
       </div>
 
       <!-- 도감 탭 -->
@@ -618,6 +647,8 @@
             <small id="codexNext">다음 보너스까지 -</small>
           </div>
         </div>
+
+        <div class="filter-bar" id="cxFilters"></div>
 
         <div class="lab-sec-title">🎒 장비 도감 <span id="codexEqPct">0%</span></div>
         <div class="codex-grid" id="codexEq"></div>
@@ -671,6 +702,15 @@
     </div>
   </div>
 
+  <div class="overlay" id="choiceOverlay">
+    <div class="ov-card choice-card">
+      <div class="choice-ico" id="choiceIco">❓</div>
+      <h2 id="choiceTitle">선택</h2>
+      <p id="choiceSub"></p>
+      <div class="choice-btns" id="choiceBtns"></div>
+    </div>
+  </div>
+
   <div class="overlay" id="resultOverlay">
     <div class="ov-card">
       <div class="ov-head">
@@ -710,6 +750,6 @@
 
   <div id="toast" class="toast"></div>
 </div>
-<script src="game.js?v=16"></script>
+<script src="game.js?v=17"></script>
 </body>
 </html>
