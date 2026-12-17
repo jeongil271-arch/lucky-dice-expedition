@@ -2577,8 +2577,8 @@ h1,h2,h3,p{margin:0;}
 .gimmick-pill .gp-ico{font-size:11px;}
 .gimmick-pill b{font-size:10px;letter-spacing:-.2px;white-space:nowrap;}
 .gimmick-pill small{font-weight:400;font-size:9px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.status-row{display:flex;gap:4px;flex-shrink:0;padding:0 12px 3px;flex-wrap:wrap;}
-.st-badge{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;color:#fff;border:1px solid rgba(255,255,255,.35);}
+.status-row{position:relative;z-index:6;display:flex;gap:4px;flex-shrink:0;padding:0 12px 3px;flex-wrap:wrap;}
+.st-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;border:1px solid rgba(255,255,255,.5);box-shadow:0 1px 4px rgba(0,0,0,.35);}
 .st-badge.chill{background:#3aa7d8;}
 .st-badge.burn{background:#e4622a;}
 .st-badge.curse{background:#6b3fae;}
